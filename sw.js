@@ -1,11 +1,15 @@
 // Offline support: on the first visit every file of the game is saved on the device,
 // so afterwards it opens and plays without internet. Bump VERSION to ship an update.
-const VERSION = 'omeriland-v9';
+const VERSION = 'omeriland-v10';
 const FILES = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './icon.svg',
+  './icons/favicon.png',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
+  './icons/apple-touch-icon.png',
   './src/audio.js',
   './src/confetti.js',
   './src/config.js',
