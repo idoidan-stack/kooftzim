@@ -14,6 +14,7 @@ const armTo = (out, up) => { const a = reach(out * 0.48, up * 0.48, 0.27, 0.25, 
 export const arms = (L, R = L) => { const a = armTo(...L), b = armTo(...R); return { upperL: a.upper, foreL: a.fore, upperR: b.upper, foreR: b.fore }; };
 const T2 = Math.PI * 2, sin = Math.sin, cos = Math.cos;
 const MOVE = { // p = seconds → pose
+  march: (p) => { const q = p * 1.8, k = 0.3 * Math.max(0, sin((q % 1) * Math.PI)), L = Math.floor(q) % 2 ? 'L' : 'R'; return { [`thigh${L}`]: [0.05, -1 + k, k * 0.9], [`shin${L}`]: [0, -1, 0] }; },
   stir: (p) => arms([-0.2 + 0.28 * cos(p * 5), -0.55 + 0.25 * sin(p * 5)], [-0.2 - 0.28 * cos(p * 5), -0.55 + 0.25 * sin(p * 5)]),
   shake: (p) => arms([0.2, -0.3 + 0.16 * sin(p * 16)], [0.2, -0.3 - 0.16 * sin(p * 16)]), climb: (p) => arms([0.1, 0.45 + 0.45 * sin(p * 6.5)], [0.1, 0.45 - 0.45 * sin(p * 6.5)]),
 };
@@ -61,6 +62,21 @@ export function start(n = 1, { speed = 2.6, fps = 12 } = {}) {
           else if (m === 'knees') { const k = 0.3 * Math.max(0, sin((b % 1) * Math.PI)), S = Math.floor(b) % 2 ? 'L' : 'R'; pose = { [`thigh${S}`]: [0.05, -1 + k, k * 0.9], [`shin${S}`]: [0, -1, 0] }; }
         }
       }
+      else if (K.state === 'snow' && W?.rules && !robot.still) {
+        const R = W.rules, p = R.players[i], b = R.coming.find((q) => q.who === i && !q.over), want = mid + (b ? (b.x > W.x(i) - 0.01 && b.x > p.home - 0.3 ? 0.14 : -0.14) : 0); M.at = (M.at ?? mid) + Math.max(-0.03, Math.min(0.03, want - (M.at ?? mid))); o.x = M.at;
+        const u = (now / 1000 + i * 0.5) % 1.2; if (!p.balls) o.hipY = 0.68; else pose = u < 0.6 ? arms([0.3, -0.8], [0.25, -0.8 + 1.4 * Math.min(1, u / 0.4)]) : arms([0.3, -0.8], [0.25, 0.6 - 1.4 * Math.min(1, (u - 0.6) / 0.22)]);
+      }
+      else if (K.state === 'paint' && W?.rules && !robot.still) {
+        const R = W.rules, half = n > 1 && R.name !== 'free', home = half ? (i ? -0.68 : 0.68) : 0, H = M.pen ??= [[0.3, 0], [-0.3, 0]], t = now / 1000;
+        H.forEach((h, k) => { const dark = R.dots.filter((q) => !q.on && R.name === 'trace' && (!half || (i ? q.x < 0.1 : q.x > -0.1))).sort((a, b) => Math.hypot(a.x - h[0], a.y - h[1]) - Math.hypot(b.x - h[0], b.y - h[1])), q = dark[0], a = t * 1.3 + k * 2 + i, to = q ? [q.x, q.y] : [(k ? -1 : 1) * (0.5 + 0.5 * cos(a)), 0.75 * sin(a * 1.4)], dx = to[0] - h[0], dy = to[1] - h[1], l = Math.hypot(dx, dy) || 1, v = Math.min(l, 0.13); h[0] += dx / l * v; h[1] += dy / l * v; });
+        const at = (h, d) => [d * (h[0] - home) / (half ? 0.8 : 1.05) - 0.354, h[1] / 1.12 + 0.12]; pose = arms(at(H[1], -1), at(H[0], 1));
+      }
+      else if (K.state === 'rescue' && W?.rules && !robot.still) {
+        const R = W.rules, w = 0.5 + 0.5 * sin(now / 1000 * 7), f = R.flames.filter((q) => q.left > 0)[0], go = R.phase === 'go';
+        if (go && R.name === 'tree') pose = arms([0.3, 0.55 - 1.1 * w], [0.3, -0.55 + 1.1 * w]);
+        else if (go && R.name === 'fire') { const aims = R.aimer === i, want = aims && f ? mid + f.x / (n > 1 ? 6.5 : 5) : mid; M.at = (M.at ?? mid) + Math.max(-0.015, Math.min(0.015, want - (M.at ?? mid))); o.x = M.at; pose = R.pumper === i ? arms([0.1, -0.7 + 0.8 * w]) : arms([0.1, -0.2]); }
+        else if (go && (R.name === 'path' || R.name === 'home')) { if (R.block) { if (R.block.t > 0.6 && R.block.t < 1.8) o.hipY = 0.68; } if (R.name === 'home') pose = arms([0.1, -0.45 + (i ? 0 : robot.tilt ?? 0)], [0.1, -0.45 - (n > 1 ? 0 : robot.tilt ?? 0)]); if (!R.block) pose = { ...pose, ...MOVE.march(now / 1000) }; }
+      }
       if (robot.pose) pose = robot.pose;
       const b = fakeBody(pose, o); for (let j = 0; j < 33; j++) { b.lm[j * 4] += (Math.random() - 0.5) * 0.003; b.lm[j * 4 + 1] += (Math.random() - 0.5) * 0.003; }
       motions[i].update(b.lm, now, b.world);
@@ -80,3 +96,12 @@ export function keepRunning(fps = 30) {
   return () => { t.stop(); window.requestAnimationFrame = real; for (const f of list) real(f); };
 }
 export const wait = (ms) => new Promise((r) => { const t = every(ms, () => { t.stop(); r(); }); });
+// For the console: await open('snow', 2) goes into a game through its real buttons, with that many
+// pretend players; await until(/giant/) waits for the game's state or debug line.
+export const errors = [];
+export async function open(game, n = 1) {
+  const K = window.kooftzim; if (!errors.on) { errors.on = true; addEventListener('error', (e) => errors.push(`${e.message} ${e.filename}:${e.lineno}`)); errors.stop = keepRunning(); }
+  K.go('home'); await wait(300); stop(); start(n); K.openGame(game); await wait(500); document.querySelector(`#seg-together [data-v="${n - 1}"]`)?.click(); await wait(600); document.getElementById('start-btn').click(); await wait(300); return K.state;
+}
+const line = () => `${window.kooftzim.state} ${window.kooftzim.crewGame()?.debugLine?.() ?? ''}`;
+export async function until(re, ms = 40000, after = 0) { const t = performance.now(); while (performance.now() - t < ms && !re.test(line())) await wait(50); if (after) await wait(after); return `${line()}  stars ${document.getElementById('play-count').textContent} ${errors.join(' ')}`; }

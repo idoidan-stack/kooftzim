@@ -1,6 +1,6 @@
 // Offline support: on the first visit every file of the game is saved on the device,
 // so afterwards it opens and plays without internet. Bump VERSION to ship an update.
-const VERSION = 'omeriland-v7';
+const VERSION = 'omeriland-v8';
 const FILES = [
   './',
   './index.html',
@@ -29,6 +29,15 @@ const FILES = [
   './src/band/music.js',
   './src/band/rules.js',
   './src/band/world.js',
+  './src/snow/rules.js',
+  './src/snow/snow.js',
+  './src/snow/world.js',
+  './src/paint/paint.js',
+  './src/paint/rules.js',
+  './src/paint/world.js',
+  './src/rescue/rescue.js',
+  './src/rescue/rules.js',
+  './src/rescue/world.js',
   './src/climb/climb.js',
   './src/climb/rules.js',
   './src/climb/world.js',

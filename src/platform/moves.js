@@ -9,9 +9,10 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2;
 // Counts every time a value turns around by more than `need`.
 export class Zig {
   constructor() { this.reset(); }
-  reset() { this.dir = 0; this.top = null; this.at = -1e9; }
+  reset() { this.dir = 0; this.top = this.lo = this.hi = null; this.at = -1e9; }
   push(v, t, need, minMs = 120) { // → 0, or the direction it has just turned to (+1 / −1)
-    if (this.top == null) { this.top = v; return 0; }
+    if (this.top == null) { this.top = this.lo = this.hi = v; return 0; }
+    if (!this.dir) { this.lo = Math.min(this.lo, v); this.hi = Math.max(this.hi, v); this.top = v - this.lo >= need ? this.lo : this.hi; } // before the first turn both ends count
     if (this.dir > 0 && v > this.top) this.top = v; else if (this.dir < 0 && v < this.top) this.top = v;
     const back = v - this.top, d = Math.sign(back);
     if (Math.abs(back) < need || d === this.dir || t - this.at < minMs) return 0;
@@ -19,15 +20,15 @@ export class Zig {
   }
 }
 
-export const NEED = { pull: 0.4, clap: 0.28, sway: 0.2, jump: 0.15, step: 0.0575, duck: 0.28 };
+export const NEED = { pull: 0.4, clap: 0.28, sway: 0.2, jump: 0.15, step: 0.0575, duck: 0.28, throw: 0.45, pump: 0.38 };
 
 export class Moves {
   constructor(need = {}) { this.need = { ...NEED, ...need }; this.reset(); }
   reset() {
     this.seen = false; this.t = 0; this.hands = null; this.x = 0.5; this.up = [0, 0]; this.gap = 1; this.speed = 0; this.lift = 0; this.drop = 0;
-    this.turns = this.shakes = this.jumps = this.pulls = this.claps = this.steps = this.sways = this.rolls = this.raised = 0; this.duck = false; this.high = false;
+    this.turns = this.shakes = this.jumps = this.pulls = this.claps = this.steps = this.sways = this.rolls = this.raised = this.throws = this.pumps = 0; this.load = [null, null]; this.threw = 0; this.duck = false; this.high = false;
     this.mid = [null, null]; this.angle = [null, null]; this.round = [0, 0]; this.tall = this.hip = null; this.air = this.open = false; this.near = 1;
-    this.zigs = { pull: new Zig(), sway: new Zig() }; this.feet = new Steps();
+    this.zigs = { pull: new Zig(), sway: new Zig(), pump: new Zig() }; this.feet = new Steps();
   }
   // lm = 33 landmarks or null, aspect = picture width / height, t = ms
   feed(lm, aspect, t) {
@@ -55,6 +56,12 @@ export class Moves {
     const high = H.every((h) => h[1] > 0.4); if (high && !this.high) this.raised++; this.high = high;
     const z = this.zigs;
     if (z.pull.push(H[0][1] - H[1][1], t, this.need.pull, 160) && Math.max(...this.up) > -0.05) this.pulls++;
+    // a throw: a hand that was up at the shoulder or higher comes down quickly
+    H.forEach((h, k) => {
+      let q = this.load[k]; if (fresh) q = this.load[k] = null; if (h[1] > -0.12 && (!q || h[1] >= q.top - 0.06)) { this.load[k] = { top: Math.max(h[1], q?.top ?? -9), t }; return; }
+      if (!q) return; if (q.top - h[1] > this.need.throw) { this.throws++; this.threw = k; this.load[k] = null; } else if (t - q.t > 480) this.load[k] = null;
+    });
+    if (z.pump.push((H[0][1] + H[1][1]) / 2, t, this.need.pump, 180) === -1) this.pumps++; // both hands down on the handle
     this.near = Math.min(this.near, this.gap); // a clap: the hands were apart, and now they meet
     if (this.gap > Math.max(0.56, this.near + this.need.clap)) this.open = true; else if (this.open && this.gap < 0.5) { this.open = false; this.near = this.gap; this.claps++; }
     if (this.open) this.near = Math.min(this.gap, 0.6);
@@ -69,7 +76,7 @@ export class Moves {
   }
 }
 // What was added to the counters since the last call with the same `mark` object.
-const COUNTS = ['turns', 'shakes', 'jumps', 'pulls', 'claps', 'steps', 'sways', 'rolls', 'raised'];
+const COUNTS = ['turns', 'shakes', 'jumps', 'pulls', 'claps', 'steps', 'sways', 'rolls', 'raised', 'throws', 'pumps'];
 export function since(moves, mark) { const d = {}; for (const k of COUNTS) { d[k] = moves[k] - (mark[k] ?? moves[k]); mark[k] = moves[k]; } return d; }
 
 // One player's reader inside a game: feeds every new camera picture once.

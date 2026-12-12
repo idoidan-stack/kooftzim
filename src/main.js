@@ -34,6 +34,12 @@ import { ClimbWorld } from './climb/world.js';
 import { climbScreens } from './climb/climb.js';
 import { BandWorld } from './band/world.js';
 import { bandScreens } from './band/band.js';
+import { SnowWorld } from './snow/world.js';
+import { snowScreens } from './snow/snow.js';
+import { PaintWorld } from './paint/world.js';
+import { paintScreens } from './paint/paint.js';
+import { RescueWorld } from './rescue/world.js';
+import { rescueScreens } from './rescue/rescue.js';
 
 const $ = (id) => document.getElementById(id);
 const show = (el, on = true) => { el.hidden = !on; };
@@ -43,7 +49,7 @@ const settings = loadSettings();
 setSoundEnabled(settings.sound);
 music.setEnabled(settings.music);
 // Music volume on each screen (1 = full, during the run).
-const MUSIC_LEVEL = { home: 0.5, menu: 0.45, settings: 0.4, nextup: 0.45, calibrate: 0.3, countdown: 0.6, run: 1, end: 0.35, practice: 0.7, garden: 0.9, gardenEnd: 0.9, giant: 0.75, giantEnd: 0.9, moon: 0.8, moonEnd: 0.9, wings: 0.9, wingsEnd: 0.8, kitchen: 0.6, kitchenEnd: 0.8, climb: 0.7, climbEnd: 0.8, band: 0, bandEnd: 0.8 };
+const MUSIC_LEVEL = { home: 0.5, menu: 0.45, settings: 0.4, nextup: 0.45, calibrate: 0.3, countdown: 0.6, run: 1, end: 0.35, practice: 0.7, garden: 0.9, gardenEnd: 0.9, giant: 0.75, giantEnd: 0.9, moon: 0.8, moonEnd: 0.9, wings: 0.9, wingsEnd: 0.8, kitchen: 0.6, kitchenEnd: 0.8, climb: 0.7, climbEnd: 0.8, band: 0, bandEnd: 0.8, snow: 0.75, snowEnd: 0.8, paint: 0.9, paintEnd: 0.8, rescue: 0.75, rescueEnd: 0.8 };
 const PRAISE = ['יופי!', 'מצוין!', 'וואו!', 'כל הכבוד!', 'איזה יופי!', 'יש!', 'נהדר!'];
 const OOPS = ['אופס! לא נורא', 'כמעט!', 'לא נורא, קדימה!'];
 const pick = (a) => a[(Math.random() * a.length) | 0];
@@ -56,7 +62,7 @@ const screenDelay = () => settings.delays?.[settings.display] ?? DISPLAY_LATENCY
 world.setDisplayLatency(screenDelay());
 world.setRunnerLook(COLORS[0], players[0].avatar, 1);
 // The games with a 3D world of their own; each world is built when its game is first opened.
-const WORLDS = { garden: GardenWorld, giant: GiantWorld, moon: MoonWorld, wings: WingsWorld, kitchen: KitchenWorld, climb: ClimbWorld, band: BandWorld }, made = {};
+const WORLDS = { garden: GardenWorld, giant: GiantWorld, moon: MoonWorld, wings: WingsWorld, kitchen: KitchenWorld, climb: ClimbWorld, band: BandWorld, snow: SnowWorld, paint: PaintWorld, rescue: RescueWorld }, made = {};
 const worldOf = (id) => (made[id] ??= new WORLDS[id](world));
 const gardenWorld = worldOf('garden');
 window.addEventListener('resize', () => world.resize());
@@ -145,7 +151,7 @@ function go(next, data = {}) {
   const own = ownWorld();
   for (const w of Object.values(made)) if (w !== own) w.leave();
   if (own) { own.enter(); own.view = 'stage'; }
-  music.setMood(own && ['garden', 'giant', 'moon'].includes(game) ? 'calm' : 'beat');
+  music.setMood(own && ['garden', 'giant', 'moon', 'paint'].includes(game) ? 'calm' : 'beat');
   show($('hud'), false);
   show($('hint'), false);
   hand.shy = next === 'practice'; // raised hands are part of the practice
@@ -732,7 +738,16 @@ S.climb = climbing.play; S.climbEnd = climbing.end;
 // ---- the monster band (src/band) ----
 const concert = bandScreens({ ...platform, world: () => worldOf('band'), screenDelay });
 S.band = concert.play; S.bandEnd = concert.end;
-const CREW = { garden: magic, giant: sleepy, moon: guards, wings: flying, kitchen: cooking, climb: climbing, band: concert }; // the games that can be played together
+// ---- src/snow ----
+const snowfight = snowScreens({ ...platform, world: () => worldOf('snow') });
+S.snow = snowfight.play; S.snowEnd = snowfight.end;
+// ---- src/paint ----
+const painting = paintScreens({ ...platform, world: () => worldOf('paint') });
+S.paint = painting.play; S.paintEnd = painting.end;
+// ---- src/rescue ----
+const saving = rescueScreens({ ...platform, world: () => worldOf('rescue') });
+S.rescue = saving.play; S.rescueEnd = saving.end;
+const CREW = { garden: magic, giant: sleepy, moon: guards, wings: flying, kitchen: cooking, climb: climbing, band: concert, snow: snowfight, paint: painting, rescue: saving }; // the games that can be played together
 $('play-next').addEventListener('click', () => nextPlayer());
 
 function nextPlayer() {

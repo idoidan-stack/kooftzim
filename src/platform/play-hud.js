@@ -7,7 +7,7 @@ export function playHud(app) {
   const { $, show } = app;
   let cardUntil = 0, shown = -1;
   return {
-    open(who) { $('play-who').innerHTML = who.map(app.avatarHtml).join(''); shown = -1; this.stars(0); this.time(0); show($('play-card'), false); show($('play-hud')); },
+    open(who, { stars = true } = {}) { show($('play-stars'), stars); $('play-who').innerHTML = who.map(app.avatarHtml).join(''); shown = -1; this.stars(0); this.time(0); show($('play-card'), false); show($('play-hud')); },
     stars(n) { if (n !== shown) { const el = $('play-stars'); if (shown >= 0 && n > shown) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); } shown = n; $('play-count').textContent = n; } },
     time(k) { $('play-bar').style.width = `${(Math.min(1, k) * 100).toFixed(1)}%`; },
     card(icon, text, now, ms) { $('play-icon').textContent = icon; $('play-word').textContent = text; show($('play-card')); cardUntil = now + ms; },
@@ -32,10 +32,10 @@ export function scoreEnd(app, game, result) {
   let autoAt = 0;
   return {
     enter() {
-      const r = result(), totals = addTotal(game, r.who.map(app.playerName), r.stars), next = app.nextNames();
+      const r = result(), free = r.stars == null, totals = addTotal(game, r.who.map(app.playerName), r.stars ?? 0), next = app.nextNames();
       $('play-end-title').textContent = r.title;
-      $('play-end-count').innerHTML = `<span>⭐ × ${r.stars}</span>${r.extra ? `<span>${r.extra}</span>` : ''}`;
-      $('play-end-total').textContent = r.who.length > 1 ? `${r.who.map(app.playerName).join(' ו')} ביחד` : `עד עכשיו: ${totals[0]} כוכבים`;
+      $('play-end-count').innerHTML = `${free ? '' : `<span>⭐ × ${r.stars}</span>`}${r.extra ? `<span>${r.extra}</span>` : ''}`;
+      $('play-end-total').textContent = r.who.length > 1 ? `${r.who.map(app.playerName).join(' ו')} ביחד` : free ? '' : `עד עכשיו: ${totals[0]} כוכבים`;
       $('play-next').textContent = next ? `▶ עכשיו: ${next}` : '▶ עוד פעם';
       show($('play-end')); say(r.say);
       autoAt = next ? performance.now() + 12000 : Infinity;

@@ -143,6 +143,13 @@ export const sfx = {
   grip(n) { tone({ freq: [262, 294, 330, 392, 440, 523][n % 6], dur: 0.16, type: 'triangle', vol: 0.16 }); noise({ dur: 0.06, vol: 0.08, freq: 1500, type: 'bandpass' }); },
   tweet() { [0, 0.16, 0.42].forEach((d) => tone({ freq: 1900, to: 2700, dur: 0.11, vol: 0.14, delay: d })); },
   slide() { tone({ freq: 700, to: 260, dur: 0.5, type: 'triangle', vol: 0.18 }); },
+  // snow: a throw, a soft hit, gathering more
+  toss() { whoosh(0.26, 500, 1700, 0.26); },
+  snow() { noise({ dur: 0.16, vol: 0.42, freq: 1300 }); tone({ freq: 240, to: 110, dur: 0.12, type: 'triangle', vol: 0.2 }); },
+  scoop() { [0, 110].forEach((d) => setTimeout(() => noise({ dur: 0.12, vol: 0.2, freq: 2600, type: 'bandpass' }), d)); tone({ freq: 392, to: 660, dur: 0.16, vol: 0.14, delay: 0.16 }); },
+  paint(y) { const f = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568][Math.max(0, Math.min(8, Math.round((y + 1) * 4)))]; tone({ freq: f, dur: 0.7, vol: 0.09, attack: 0.015 }); tone({ freq: f * 2, dur: 0.35, vol: 0.025 }); }, // light: the higher the hand, the higher the note
+  siren() { [0, 1, 2, 3].forEach((i) => tone({ freq: i % 2 ? 587 : 784, dur: 0.2, type: 'triangle', vol: 0.1, delay: i * 0.22 })); }, // a soft two-note call, not an alarm
+  tap() { tone({ freq: 180, to: 110, dur: 0.07, type: 'triangle', vol: 0.16 }); },
   beatHit(onBeat) { tone({ freq: onBeat ? 1320 : 880, dur: 0.07, type: 'triangle', vol: 0.2 }); if (onBeat) tone({ freq: 1980, dur: 0.12, vol: 0.08 }); }, // one move with the band
   join() { tone({ freq: 440, to: 880, dur: 0.25, type: 'sine', vol: 0.2 }); },
 };

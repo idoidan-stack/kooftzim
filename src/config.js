@@ -248,4 +248,32 @@ export const BAND_AGES = {
   bpm: [84, 94, 104],               // beats in a minute
   need: [0.5, 0.75, 1],             // how much of the move is enough (1 = once on every second beat)
 };
+// ---- Snowball fight: throw, dodge, scoop, and a giant snowman --------------------------------
+export const SNOW_AGES = {
+  throw: [0.34, 0.42, 0.48],        // how far the hand must come down to count as a throw (torso lengths)
+  popEvery: [1.5, 1.15, 0.9], popLife: [7, 5.5, 4.3], popMax: [3, 4, 5], // seconds between snow friends, how long one peeks out, how many at once
+  coolEvery: [7.5, 5, 3.6], flight: [2.6, 2.1, 1.7], // seconds between snowballs thrown at us, and until one lands
+  dodge: [0.26, 0.34, 0.42],        // how far aside is safe (m)
+  giant: [12, 18, 24],              // hits until the giant snowman gives up laughing (for one player)
+};
+export const SNOW = { introSec: 4.6, stageIntro: 3.4, fieldSec: 38, duelSec: 34, giantMax: 48, balls: 6, refill: 2.4, shotSec: 0.62 }; // refill: seconds until one ball comes by itself
+
+// ---- Light painters: trace a picture, it wakes up; then paint freely --------------------------
+export const PAINT_AGES = {
+  near: [0.34, 0.26, 0.2],          // how near the hand must pass (torso lengths)
+  dots: [16, 22, 28],               // lights along one picture
+  enough: [0.8, 0.88, 0.94],        // which part of them is enough
+};
+export const PAINT = { introSec: 5, pictures: 3, maxSec: 26, aliveSec: 5.5, freeSec: 38, penUp: -0.72 }; // penUp: a hand lower than this does not paint (torso lengths from the shoulders)
+
+// ---- Rescue team: well → fire → branches → carrying home ---------------------------------------
+export const RESCUE_AGES = {
+  pull: [0.3, 0.38, 0.46], pulls: [12, 17, 22],     // size and number of pulls at the well (one player)
+  pumps: [2, 2.6, 3.2],             // pushes on the pump for one flame
+  steps: [26, 36, 46],              // steps along each path
+  aim: [0.75, 0.55, 0.42],          // how exact the hose must point (m)
+  level: [0.5, 0.36, 0.28],         // how crooked the basket may be held
+};
+export const RESCUE = { introSec: 4.8, stageIntro: 4.2, happySec: 4.2, maxSec: [30, 38, 40, 38], flames: 5, branches: [0.24, 0.5, 0.76], waitSec: 5 };
+
 export const BAND = { rounds: 8, introBars: 2, finaleBars: 8, again: 1 }; // again: how many times a missed move comes back
