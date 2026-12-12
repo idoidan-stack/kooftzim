@@ -5,11 +5,12 @@ import { makeBarrier, makeCreature, makeSideBlock, makeWall, animateCreature, pl
 import { POSE_KEYS, checkPose } from './pose-match.js';
 import { EYE_HEIGHT, HIT_SLOWDOWN, IMPLEMENTED_KINDS, CUE_LEAD, LANE_WIDTH, JUMP_FEEL as JUMP, PAUSE,
   RUN_BOOST, THIRD_PERSON, NOW_LEAD, SAY_BEFORE_NOW } from './config.js';
-import { Runner } from './character.js';
+import { Person } from './human.js';
 
 const SPAWN_AHEAD = 110; // meters ahead where new obstacles appear
 // The on-screen jump is a bigger, longer "game jump" than the child's real hop, so it
 // is clearly felt (see JUMP_FEEL in config.js).
+export const STAGE_CENTER = 0.87; // where the character stands in menus (0 = left edge, 1 = right edge)
 const POOL = { jump: 5, duck: 3, side: 3 }; // + one wall per pose
 
 export class RunWorld {
@@ -40,10 +41,11 @@ export class RunWorld {
     });
     this.poseUi = null; // { pose, score, timeFrac, matched } while a wall is approaching
     this.marker = null; // { kind, go, frac, now } the next move to make (for the on-screen marker)
-    this.runner = new Runner();
+    this.runner = new Person();
     this.scene.add(this.runner.root);
     this.view = 'third';
-    this.mood = 'wave';         // the runner: 'wave' (between turns), 'run', 'cheer' (turn over)
+    this.mood = 'mirror';       // the runner: 'mirror' (menus: faces and copies you), 'run', 'cheer'
+    this.stage = false;         // menus: close-up, with the character on the right side of the screen
     this.displayLatency = 0;    // seconds the TV picture lags behind (wireless display)
     this.runFactor = 1; // × speed from running in place
     this.active = [];        // { kind, obj, pos, resolved, cued, crossT, side }
@@ -66,8 +68,9 @@ export class RunWorld {
   }
 
   setRenderScale(scale) { this.scale = scale; this.resize(); }
-  setView(view) { this.view = view; this.runner.root.visible = view === 'third'; }
-  setRunnerLook(color, avatar) { this.runner.setLook(color, avatar); }
+  setView(view) { this.view = view; }
+  setRunnerLook(color, who, number) { this.runner.setLook(color, who, number); }
+  setStage(on) { this.stage = on; }
   get effectiveSpeed() { return this._effSpeed ?? this.speed; }
   resize() {
     // Phones have very dense screens: never draw more than ~1080p × scale, whatever the device.
@@ -93,7 +96,7 @@ export class RunWorld {
     this.turnStart = 0;
   }
 
-  setIdle() { this.mode = 'idle'; this.targetSpeed = 0; this.mood = 'wave'; }
+  setIdle() { this.mode = 'idle'; this.targetSpeed = 0; this.mood = 'mirror'; }
   setDisplayLatency(ms) { this.displayLatency = ms / 1000; }
 
   startTurn(diff) {
@@ -309,21 +312,30 @@ export class RunWorld {
     const shake = Math.max(0, 1 - (now - this.shakeT) / 450) + land * 0.25;
     const jx = (Math.random() - 0.5) * 0.25 * shake, jy = (Math.random() - 0.5) * 0.15 * shake;
     let fov;
-    if (this.view === 'third') {
+    const third = this.view === 'third' || !running; // menus always show the character
+    this.runner.root.visible = third;
+    if (third) {
       // Behind and above the runner; follows its side steps and (a little) its jumps.
       const hitEnv = Math.max(0, 1 - (now - this.hitT) / 600);
       this.runner.animate({
         dt, speed: sp, arc, jumpHeight: JUMP.height * 0.85,
         crouch: Math.min(1, duck / 0.5), lane: this.camX,
-        bend: running && motion.features?.hipFlex != null ? Math.max(0, Math.min(1.3, (165 - motion.features.hipFlex) * Math.PI / 180)) : 0,
-        lm: running && motion.body ? motion.lm : null, aspect: motion.aspect,
+        world: motion.body ? motion.world : null, lm: motion.body ? motion.lm : null,
+        posing: !!this.poseUi || (this.mode === 'practice' && this.boost < 0.35), // legs copy the player too
         kbPose: running ? motion.keyboardPoseActive(now) : null, hit: Math.sin(Math.PI * hitEnv) * (hitEnv > 0 ? 1 : 0),
         mood: this.mood, boost: this.boost,
       });
       this.runner.root.position.z = camZ;
-      this.camera.position.set(this.camX * 0.6 + jx, THIRD_PERSON.height + 0.35 * JUMP.height * arc + jy, camZ + THIRD_PERSON.back);
-      this.camera.lookAt(this.camX * 0.8, 1.0 + 0.5 * JUMP.height * arc, camZ - THIRD_PERSON.lookAhead);
-      fov = 62 + 6 * this.boost; // a wider view when running fast feels faster
+      if (this.stage) {
+        const h = this.runner.height;
+        this.camera.position.set(0, h * 0.62, camZ + 2.4 + h * 1.15);
+        this.camera.lookAt(0, h * 0.52, camZ);
+        fov = 36;
+      } else {
+        this.camera.position.set(this.camX * 0.6 + jx, THIRD_PERSON.height + 0.35 * JUMP.height * arc + jy, camZ + THIRD_PERSON.back);
+        this.camera.lookAt(this.camX * 0.8, 1.0 + 0.5 * JUMP.height * arc, camZ - THIRD_PERSON.lookAhead);
+        fov = 62 + 6 * this.boost; // a wider view when running fast feels faster
+      }
     } else {
       this.camera.position.set(this.camX + jx, EYE_HEIGHT + this.camLift + bob + jy, camZ);
       // At the top of the jump look down a little (see the obstacle pass under you)
@@ -331,7 +343,14 @@ export class RunWorld {
       this.camera.rotation.set(-0.06 - JUMP.tilt * arc, 0, 0);
       fov = 66 + JUMP.fovKick * arc;
     }
-    if (Math.abs(fov - this.camera.fov) > 0.05) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); }
+    // Close-up: slide the picture sideways (lens shift), so the character stands in the
+    // right-hand panel of the menu and still faces straight ahead.
+    const w = window.innerWidth, hgt = window.innerHeight, shift = this.stage ? STAGE_CENTER - 0.5 : 0;
+    if (Math.abs(fov - this.camera.fov) > 0.05 || shift !== this._shift || w !== this._w || hgt !== this._h) {
+      this.camera.fov = fov; this._shift = shift; this._w = w; this._h = hgt;
+      if (shift) this.camera.setViewOffset(w, hgt, -shift * w, 0, w, hgt); else this.camera.clearViewOffset();
+      this.camera.updateProjectionMatrix();
+    }
     return events;
   }
 

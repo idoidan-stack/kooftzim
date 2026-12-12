@@ -1,18 +1,22 @@
 // Offline support: on the first visit every file of the game is saved on the device,
 // so afterwards it opens and plays without internet. Bump VERSION to ship an update.
-const VERSION = 'kooftzim-v1';
+const VERSION = 'omeriland-v3';
 const FILES = [
   './',
   './index.html',
   './manifest.webmanifest',
   './icon.svg',
   './src/audio.js',
-  './src/character.js',
   './src/confetti.js',
   './src/config.js',
   './src/game.css',
   './src/game.js',
   './src/main.js',
+  './src/human.js',
+  './src/platform.css',
+  './src/platform/hand-cursor.js',
+  './src/platform/games.js',
+  './src/platform/display.js',
   './src/motion.js',
   './src/obstacles.js',
   './src/pose-client.js',

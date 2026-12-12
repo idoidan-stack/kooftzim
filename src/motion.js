@@ -97,6 +97,7 @@ export class Motion {
     this.kbPose = null;
     this.kbPoseUntil = 0;
     this.lm = null;          // last landmarks (the on-screen character copies them)
+    this.world = null;
     this.runActivity = null; // running-in-place activity, torso-lengths/s (null = knees not visible)
     this._kneeDiff = null;
     this.jumpCount = 0;      // +1 at every take-off (camera or keyboard): drives the jump animation
@@ -156,6 +157,7 @@ export class Motion {
   update(lm, t, world = null) {
     const b = readBody(lm);
     this.lm = lm;
+    this.world = world;      // the same body in 3D, for the on-screen character
     this.features = poseFeatures(lm, world, this.aspect, this.base);
     const dt = this.lastT ? Math.min(500, t - this.lastT) : 0;
     this.lastT = t;

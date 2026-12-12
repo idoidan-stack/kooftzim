@@ -122,3 +122,18 @@ export const HIT_SLOWDOWN = { factor: 0.3, recoverSec: 1.6 }; // speed drops to 
 export const CAMERA = { width: 640, height: 360 };
 export const CALIBRATION_SEC = 3;
 export const LOW_LIGHT_FPS = 20; // camera below this for a few seconds → "turn on the light"
+
+// ---- Hands-free control (the hand cursor) ------------------------------------------
+// Distances are in torso lengths, measured from the shoulder of the hand in use.
+export const HAND = {
+  raise: -0.6,     // the cursor appears when the hand is above this height (0 = shoulder, -1 = hip)
+  lower: -0.8,     // ...and disappears below this
+  centre: 0.4,     // how far out to the side the hand is when the cursor is in the middle
+  width: 2.0,      // hand travel for the whole screen width (smaller = less arm movement)
+  top: 0.75,       // hand height for the top of the screen
+  height: 1.3,     // hand travel for the whole screen height
+  dwellMs: 1100,   // hold over a button this long to press it
+  againMs: 700,    // rest after a press
+  snap: 5,         // the cursor catches buttons this close (% of the screen height)
+  crossMs: 900,    // hold the arms crossed (X) this long to pause
+};

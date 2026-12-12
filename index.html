@@ -2,9 +2,10 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <title>קופצים ומתכופפים</title>
+  <title>OmeriLand</title>
   <link rel="stylesheet" href="src/style.css">
   <link rel="stylesheet" href="src/game.css">
+  <link rel="stylesheet" href="src/platform.css">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#2f8fe8">
   <link rel="manifest" href="manifest.webmanifest">
@@ -41,24 +42,51 @@
   <canvas id="confetti" hidden></canvas>
   <div id="flash"></div>
 
-  <!-- menu: players + settings -->
-  <section id="menu" class="screen">
-    <h1 class="title"><b>קופצים</b> <span>ו</span><b>מתכופפים</b></h1>
+  <!-- menus: your character, copying you, on the right (the 3D picture shows through the frame) -->
+  <div id="me-frame" hidden><span>הדמות שלך</span></div>
+
+  <!-- OmeriLand home: choose a game -->
+  <section id="home" class="screen menu-screen" hidden>
+    <h1 class="logo"><b>Omeri</b><i>Land</i></h1>
+    <div class="tagline">משחקים עם כל הגוף!</div>
+    <div id="game-cards"></div>
+    <div class="more-soon">🎁 עוד משחקים בדרך לאומרילנד!</div>
+    <nav class="navbar">
+      <button class="nav-btn" data-go="settings">⚙️ הגדרות</button>
+      <button class="nav-btn" data-go="setup">📺 חיבור לטלוויזיה</button>
+    </nav>
+  </section>
+
+  <!-- Runner: players -->
+  <section id="menu" class="screen menu-screen" hidden>
+    <h1 class="logo small"><b>Runner</b></h1>
     <div id="player-cards"></div>
+    <div id="menu-together"></div>
+    <nav class="navbar">
+      <button class="nav-btn" data-go="home">🏠 ראשי</button>
+      <button id="start-btn" class="big-btn">▶ יוצאים לדרך!</button>
+      <button class="nav-btn" data-go="settings">⚙️ הגדרות</button>
+    </nav>
+  </section>
+
+  <!-- settings -->
+  <section id="settings" class="screen menu-screen" hidden>
+    <h2 class="screen-title">⚙️ הגדרות</h2>
     <div class="settings">
-      <div class="setting"><span class="ico">⏱️</span><span>אורך תור</span><div class="seg" id="seg-turn"></div></div>
-      <div class="setting"><span class="ico">🎨</span><span>גרפיקה</span><div class="seg" id="seg-quality"></div></div>
-      <div class="setting"><span class="ico">🎥</span><span>מבט</span><div class="seg" id="seg-view"></div></div>
-      <div class="setting"><span class="ico">📺</span><span>חיבור למסך</span><div class="seg" id="seg-display"></div>
-        <button id="sync-btn" class="mini-btn" title="בדיקת סנכרון">⏱️ בדיקה</button></div>
-      <div class="setting"><span class="ico">🔊</span><span>צלילים</span><div class="seg" id="seg-sound"></div></div>
-      <div class="setting"><span class="ico">🎵</span><span>מוזיקה</span><div class="seg" id="seg-music"></div></div>
-      <div class="setting" id="cam-status"></div>
+      <div class="setting"><span>⏱️ אורך תור</span><div class="seg" id="seg-turn"></div></div>
+      <div class="setting"><span>📺 חיבור למסך</span><div class="seg" id="seg-display"></div></div>
+      <div class="setting"><span>🎥 מבט בריצה</span><div class="seg" id="seg-view"></div></div>
+      <div class="setting"><span>🎨 גרפיקה</span><div class="seg" id="seg-quality"></div></div>
+      <div class="setting"><span>🔊 צלילים</span><div class="seg" id="seg-sound"></div></div>
+      <div class="setting"><span>🎵 מוזיקה</span><div class="seg" id="seg-music"></div></div>
     </div>
-    <button id="start-btn" class="big-btn">▶ יוצאים לדרך!</button>
-    <div id="menu-scores"></div>
-    <button id="setup-btn" class="mini-btn big">📺 הגדרת טלוויזיה / מכשיר (להורים)</button>
-    <div class="keys-help">כל מקש או לחיצה במשחק = הפסקה · Enter דילוג · Esc תפריט · D דיבאג (בדיבאג: רווח/↑ קפיצה · ↓ התכופפות · ← → צד · 1-4 תנוחות)</div>
+    <div id="cam-status"></div>
+    <nav class="navbar">
+      <button id="settings-back" class="big-btn">✔ סיימתי</button>
+      <button id="sync-btn" class="nav-btn">⏱️ בדיקת סנכרון</button>
+      <button class="nav-btn" data-go="setup">📺 מדריך חיבור</button>
+    </nav>
+    <div class="keys-help">מקלדת: F מסך מלא · Enter דילוג · Esc חזרה · D דיבאג (ואז רווח/↑ ↓ ← → 1-4 משחקים)</div>
   </section>
 
   <!-- next up / calibration / countdown -->
@@ -71,7 +99,10 @@
       <div id="ring-icon">🧍</div>
     </div>
     <div id="countdown" hidden></div>
-    <button class="skip-hint skip-btn">⏭ דילוג (Enter)</button>
+    <nav class="navbar">
+      <button class="nav-btn" data-go="menu">🏠 יציאה</button>
+      <button class="nav-btn skip-btn">⏭ דילוג</button>
+    </nav>
   </section>
 
   <!-- end of turn -->
@@ -80,7 +111,10 @@
     <div class="end-distance"><span id="end-meters">0</span> <small>מטר</small></div>
     <div class="end-stats"><span id="end-stars"></span><span id="end-record" hidden>🏆 שיא חדש!</span></div>
     <div id="end-scores"></div>
-    <button class="skip-hint skip-btn" id="end-next"></button>
+    <nav class="navbar">
+      <button class="nav-btn" data-go="menu">🏠 יציאה</button>
+      <button class="big-btn skip-btn" id="end-next"></button>
+    </nav>
   </section>
 
   <!-- pause: any key / click, or the player left the camera -->
@@ -90,8 +124,8 @@
     <div id="pause-step" class="turn-step"></div>
     <div id="pause-count" hidden></div>
     <div class="pause-btns">
-      <button id="pause-resume" class="big-btn">▶ ממשיכים <small>Enter</small></button>
-      <button id="pause-menu" class="big-btn secondary">🏠 תפריט <small>Esc</small></button>
+      <button id="pause-resume" class="big-btn">▶ ממשיכים</button>
+      <button id="pause-menu" class="big-btn secondary">🏠 יציאה</button>
     </div>
   </section>
 
@@ -106,7 +140,7 @@
     <div id="practice-title">🤸 אימון – נסו את כל התנועות!</div>
     <div id="practice-tiles"></div>
     <div id="practice-hint"></div>
-    <button id="practice-exit" class="big-btn secondary">🏁 סיום</button>
+    <button id="practice-exit" class="big-btn secondary" data-slow="1.6">🏁 סיום</button>
   </section>
 
   <!-- sync test: measures how late the TV shows the picture -->
@@ -118,12 +152,18 @@
       <div id="sync-target">⬆️</div>
     </div>
     <div id="sync-dots"></div>
-    <div class="pause-btns" id="sync-btns" hidden>
-      <button id="sync-save" class="big-btn">✔ שמירה</button>
-      <button id="sync-again" class="big-btn secondary">↻ שוב</button>
-    </div>
-    <div class="skip-hint">Esc חזרה לתפריט</div>
+    <nav class="navbar">
+      <button class="nav-btn" data-go="settings">→ חזרה</button>
+      <button id="sync-save" class="big-btn" hidden>✔ שמירה</button>
+      <button id="sync-again" class="nav-btn" hidden>↻ שוב</button>
+    </nav>
   </section>
+
+  <!-- on every screen -->
+  <button id="full-btn" title="מסך מלא (F)"></button>
+  <div id="cross-sign" hidden><span>🙅</span><i></i></div>
+  <div id="hand-tip" hidden>✋ הרימו יד, והחזיקו אותה על כפתור כדי ללחוץ</div>
+  <div id="toast" hidden></div>
 
   <pre id="debug" dir="ltr" hidden></pre>
   <script type="module" src="src/main.js"></script>
