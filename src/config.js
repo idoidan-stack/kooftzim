@@ -17,7 +17,7 @@ export const AGE_RANGES = {
   gapSec: [6.5, 3.2, 2.6],           // seconds between obstacles
   jumpThreshold: [0.17, 0.28, 0.3],  // hips must rise this many torso-lengths to count as a jump
   duckThreshold: [0.28, 0.42, 0.45], // shoulders must drop this many torso-lengths to count as a duck
-  sideThreshold: [0.55, 0.85, 0.9],  // hips must move sideways this many torso-lengths for a side step
+  sideThreshold: [0.32, 0.4, 0.44],  // the body must move (or lean) sideways this many torso-lengths for a side step
   graceBefore: [0.95, 0.55, 0.45],   // seconds before the obstacle arrives in which the move still counts
   graceAfter: [0.45, 0.2, 0.15],     // ...and seconds after it arrived
   poseSeconds: [5, 3, 2.5],          // time to copy a wall pose
@@ -117,6 +117,14 @@ export const AUDIO = {
 export const IMPLEMENTED_KINDS = ['jump', 'duck', 'side', 'pose'];
 // How long before an obstacle arrives the voice/sound cue plays (on top of graceBefore).
 export const CUE_LEAD = { jump: 0.9, duck: 0.9, side: 1.5, pose: 0 }; // pose: cue at poseSeconds instead
+// Side steps. A step is measured from where the player stands when the crates are announced.
+export const SIDE = {
+  lead: 0.15,      // s: a quick step counts a little ahead, to make up for the camera's delay
+  release: 0.55,   // back in the middle below this part of the threshold
+  quiet: 0.35,     // swaying less than this part of the threshold (running in place) doesn't move the character
+  settleSec: 2.5,  // standing aside this long with no crates coming: the new place slowly becomes the middle
+  before: 0.35, after: 0.3, // s around the crates' arrival in which being aside counts
+};
 export const LANE_WIDTH = 2.2;  // meters the view moves for one side step
 export const EYE_HEIGHT = 1.2;  // camera height above the road, m
 export const HIT_SLOWDOWN = { factor: 0.3, recoverSec: 1.6 }; // speed drops to 30%, recovers in 1.6 s

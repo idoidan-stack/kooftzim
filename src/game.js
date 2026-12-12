@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three/three.module.js';
 import { Street, addSunlight, ROAD_HALF } from './street.js';
 import { makeBarrier, makeCreature, makeSideBlock, makeWall, animateCreature, placeSideBlock } from './obstacles.js';
 import { POSE_KEYS, checkPose } from './pose-match.js';
-import { EYE_HEIGHT, HIT_SLOWDOWN, IMPLEMENTED_KINDS, CUE_LEAD, LANE_WIDTH, JUMP_FEEL as JUMP, PAUSE,
+import { EYE_HEIGHT, HIT_SLOWDOWN, IMPLEMENTED_KINDS, CUE_LEAD, LANE_WIDTH, SIDE, JUMP_FEEL as JUMP, PAUSE,
   RUN_BOOST, THIRD_PERSON, NOW_LEAD, SAY_BEFORE_NOW } from './config.js';
 import { Person } from './human.js';
 
@@ -194,7 +194,7 @@ export class RunWorld {
     const from = o.crossT - d.graceBefore * 1000;
     if (o.kind === 'jump') return motion.wasAirborne(from, now);
     if (o.kind === 'duck') return motion.wasDucking(from, now);
-    if (o.kind === 'side') return motion.wasInLane(-o.side, o.crossT - 150, now); // must be on the free side
+    if (o.kind === 'side') return motion.wasInLane(-o.side, o.crossT - SIDE.before * 1000, now); // must be on the free side
     return true;
   }
 
@@ -257,7 +257,7 @@ export class RunWorld {
       const timeLeft = ahead / v - this.displayLatency, go = o.kind === 'side' ? (o.side < 0 ? 'right' : 'left') : null;
       const cueAt = d ? d.graceBefore + CUE_LEAD[o.kind] : 0, nowAt = NOW_LEAD[o.kind];
       if (d && !o.resolved && this.mode === 'run') {
-        if (!o.cued && timeLeft < cueAt) { o.cued = true; events.push({ type: 'cue', kind: o.kind, go }); }
+        if (!o.cued && timeLeft < cueAt) { o.cued = true; if (o.kind === 'side') motion.announceSide(-o.side, now); events.push({ type: 'cue', kind: o.kind, go }); }
         if (!o.said && timeLeft < nowAt + SAY_BEFORE_NOW + this.voiceDelay) { o.said = true; events.push({ type: 'say', kind: o.kind, go }); }
         if (!o.nowed && timeLeft < nowAt) { o.nowed = true; events.push({ type: 'now', kind: o.kind, go }); }
         if (o.cued && (!this.marker || ahead < this.marker.ahead)) {
@@ -274,7 +274,7 @@ export class RunWorld {
           if (this._check(o, now, motion)) {
             o.resolved = true; this.stats.cleared++;
             events.push({ type: 'cleared', kind: o.kind });
-          } else if (now - o.crossT >= d.graceAfter * 1000) {
+          } else if (now - o.crossT >= (o.kind === 'side' ? Math.max(d.graceAfter, SIDE.after) : d.graceAfter) * 1000) {
             o.resolved = true; this.stats.hits++;
             this.hitT = now; this.shakeT = now; o.knockT = now;
             events.push({ type: 'hit', kind: o.kind });
@@ -307,7 +307,8 @@ export class RunWorld {
     const lift = JUMP.height * arc - duck - JUMP.landDip * Math.sin(Math.PI * (1 - land));
     this.camLift += (lift - this.camLift) * Math.min(1, dt * 18);
     const side = running ? motion.visualSide(now, LANE_WIDTH) : 0;
-    this.camX += (side - this.camX) * Math.min(1, dt * 8);
+    this.camX += (side - this.camX) * Math.min(1, dt * 11);
+    if (motion.wantSide && !this.active.some((o) => o.kind === 'side' && o.cued && !o.resolved)) motion.announceSide(0, now);
     const sp = this._effSpeed;
     const bob = arc > 0 ? 0 : Math.abs(Math.sin(this.t * (4 + sp * 0.6))) * 0.03 * Math.min(1, sp / 4);
     const shake = Math.max(0, 1 - (now - this.shakeT) / 450) + land * 0.25;

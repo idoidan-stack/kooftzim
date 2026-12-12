@@ -4,7 +4,7 @@
 // Every action is kept as a short history of time intervals, so the game can ask
 // "was the child in the air / ducking / on the right side around the moment the
 // obstacle arrived?" — which makes it forgiving about timing and detection latency.
-import { CALIBRATION_SEC } from './config.js';
+import { CALIBRATION_SEC, SIDE } from './config.js';
 import { poseFeatures } from './pose-match.js';
 
 const VIS = 0.5;
@@ -22,6 +22,7 @@ export function readBody(lm) {
   return {
     shY, hipY, torso,
     hipX: 1 - (x(23) + x(24)) / 2, // mirrored: left/right as the child sees it
+    shX: 1 - (x(11) + x(12)) / 2,
   };
 }
 
@@ -77,7 +78,10 @@ export class Motion {
     this.body = null;
     this.lift = 0;           // hip rise above baseline, torso lengths
     this.drop = 0;           // shoulder drop below baseline, torso lengths
-    this.offset = 0;         // sideways hip offset from baseline, torso lengths (+ = right)
+    this.offset = 0;         // how far aside the body is (step or lean), torso lengths (+ = right)
+    this.sideSpeed = 0;      // ...and how fast that changes, torso lengths/s
+    this.laneAt = 0;         // when the lane last changed
+    this.wantSide = 0;       // crates are coming and this is the free side (see announceSide)
     this.air = new Track();  // 1 while in the air
     this.duck = new Track(); // 1 while ducking
     this.lane = new Track(); // -1 left, 0 center, +1 right
@@ -180,7 +184,8 @@ export class Motion {
     const base = this.base;
     this.lift = (base.hipY - b.hipY) / base.torso;
     this.drop = (b.shY - base.shY) / base.torso;
-    this.offset = (b.hipX - base.hipX) * this.aspect / base.torso;
+    const was = this.offset; this.offset = this._aside(b);
+    const rate = dt > 0 ? (this.offset - was) / (dt / 1000) : 0; this.sideSpeed += (Math.max(-4, Math.min(4, rate)) - this.sideSpeed) * Math.min(1, dt / 120);
     this._updateRunning(lm, base, dt);
 
     // Each action has hysteresis: switch on above the threshold, off well below it.
@@ -191,10 +196,11 @@ export class Motion {
     else if (this.ducking && this.drop < this.duckThreshold * 0.5) { this.duck.set(0, t); this.duckSince = null; }
 
     const lane = this.lane.value;
-    const o = this.offset, th = this.sideThreshold;
+    const o = this.offset, th = this.sideThreshold, soon = Math.abs(o) > th * 0.5 && o * this.sideSpeed > 0 ? o + Math.sign(o) * Math.max(0, Math.abs(this.sideSpeed) - 1) * SIDE.lead : o; // where the body is by now
     let next = lane;
-    if (lane === 0 && Math.abs(o) > th) next = Math.sign(o);
-    else if (lane !== 0 && (Math.sign(o) !== lane || Math.abs(o) < th * 0.6)) next = Math.abs(o) > th ? Math.sign(o) : 0;
+    if (lane === 0 && Math.abs(soon) > th) next = Math.sign(soon);
+    else if (lane !== 0 && (Math.sign(o) !== lane || Math.abs(o) < th * SIDE.release) && Math.sign(this.sideSpeed) !== lane) next = Math.abs(o) > th ? Math.sign(o) : 0;
+    if (next !== lane) this.laneAt = t;
     if (t - this.kbLaneAt > 2000) this.lane.set(next, t); // keyboard wins for 2 s after a key press
 
     this._adaptBaseline(b, t, dt);
@@ -237,7 +243,23 @@ export class Motion {
     }
     // Sideways: only drift-correct very slowly, and only near the center, so a child
     // who stepped aside and waits there for the crates to pass stays "aside".
-    if (this.lane.value === 0 && dt > 0) base.hipX += (b.hipX - base.hipX) * Math.min(1, dt / 6000);
+    // With nothing coming, a player who stays aside simply has a new middle.
+    const aside = this.lane.value !== 0, free = !this.wantSide, tau = !aside ? (free ? 3000 : 12000) : free && t - this.laneAt > SIDE.settleSec * 1000 ? 1500 : 0;
+    if (tau && dt > 0) base.hipX += (b.hipX - base.hipX) * Math.min(1, dt / tau);
+  }
+
+  // How far aside: by the hips or by the shoulders, whichever moved more (so leaning helps too).
+  _aside(b) {
+    const k = this.aspect / this.base.torso, hip = (b.hipX - this.base.hipX) * k, sh = (b.shX - this.base.hipX) * k;
+    return Math.abs(sh) > Math.abs(hip) ? sh : hip;
+  }
+  // Crates are coming. dir = the free side (-1 left, +1 right), 0 = they have passed. Whoever drifted
+  // away from that side while running starts the step from here, and not from the old middle.
+  announceSide(dir, now) {
+    this.wantSide = dir; const b = this.body, base = this.base; if (!dir || !b || !base || now - this.kbLaneAt < 2000) return;
+    if (this.offset * dir > -0.02) return; // already on the way there: that counts
+    base.hipX = Math.max(CENTER_MIN, Math.min(CENTER_MAX, b.hipX)); this.offset = this._aside(b); this.sideSpeed = 0; this.laneAt = now;
+    if (this.lane.value === -dir) this.lane.set(0, now);
   }
 
   // ---- keyboard fallback ----
@@ -284,7 +306,9 @@ export class Motion {
   // Sideways camera position: follows the body smoothly, snaps to the lane with the keyboard.
   visualSide(now, laneWidth) {
     if (now - this.kbLaneAt < 2000 || !this.base || !this.body) return this.lane.value * laneWidth;
-    return Math.max(-1.25, Math.min(1.25, this.offset / this.sideThreshold)) * laneWidth;
+    const k = this.offset / this.sideThreshold, lane = this.lane.value; // a side step that counts is always shown as a whole one
+    if (lane) return lane * Math.max(1, Math.min(1.2, k * lane)) * laneWidth;
+    return Math.sign(k) * Math.max(0, Math.min(1, (Math.abs(k) - SIDE.quiet) / (1 - SIDE.quiet))) * laneWidth;
   }
 
   debugLines() {

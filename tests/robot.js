@@ -77,6 +77,10 @@ export function start(n = 1, { speed = 2.6, fps = 12 } = {}) {
         else if (go && R.name === 'fire') { const aims = R.aimer === i, want = aims && f ? mid + f.x / (n > 1 ? 6.5 : 5) : mid; M.at = (M.at ?? mid) + Math.max(-0.015, Math.min(0.015, want - (M.at ?? mid))); o.x = M.at; pose = R.pumper === i ? arms([0.1, -0.7 + 0.8 * w]) : arms([0.1, -0.2]); }
         else if (go && (R.name === 'path' || R.name === 'home')) { if (R.block) { if (R.block.t > 0.6 && R.block.t < 1.8) o.hipY = 0.68; } if (R.name === 'home') pose = arms([0.1, -0.45 + (i ? 0 : robot.tilt ?? 0)], [0.1, -0.45 - (n > 1 ? 0 : robot.tilt ?? 0)]); if (!R.block) pose = { ...pose, ...MOVE.march(now / 1000) }; }
       }
+      else if (K.state === 'run' && !robot.still) { // Runner: one modest step (0.6 torso lengths) when the crates are announced, and slow drifting in between
+        const g = K.world.marker, T = 0.48 * 0.3 * 9 / 16; M.run ??= { at: 0, go: 0, home: 0 }; const q = M.run; q.home = 0.45 * sin(now / 4000); const go = g?.kind === 'side' ? (g.go === 'right' ? 1 : -1) : 0; if (go && !q.go) q.from = q.at; q.go = go;
+        const want = go ? q.from + 0.6 * go : q.home; q.at += Math.max(-0.14, Math.min(0.14, want - q.at)); o.x = 0.5 - (q.at + 0.08 * sin(now / 1000 * 9)) * T; Object.assign(pose, MOVE.march(now / 1000)); if (g?.now && g.kind === 'jump') o.hipY = 0.53; if (g?.now && g.kind === 'duck') o.hipY = 0.68;
+      }
       if (robot.pose) pose = robot.pose;
       const b = fakeBody(pose, o); for (let j = 0; j < 33; j++) { b.lm[j * 4] += (Math.random() - 0.5) * 0.003; b.lm[j * 4 + 1] += (Math.random() - 0.5) * 0.003; }
       motions[i].update(b.lm, now, b.world);
