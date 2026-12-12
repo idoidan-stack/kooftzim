@@ -1,6 +1,6 @@
 // Offline support: on the first visit every file of the game is saved on the device,
 // so afterwards it opens and plays without internet. Bump VERSION to ship an update.
-const VERSION = 'omeriland-v3';
+const VERSION = 'omeriland-v4';
 const FILES = [
   './',
   './index.html',
@@ -14,7 +14,13 @@ const FILES = [
   './src/main.js',
   './src/human.js',
   './src/platform.css',
+  './src/garden/garden.css',
+  './src/garden/garden.js',
+  './src/garden/plants.js',
+  './src/garden/poses.js',
+  './src/garden/world.js',
   './src/platform/hand-cursor.js',
+  './src/platform/seats.js',
   './src/platform/games.js',
   './src/platform/display.js',
   './src/motion.js',

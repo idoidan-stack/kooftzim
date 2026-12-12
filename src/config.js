@@ -43,6 +43,8 @@ export const DEFAULT_SETTINGS = {
   fpsCap: 30,        // 30 leaves the shared GPU time for pose detection
   sound: true,       // sound effects + voice
   music: true,       // background music
+  dwellMs: 2000,     // hold a hand over a button this long to press it (changeable in the settings)
+  together: true,    // the Magic Garden: two players at the same time (when there are two)
   view: 'third',     // 'third' = see your character from behind, 'first' = through its eyes
   display: 'hdmi',   // 'hdmi' = cable to the TV, 'wireless' = Miracast / casting (adds delay)
 };
@@ -132,8 +134,27 @@ export const HAND = {
   width: 2.0,      // hand travel for the whole screen width (smaller = less arm movement)
   top: 0.75,       // hand height for the top of the screen
   height: 1.3,     // hand travel for the whole screen height
-  dwellMs: 1100,   // hold over a button this long to press it
+  settleMs: 350,   // a hand passing over a button does nothing: the ring starts only after this
+  steady: 0.55,    // ...and fills only while the hand rests (max speed, screen heights per second)
   againMs: 700,    // rest after a press
-  snap: 5,         // the cursor catches buttons this close (% of the screen height)
+  snap: 3,         // the cursor catches buttons this close (% of the screen height)
   crossMs: 900,    // hold the arms crossed (X) this long to pause
 };
+
+// ---- The Magic Garden: calm poses that make a garden grow -----------------------------
+export const GARDEN = {
+  holdSec: [6, 10, 14],     // seconds of holding a pose until its plant is grown: [age 4, age 8, adult]
+  breaths: 3,               // slow breaths at the start
+  closingBreaths: 2,        // ...and at the end
+  inhaleSec: 4, exhaleSec: 5,
+  stillLow: 0.2,            // body movement (torso lengths per second) that still counts as completely calm
+  stillHigh: 1.1,           // moving this much = not calm at all
+  minGrowth: 0.4,           // wobbling slows the growing down to this, it never stops while the pose is right
+  graceMs: 700,             // losing the pose for a moment (a wobble) doesn't count
+  helpAfterSec: 5,          // not in the pose for this long: a spoken tip
+  maxPoseSec: 45,           // after this, move on kindly, whatever happened
+};
+export function holdSeconds(age) {
+  const [a4, a8, adult] = GARDEN.holdSec, a = clamp(age, MIN_AGE, MAX_AGE);
+  return a <= 8 ? lerp(a4, a8, (a - 4) / 4) : lerp(a8, adult, (a - 8) / (ADULT_AGE - 8));
+}

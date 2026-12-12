@@ -28,9 +28,9 @@ export const POSES = {
   },
 };
 
-// Draw a filled silhouette. cx = center x, baseY = feet y (canvas px), h = figure height in px.
+// Draw a filled silhouette. key = a name in POSES, or a pose object of the same shape. cx = center x, baseY = feet y (canvas px), h = figure height in px.
 export function drawPoseSilhouette(g, key, cx, baseY, h, color) {
-  const p = POSES[key];
+  const p = typeof key === 'string' ? POSES[key] : key;
   const P = ([x, y]) => [cx + x * h, baseY - y * h];
   g.save();
   g.strokeStyle = color; g.fillStyle = color;

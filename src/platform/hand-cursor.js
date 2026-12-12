@@ -30,6 +30,7 @@ export class HandCursor {
     this.side = null;            // 'L' | 'R' = which hand is in use
     this.sx = new Smooth(); this.sy = new Smooth();
     this.tx = 0.5; this.ty = 0.5; this.x = 0.5; this.y = 0.5; // 0..1 of the screen
+    this.dwellMs = 2000; this.targetAt = 0; this.speed = 0; // speed: screen heights per second
     this.lastT = 0; this.seenAt = -1e9; this.torso = null;
     this.target = null; this.fill = 0; this.holdUntil = 0; this.visible = false;
     this.crossSince = null; this.crossFill = 0;
@@ -99,7 +100,7 @@ export class HandCursor {
   _aim(el) {
     if (el === this.target) return;
     this.target?.classList.remove('hand-hover');
-    this.target = el; this.fill = 0;
+    this.target = el; this.fill = 0; this.targetAt = performance.now();
     if (el) { el.classList.add('hand-hover'); this.onHover?.(el); }
   }
 
@@ -120,8 +121,9 @@ export class HandCursor {
     const on = roots.length > 0 && this.side != null && now - this.seenAt < 600;
     if (on !== this.visible) { this.visible = on; this.el.hidden = !on; if (!on) this._aim(null); }
     if (!on) return;
-    const k = 1 - Math.exp(-dt * 18);
-    this.x += (this.tx - this.x) * k; this.y += (this.ty - this.y) * k;
+    const k = 1 - Math.exp(-dt * 18), mx = (this.tx - this.x) * k, my = (this.ty - this.y) * k;
+    this.x += mx; this.y += my;
+    this.speed += (Math.hypot(mx * innerWidth / innerHeight, my) / Math.max(dt, 0.01) - this.speed) * Math.min(1, dt * 8);
     const px = this.x * innerWidth, py = this.y * innerHeight, unit = innerHeight / 100;
     const gap = (r) => Math.hypot(Math.max(r.left - px, 0, px - r.right), Math.max(r.top - py, 0, py - r.bottom));
     let best = null, bestD = HAND.snap * unit;
@@ -132,7 +134,9 @@ export class HandCursor {
     if (now < this.holdUntil) best = null;
     this._aim(best);
     if (best) {
-      this.fill += (dt * 1000) / (HAND.dwellMs * (+best.dataset.slow || 1));
+      // Only a hand that came to rest on the button presses it; moving on empties the ring.
+      const step = (dt * 1000) / (this.dwellMs * (+best.dataset.slow || 1));
+      if (now - this.targetAt > HAND.settleMs) this.fill = this.speed < HAND.steady ? this.fill + step : Math.max(0, this.fill - step * 1.5);
       if (this.fill >= 1) {
         this.fill = 0; this.holdUntil = now + HAND.againMs;
         best.classList.add('hand-press'); setTimeout(() => best.classList.remove('hand-press'), 200);

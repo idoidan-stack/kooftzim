@@ -1,5 +1,5 @@
 @echo off
-rem Kooftzim (Koftzim u'Mitkofefim) launcher: starts the local server and opens Chrome full screen.
+rem OmeriLand launcher: starts the local server and opens the browser full screen.
 rem Usage: start.bat            -> opens the game
 rem        start.bat perf.html  -> opens a specific page (e.g. the performance test)
 setlocal
@@ -20,17 +20,28 @@ if errorlevel 1 (
   )
 )
 
-set "CHROME=%ProgramFiles%\Google\Chrome\Application\chrome.exe"
-if not exist "%CHROME%" set "CHROME=%ProgramFiles(x86)%\Google\Chrome\Application\chrome.exe"
-if not exist "%CHROME%" set "CHROME=%LocalAppData%\Google\Chrome\Application\chrome.exe"
-if not exist "%CHROME%" (
-  echo Chrome was not found. Open http://localhost:%PORT%/%PAGE% manually.
+rem Edge first: it has a natural Hebrew woman's voice. Chrome is used if Edge is missing,
+rem or when asked for:  start.bat index.html chrome
+set "BROWSER="
+set "PROFILE=%LocalAppData%\OmeriLandEdge"
+if /i not "%~2"=="chrome" (
+  if exist "%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe" set "BROWSER=%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe"
+  if exist "%ProgramFiles%\Microsoft\Edge\Application\msedge.exe" set "BROWSER=%ProgramFiles%\Microsoft\Edge\Application\msedge.exe"
+)
+if defined BROWSER goto open
+set "PROFILE=%LocalAppData%\KooftzimChrome"
+set "BROWSER=%ProgramFiles%\Google\Chrome\Application\chrome.exe"
+if not exist "%BROWSER%" set "BROWSER=%ProgramFiles(x86)%\Google\Chrome\Application\chrome.exe"
+if not exist "%BROWSER%" set "BROWSER=%LocalAppData%\Google\Chrome\Application\chrome.exe"
+if not exist "%BROWSER%" (
+  echo Edge / Chrome was not found. Open http://localhost:%PORT%/%PAGE% manually.
   pause
   exit /b 1
 )
 
-rem A separate Chrome profile, so the flags apply even when Chrome is already open,
+:open
+rem A separate browser profile, so the flags apply even when the browser is already open,
 rem and the camera permission is remembered for this game only.
-start "" "%CHROME%" --user-data-dir="%LocalAppData%\KooftzimChrome" --no-first-run --no-default-browser-check ^
+start "" "%BROWSER%" --user-data-dir="%PROFILE%" --no-first-run --no-default-browser-check ^
   --start-fullscreen --autoplay-policy=no-user-gesture-required "http://localhost:%PORT%/%PAGE%"
 endlocal

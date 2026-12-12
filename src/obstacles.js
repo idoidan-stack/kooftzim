@@ -5,11 +5,11 @@ import * as THREE from '../vendor/three/three.module.js';
 import { drawPoseSilhouette } from './poses.js';
 
 export const TAG_STYLE = {
-  jump:  { color: '#ff7a00', word: 'קפצו!' },
-  duck:  { color: '#7b4dff', word: 'התכופפו!' },
+  jump:  { color: '#ff7a00', word: 'קפיצה!' },
+  duck:  { color: '#7b4dff', word: 'למטה!' },
   left:  { color: '#10a85a', word: 'שמאלה!' },
   right: { color: '#10a85a', word: 'ימינה!' },
-  pose:  { color: '#ff2f7d', word: 'העתיקו!' },
+  pose:  { color: '#ff2f7d', word: 'אותה תנוחה!' },
 };
 
 const cache = new Map();

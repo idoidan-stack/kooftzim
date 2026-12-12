@@ -46,6 +46,7 @@ export class RunWorld {
     this.view = 'third';
     this.mood = 'mirror';       // the runner: 'mirror' (menus: faces and copies you), 'run', 'cheer'
     this.stage = false;         // menus: close-up, with the character on the right side of the screen
+    this.voiceDelay = 0;        // seconds the voice needs to start (internet voices)
     this.displayLatency = 0;    // seconds the TV picture lags behind (wireless display)
     this.runFactor = 1; // × speed from running in place
     this.active = [];        // { kind, obj, pos, resolved, cued, crossT, side }
@@ -257,7 +258,7 @@ export class RunWorld {
       const cueAt = d ? d.graceBefore + CUE_LEAD[o.kind] : 0, nowAt = NOW_LEAD[o.kind];
       if (d && !o.resolved && this.mode === 'run') {
         if (!o.cued && timeLeft < cueAt) { o.cued = true; events.push({ type: 'cue', kind: o.kind, go }); }
-        if (!o.said && timeLeft < nowAt + SAY_BEFORE_NOW) { o.said = true; events.push({ type: 'say', kind: o.kind, go }); }
+        if (!o.said && timeLeft < nowAt + SAY_BEFORE_NOW + this.voiceDelay) { o.said = true; events.push({ type: 'say', kind: o.kind, go }); }
         if (!o.nowed && timeLeft < nowAt) { o.nowed = true; events.push({ type: 'now', kind: o.kind, go }); }
         if (o.cued && (!this.marker || ahead < this.marker.ahead)) {
           this.marker = { kind: o.kind, go, ahead, now: o.nowed, frac: Math.max(0, Math.min(1, (timeLeft - nowAt) / Math.max(0.1, cueAt - nowAt))) };

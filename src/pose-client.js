@@ -123,6 +123,7 @@ export class PoseTracker {
       this.loadMs = performance.now() - t0;
       this.mode = mode;
       this.status = 'running';
+      if (this.poses > 1) { const n = this.poses; this.poses = 1; this.setPoses(n); }
       this._resultTimes.length = 0;
     } catch (err) {
       if (gen !== this.gen) return;
@@ -130,6 +131,13 @@ export class PoseTracker {
       this.error = String(err?.message || err);
       console.error('pose init failed', err);
     }
+  }
+
+  // Look for one or two people.
+  setPoses(n) {
+    if (n === this.poses) return;
+    this.poses = n;
+    this.worker?.postMessage({ type: 'poses', n }); this.engine?.setPoses(n);
   }
 
   _teardown() {
@@ -152,7 +160,7 @@ export class PoseTracker {
       try {
         const r = this.engine.detect(this.video, now);
         this.resets = r.resets;
-        this._deliver(r.landmarks, r.world, r.ms, performance.now() - now);
+        this._deliver(r.landmarks, r.world, r.ms, performance.now() - now, r.people);
       } catch (err) {
         this.error = String(err?.message || err);
       }
@@ -175,20 +183,20 @@ export class PoseTracker {
     this.busy = false;
     if (m.error) this.error = m.error;
     if (m.resets != null) this.resets = m.resets;
-    this._deliver(m.landmarks, m.world, m.ms, performance.now() - m.sent);
+    this._deliver(m.landmarks, m.world, m.ms, performance.now() - m.sent, m.people);
     // A newer camera frame arrived while we were busy: start on it right away
     // instead of waiting for the next one (saves ~16 ms per cycle on average).
     if (this.worker && this.camFrameCount > this._sentFrame) this._sendToWorker();
   }
 
-  _deliver(landmarks, world, ms, latency) {
+  _deliver(landmarks, world, ms, latency, people) {
     const now = performance.now();
     this._resultTimes.push(now);
     this.inferMs = this.inferMs ? this.inferMs * 0.85 + ms * 0.15 : ms;
     this.latencyMs = this.latencyMs ? this.latencyMs * 0.85 + latency * 0.15 : latency;
     this.landmarks = landmarks;
     this.world = world;
-    if (this.onResult) this.onResult(landmarks, { ms, latency, now, world });
+    if (this.onResult) this.onResult(landmarks, { ms, latency, now, world, people: people ?? (landmarks ? [{ landmarks, world }] : []) });
   }
 
   static _rate(times, now) {

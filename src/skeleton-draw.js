@@ -6,9 +6,9 @@ const CONNECTIONS = [
 ];
 const JOINTS = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
 
-export function drawSkeleton(ctx, lm, { mirror = true, color = '#39ff88', minVis = 0.4 } = {}) {
+export function drawSkeleton(ctx, lm, { mirror = true, color = '#39ff88', minVis = 0.4, clear = true } = {}) {
   const { width: w, height: h } = ctx.canvas;
-  ctx.clearRect(0, 0, w, h);
+  if (clear) ctx.clearRect(0, 0, w, h);
   if (!lm) return;
   const X = (i) => (mirror ? 1 - lm[i * 4] : lm[i * 4]) * w;
   const Y = (i) => lm[i * 4 + 1] * h;

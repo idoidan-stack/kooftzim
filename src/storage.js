@@ -4,6 +4,7 @@ import { DEFAULT_SETTINGS, MIN_AGE, MAX_AGE, ADULT_AGE } from './config.js';
 const KEY_PLAYERS = 'kooftzim.players';
 const KEY_SETTINGS = 'kooftzim.settings';
 const KEY_BEST = 'kooftzim.best';
+const KEY_GARDENS = 'omeriland.gardens';
 
 export const AVATARS = ['boy', 'girl', 'man', 'woman']; // see PEOPLE in human.js
 const defaultAvatar = (age, i) => (age >= ADULT_AGE ? ['man', 'woman'] : ['boy', 'girl'])[i % 2];
@@ -43,4 +44,21 @@ export function recordBest(name, meters) {
     return true;
   }
   return false;
+}
+
+// The Magic Garden: { visits, plants: [{ k: kind, g: growth 0..1, s: seed }] } per player name.
+// A player who played without a name and then typed one keeps their garden (fallback = the old name).
+export function loadGarden(name, fallback = null) {
+  const all = read(KEY_GARDENS, {});
+  if (!all[name] && fallback && fallback !== name && all[fallback]) { all[name] = all[fallback]; delete all[fallback]; write(KEY_GARDENS, all); }
+  const g = all[name];
+  const plants = (Array.isArray(g?.plants) ? g.plants : []).filter((p) => ['tree', 'sun', 'patch'].includes(p?.k) && p.g > 0)
+    .map((p) => ({ k: p.k, g: Math.min(1, +p.g), s: Math.abs(parseInt(p.s, 10)) || 1 }));
+  return { visits: Math.max(0, parseInt(g?.visits, 10) || 0), plants };
+}
+export function saveGarden(name, garden) {
+  const all = read(KEY_GARDENS, {}), grown = garden.plants.filter((p) => p.g > 0);
+  const plants = ['tree', 'sun', 'patch'].flatMap((k) => grown.filter((p) => p.k === k).slice(-12)); // as many as are drawn
+  all[name] = { visits: garden.visits, plants: plants.map(({ k, g, s }) => ({ k, g: +g.toFixed(2), s })) };
+  write(KEY_GARDENS, all);
 }

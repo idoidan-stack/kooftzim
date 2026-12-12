@@ -13,6 +13,8 @@ self.onmessage = async (e) => {
     } catch (err) {
       self.postMessage({ type: 'error', message: String(err?.message || err) });
     }
+  } else if (m.type === 'poses') {
+    try { await engine?.setPoses(m.n); } catch (err) { console.warn('setPoses', err); }
   } else if (m.type === 'frame') {
     const bmp = m.bitmap;
     if (!engine) { bmp.close(); self.postMessage({ type: 'result', landmarks: null, ms: 0, sent: m.sent }); return; }
@@ -20,9 +22,8 @@ self.onmessage = async (e) => {
       const r = engine.detect(bmp, m.ts);
       bmp.close();
       const transfer = [];
-      if (r.landmarks) transfer.push(r.landmarks.buffer);
-      if (r.world) transfer.push(r.world.buffer);
-      self.postMessage({ type: 'result', landmarks: r.landmarks, world: r.world, ms: r.ms, sent: m.sent, resets: r.resets }, transfer);
+      for (const p of r.people) { transfer.push(p.landmarks.buffer); if (p.world) transfer.push(p.world.buffer); }
+      self.postMessage({ type: 'result', landmarks: r.landmarks, world: r.world, people: r.people, ms: r.ms, sent: m.sent, resets: r.resets }, transfer);
     } catch (err) {
       bmp.close();
       self.postMessage({ type: 'result', landmarks: null, ms: 0, sent: m.sent, error: String(err?.message || err) });

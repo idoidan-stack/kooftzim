@@ -6,16 +6,19 @@ import { PoseTracker } from './pose-client.js';
 import { drawSkeleton } from './skeleton-draw.js';
 import { difficulty, CAMERA, LOW_LIGHT_FPS, MIN_AGE, MAX_AGE, PAUSE, AUDIO, RUN_BOOST, ageLabel, ADULT_AGE, DISPLAY_LATENCY_MS, SYNC } from './config.js';
 import { loadPlayers, savePlayers, loadSettings, saveSettings, loadBest, recordBest, AVATARS, COLORS } from './storage.js';
-import { sfx, say, music, setSoundEnabled, isSpeaking } from './audio.js';
+import { sfx, say, music, setSoundEnabled, isSpeaking, voiceIsLocal, voiceDelay } from './audio.js';
 import { confetti } from './confetti.js';
 import { PEOPLE } from './human.js';
 import { GAMES } from './platform/games.js';
 import { HandCursor } from './platform/hand-cursor.js';
+import { Seats, HandPicker } from './platform/seats.js';
 import { initDisplay, toggleFullscreen, onFirstTouch } from './platform/display.js';
 import { showSetup } from './setup.js';
 import { TAG_STYLE, tagTexture } from './obstacles.js';
 import { POSES, drawPoseSilhouette } from './poses.js';
 import { POSE_KEYS, checkPose, featureLine } from './pose-match.js';
+import { GardenWorld } from './garden/world.js';
+import { gardenScreens } from './garden/garden.js';
 
 const $ = (id) => document.getElementById(id);
 const show = (el, on = true) => { el.hidden = !on; };
@@ -25,9 +28,9 @@ const settings = loadSettings();
 setSoundEnabled(settings.sound);
 music.setEnabled(settings.music);
 // Music volume on each screen (1 = full, during the run).
-const MUSIC_LEVEL = { home: 0.5, menu: 0.45, settings: 0.4, nextup: 0.45, calibrate: 0.3, countdown: 0.6, run: 1, end: 0.35, practice: 0.7 };
-const PRAISE = ['יופי!', 'מצוין!', 'וואו!', 'כל הכבוד!', 'אלופים!', 'יש!', 'נהדר!'];
-const OOPS = ['אופס! לא נורא', 'כמעט!', 'לא נורא, ממשיכים!'];
+const MUSIC_LEVEL = { home: 0.5, menu: 0.45, settings: 0.4, nextup: 0.45, calibrate: 0.3, countdown: 0.6, run: 1, end: 0.35, practice: 0.7, garden: 0.9, gardenEnd: 0.9 };
+const PRAISE = ['יופי!', 'מצוין!', 'וואו!', 'כל הכבוד!', 'איזה יופי!', 'יש!', 'נהדר!'];
+const OOPS = ['אופס! לא נורא', 'כמעט!', 'לא נורא, קדימה!'];
 const pick = (a) => a[(Math.random() * a.length) | 0];
 let players = loadPlayers();
 const world = new RunWorld($('game'));
@@ -37,15 +40,28 @@ world.setView(settings.view);
 const screenDelay = () => settings.delays?.[settings.display] ?? DISPLAY_LATENCY_MS[settings.display] ?? 0;
 world.setDisplayLatency(screenDelay());
 world.setRunnerLook(COLORS[0], players[0].avatar, 1);
+const gardenWorld = new GardenWorld(world);
 window.addEventListener('resize', () => world.resize());
 
 const tracker = new PoseTracker($('video'));
-const motion = new Motion();
+const motion = new Motion(), motion2 = new Motion(); // motion2: the second player, when two play together
+const seats = new Seats(), handPicker = new HandPicker();
+let pairOn = false;
 const skelCtx = $('skel').getContext('2d');
 let cameraOk = false, cameraError = null;
 let debug = false;
 
 tracker.onResult = (lm, r) => {
+  if (pairOn) {
+    const people = seats.assign(r.people);
+    [motion, motion2].forEach((m, k) => m.update(people[k]?.landmarks ?? null, r.now - r.latency, people[k]?.world ?? null));
+    const h = handPicker.pick(people);
+    if (h.changed) hand.side = null;
+    hand.detect(h.person?.landmarks ?? null, motion.aspect, r.now);
+    drawSkeleton(skelCtx, people[0]?.landmarks ?? null);
+    drawSkeleton(skelCtx, people[1]?.landmarks ?? null, { clear: false, color: '#6fc3ff' });
+    return;
+  }
   motion.update(lm, r.now - r.latency, r.world); // time the frame was captured
   hand.detect(lm, motion.aspect, r.now);
   drawSkeleton(skelCtx, lm);
@@ -57,7 +73,7 @@ async function startCamera() {
     const info = await tracker.startCamera(CAMERA.width, CAMERA.height);
     $('cam').style.aspectRatio = `${info.width} / ${info.height}`;
     $('skel').height = Math.round($('skel').width * info.height / info.width);
-    motion.aspect = info.width / info.height;
+    motion.aspect = motion2.aspect = info.width / info.height;
     await tracker.setMode('worker', 'GPU');
     cameraOk = tracker.status === 'running';
     if (!cameraOk) cameraError = tracker.error;
@@ -76,13 +92,22 @@ function resetSession() {
   session.together = 0;
   session.current = 0;
 }
+// One turn can be two players together (the Magic Garden, when chosen in its lobby).
+const together = () => game === 'garden' && settings.together && players.length > 1;
+const groupFrom = (c) => (together() && c + 1 < players.length ? [c, c + 1] : [c]);
+const group = () => groupFrom(session.current);
+const nextStart = () => { const n = session.current + group().length; return n >= players.length ? 0 : n; };
+const names = (who) => who.map(playerName).join(' ו');
 const playerName = (i) => players[i].name.trim() || `שחקן ${i + 1}`;
 const avatarHtml = (i) => `<span class="avatar" style="background:${COLORS[i]}">${PEOPLE[players[i].avatar].icon}</span>`;
 
 // ---------------- state machine ----------------
 let state = null, stateT = 0, phase = null;
+let game = 'runner'; // the game whose lobby is open (see GAMES)
+// The Magic Garden has its own 3D world, also behind its lobby.
+const inGarden = () => game === 'garden' && ['menu', 'nextup', 'garden', 'gardenEnd'].includes(state);
 const S = {};
-const SCREENS = ['home', 'menu', 'settings', 'turn', 'end', 'sync', 'practice', 'setup'];
+const SCREENS = ['home', 'menu', 'settings', 'turn', 'end', 'sync', 'practice', 'setup', 'garden-end', 'garden-hud'];
 // Screens with the player on the left (camera) and their character on the right, copying them.
 const SIDE_BY_SIDE = ['home', 'menu', 'settings', 'nextup', 'calibrate', 'end'];
 
@@ -96,9 +121,14 @@ function go(next, data = {}) {
   $('cam').classList.toggle('side', side);
   show($('me-frame'), side);
   world.setStage(side);
+  if (inGarden()) { gardenWorld.enter(); gardenWorld.view = 'stage'; } else gardenWorld.leave();
+  music.setMood(inGarden() ? 'calm' : 'beat');
   show($('hud'), false);
   show($('hint'), false);
   hand.shy = next === 'practice'; // raised hands are part of the practice
+  const pair = ['nextup', 'garden', 'gardenEnd'].includes(next) && group().length === 2;
+  if (pair !== pairOn) { pairOn = pair; seats.reset(); hand.side = null; motion2.update(null, stateT, null); tracker.setPoses(pair ? 2 : 1); }
+  document.body.classList.toggle('pair', pair);
   document.body.dataset.screen = next;
   hand.hold(900); // one gesture must not press a button on the next screen too
   S[next].enter(data);
@@ -109,7 +139,7 @@ function go(next, data = {}) {
 // so there the X sign (crossed arms) pauses instead.
 function handScope() {
   if (pause) return [$('pause'), $('full-btn')];
-  const screens = { home: 'home', menu: 'menu', settings: 'settings', setup: 'setup', nextup: 'turn', calibrate: 'turn', end: 'end', practice: 'practice' };
+  const screens = { home: 'home', menu: 'menu', settings: 'settings', setup: 'setup', nextup: 'turn', calibrate: 'turn', end: 'end', practice: 'practice', gardenEnd: 'garden-end' };
   if (state === 'sync') return sync?.phase === 'test' ? [] : [$('sync')];
   if (state === 'practice') return [$('practice')];
   return screens[state] ? [$(screens[state]), $('full-btn')] : [];
@@ -120,6 +150,7 @@ const hand = new HandCursor({
   onPress: () => { sfx.press(); show($('hand-tip'), false); handUsed = true; },
 });
 let handUsed = false;
+hand.dwellMs = settings.dwellMs;
 
 function toast(text) {
   const el = $('toast');
@@ -156,21 +187,25 @@ S.home = {
       ? `<div class="game-card soon"><span class="ic">${g.icon}</span><b>${g.name}</b></div>`
       : `<button class="game-card" data-game="${g.id}" style="--c:${g.color}"><span class="ic">${g.icon}</span><b>${g.name}</b><small>${g.about}</small></button>`)).join('');
     $('game-cards').querySelectorAll('[data-game]').forEach((b) => b.addEventListener('click', () => {
-      sfx.unlock(); go(GAMES.find((g) => g.id === b.dataset.game).start);
+      sfx.unlock(); openGame(b.dataset.game);
     }));
     show($('home'));
   },
-  tick() { if (!greeted && cameraOk && motion.body) { greeted = true; say('ברוכים הבאים לאומרילנד! הרימו יד כדי לבחור'); } },
-  key(e) { if (e.key === 'Enter') go(GAMES[0].start); },
+  tick() { if (!greeted && cameraOk && motion.body) { greeted = true; say('שלום מאומרילנד! כדי לבחור: יד למעלה, ולהחזיק על כפתור'); } },
+  key(e) { if (e.key === 'Enter') openGame(GAMES[0].id); },
   back() {},
 };
 
-// ---- Runner lobby: who is playing ----
+function openGame(id) { game = id; document.body.dataset.game = id; go(GAMES.find((g) => g.id === id).start); }
+
+// ---- the lobby (shared by the games): who is playing ----
 let focusPlayer = 0; // whose character is shown on the right
 S.menu = {
   enter() {
     enterMenuWorld();
     focusPlayer = Math.min(focusPlayer, players.length - 1);
+    $('lobby-title').textContent = GAMES.find((g) => g.id === game).name;
+    $('start-btn').textContent = game === 'garden' ? '🌱 לתוך הגן' : '▶ קדימה, לדרך!';
     renderMenu();
     show($('menu'));
   },
@@ -208,30 +243,35 @@ S.nextup = {
   enter({ needClear }) {
     world.resetWorld();
     world.setIdle();
-    const i = session.current;
-    world.setRunnerLook(COLORS[i], players[i].avatar, i + 1); // the player's character, shirt color and number
-    $('turn-avatar').innerHTML = avatarHtml(i);
-    $('turn-title').textContent = `התור של ${playerName(i)}!`;
+    const who = group(), i = who[0];
+    showCharacters(who); // the player's character, shirt color and number
+    if (game === 'garden') magic.showGarden(who);
+    $('turn-avatar').innerHTML = who.map(avatarHtml).join(' ');
+    $('turn-title').textContent = who.length > 1 ? `${names(who)} ביחד!` : `התור של ${playerName(i)}!`;
     show($('turn-ring'), false); show($('countdown'), false);
     show($('turn-avatar')); show($('turn-title'));
     show($('turn'));
     phase = needClear && cameraOk ? 'clear' : 'enter';
-    say(`התור של ${playerName(i)}!`);
+    // an internet voice never gets the children's names
+    say(who.length > 1 ? 'עכשיו ביחד!' : voiceIsLocal() ? `התור של ${playerName(i)}!` : players.length > 1 ? 'התור הבא!' : 'אפשר להתחיל!');
     sfx.join();
   },
   tick(now) {
     if (phase === 'clear') {
-      $('turn-step').innerHTML = '<span class="big-ico">🚶</span> מי ששיחק – יוצאים מהתמונה';
-      if (motion.clearFor(now) > 1000 && now - stateT > 1500) phase = 'enter';
+      $('turn-step').innerHTML = '<span class="big-ico">🚶</span> לפנות את האמצע';
+      if ((pairOn ? Math.min(motion.lostFor(now), motion2.lostFor(now)) : motion.clearFor(now)) > 1000 && now - stateT > 1500) phase = 'enter';
     } else {
       $('turn-step').innerHTML = cameraOk
-        ? '<span class="big-ico">🧍</span> היכנסו לאמצע'
+        ? (pairOn ? '<span class="big-ico">🧍🧍</span> לעמוד עם רווח באמצע' : '<span class="big-ico">🧍</span> להיכנס לאמצע')
         : '<span class="big-ico">📷</span> המצלמה לא פועלת – אשרו גישה למצלמה';
-      if (cameraOk && !hand.active && motion.centeredFor(now) > 1000 && now - stateT > 1500) go('calibrate');
+      const ready = pairOn ? Math.min(motion.presentFor(now), motion2.presentFor(now)) : motion.centeredFor(now);
+      if (cameraOk && !hand.active && ready > 1000 && now - stateT > 1500) go(firstStep());
     }
   },
-  key(e) { if (e.key === 'Enter') go('calibrate'); },
+  key(e) { if (e.key === 'Enter') go(firstStep()); },
 };
+
+const firstStep = () => (game === 'garden' ? 'garden' : 'calibrate'); // the calm poses need no calibration
 
 // ---- calibration: stand straight for 3 seconds ----
 S.calibrate = {
@@ -241,9 +281,9 @@ S.calibrate = {
     motion.startCalibration(); // also clears last turn's jump/duck/side history
     if (!cameraOk) { motion.cancelCalibration(); go('countdown'); return; }
     show($('turn')); show($('turn-avatar'), false); show($('countdown'), false);
-    $('turn-title').textContent = 'עמדו ישר';
+    $('turn-title').textContent = 'לעמוד ישר';
     show($('turn-ring'));
-    say('עמדו ישר');
+    say('לעמוד ישר, בשקט');
   },
   tick() {
     const c = motion.calib;
@@ -251,8 +291,8 @@ S.calibrate = {
     const arc = $('ring-arc');
     arc.style.strokeDashoffset = String(276.5 * (1 - c.progress));
     $('turn-step').innerHTML = {
-      absent: '<span class="big-ico">↔️</span> היכנסו לאמצע',
-      moving: '<span class="big-ico">✋</span> עמדו בשקט',
+      absent: '<span class="big-ico">↔️</span> להיכנס לאמצע',
+      moving: '<span class="big-ico">✋</span> לעמוד בשקט',
       still: '<span class="big-ico">👍</span> מצוין!',
       done: '<span class="big-ico">✅</span>',
     }[c.status];
@@ -295,8 +335,8 @@ S.run = {
     stopAt = 0; lastWarnSec = -1;
     $('timer-avatar').innerHTML = avatarHtml(i);
     show($('hud')); show($('timer')); show($('distance'));
-    sfx.go(); say('רצים!');
-    popText('רצים!');
+    sfx.go(); say('קדימה!');
+    popText('קדימה!');
     lastMilestone = 0;
   },
   tick(now) {
@@ -428,21 +468,21 @@ S.practice = {
     $('practice-tiles').innerHTML = practice.moves.map((m) =>
       `<div class="tile" id="tile-${m.id}"><canvas width="128" height="128"></canvas><span>${m.name}</span><b class="check">✓</b></div>`).join('');
     for (const m of practice.moves) drawMoveIcon($(`tile-${m.id}`).querySelector('canvas'), m, COLORS[i]);
-    $('practice-title').textContent = `🤸 אימון – ${playerName(i)}: נסו את כל התנועות!`;
+    $('practice-title').textContent = `🤸 אימון – ${playerName(i)}: כל התנועות!`;
     show($('practice')); show($('hud')); show($('timer'), false); show($('distance'), false);
     $('cam').classList.add('big');
-    say(cameraOk ? `אימון! עמדו ישר, ואז נסו את כל התנועות` : 'אימון! נסו את כל התנועות');
+    say(cameraOk ? 'אימון! קודם לעמוד ישר, ואז לנסות את כל התנועות' : 'אימון! אפשר לנסות את כל התנועות');
   },
   tick(now) {
     const P = practice;
     if (hand.takeCross()) { go('menu'); return; }
     if (P.calibrating) {
       const c = motion.calib;
-      $('practice-hint').innerHTML = c?.status === 'absent' ? '🧍 היכנסו לאמצע' : `🧍 עמדו ישר… ${Math.round((c?.progress ?? 0) * 100)}%`;
-      if (c?.status === 'done') { P.calibrating = false; sfx.go(); say('מצוין! עכשיו נסו!'); }
+      $('practice-hint').innerHTML = c?.status === 'absent' ? '🧍 להיכנס לאמצע' : `🧍 לעמוד ישר… ${Math.round((c?.progress ?? 0) * 100)}%`;
+      if (c?.status === 'done') { P.calibrating = false; sfx.go(); say('מצוין! ועכשיו, לזוז!'); }
       return;
     }
-    $('practice-hint').innerHTML = cameraOk && motion.lostFor(now) > 1500 ? '🧍 חזרו לאמצע'
+    $('practice-hint').innerHTML = cameraOk && motion.lostFor(now) > 1500 ? '🧍 לחזור לאמצע'
       : motion.tooClose ? '🔙 צעד אחורה' : '';
     // which moves are happening right now
     const on = new Set();
@@ -469,7 +509,7 @@ S.practice = {
       }
     }
     if (!P.allDone && P.done.size === P.moves.length) {
-      P.allDone = true; sfx.fanfare(); say('מעולה! עשיתם את כל התנועות!');
+      P.allDone = true; sfx.fanfare(); say('מעולה! כל התנועות הצליחו!');
       confetti($('confetti'), { pieces: 160 });
     }
   },
@@ -506,23 +546,23 @@ S.sync = {
     }
     motion.setDifficulty(difficulty(players[0]?.age ?? 8));
     motion.startCalibration();
-    say('עמדו ישר באמצע');
+    say('לעמוד ישר, באמצע');
   },
   tick(now) {
     const s = sync;
     if (s.phase === 'calib') {
       const c = motion.calib;
-      $('sync-step').innerHTML = c?.status === 'absent' ? '<span class="big-ico">🧍</span> היכנסו לאמצע'
-        : `<span class="big-ico">🧍</span> עמדו ישר… ${Math.round((c?.progress ?? 0) * 100)}%`;
+      $('sync-step').innerHTML = c?.status === 'absent' ? '<span class="big-ico">🧍</span> להיכנס לאמצע'
+        : `<span class="big-ico">🧍</span> לעמוד ישר… ${Math.round((c?.progress ?? 0) * 100)}%`;
       if (c?.status === 'done') {
         s.phase = 'test'; s.start = now + 1200;
         s.targets = Array.from({ length: SYNC.rounds }, (_, i) => s.start + SYNC.ringMs + i * SYNC.intervalMs);
         s.done = s.targets.map(() => false);
         s.offsets = []; s.seen = new Set(motion.air.list); // take-offs before the test don't count
         show($('sync-stage'));
-        $('sync-step').textContent = 'קפצו בדיוק כשהטבעת נסגרת!';
+        $('sync-step').textContent = 'לקפוץ בדיוק כשהטבעת נסגרת!';
         $('sync-dots').innerHTML = s.targets.map((_, i) => `<span class="dot" id="sync-dot-${i}">●</span>`).join('');
-        say('קפצו כשהטבעת נסגרת!');
+        say('לקפוץ כשהטבעת נסגרת!');
       }
     } else if (s.phase === 'test') {
       // ring: closes onto the target over ringMs before each target time
@@ -601,7 +641,7 @@ S.end = {
     $('end-next').innerHTML = players.length > 1 ? `▶ הבא בתור: ${escapeHtml(playerName(next))}` : '▶ עוד סיבוב!';
     show($('end'));
     sfx.fanfare();
-    say(`כל הכבוד ${playerName(i)}! ${meters} מטר${isBest ? '. שיא חדש!' : ''}`);
+    say(`כל הכבוד${voiceIsLocal() ? ' ' + playerName(i) : ''}! ${meters} מטר${isBest ? '. שיא חדש!' : ''}`);
     confetti($('confetti'), { pieces: isBest ? 200 : 120 });
     endAutoAt = performance.now() + 9000;
   },
@@ -612,9 +652,20 @@ S.end = {
   key(e) { if (e.key === 'Enter') nextPlayer(); },
 };
 
+// ---- the Magic Garden (src/garden) ----
+const magic = gardenScreens({
+  $, show, say, isSpeaking, sfx, hand, session, pop, go, pauseGame, nextPlayer, playerName,
+  garden: gardenWorld, players: () => players, cameraOk: () => cameraOk, group, motions: () => [motion, motion2],
+  nextNames: () => (group().length < players.length ? names(groupFrom(nextStart())) : null),
+});
+S.garden = magic.play;
+S.gardenEnd = magic.end;
+$('garden-next').addEventListener('click', () => nextPlayer());
+
 function nextPlayer() {
-  session.current = (session.current + 1) % players.length;
-  go('nextup', { needClear: players.length > 1 });
+  const others = group().length < players.length;
+  session.current = nextStart();
+  go('nextup', { needClear: others });
 }
 
 // ---------------- UI helpers ----------------
@@ -652,11 +703,21 @@ function flash() {
   f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
 }
 
+// The character(s) on the menus and in the garden: shirt color, number and look of each player.
+function showCharacters(who) {
+  const look = (i) => ({ color: COLORS[i], who: players[i].avatar, number: i + 1 });
+  const a = look(who[0]); world.setRunnerLook(a.color, a.who, a.number);
+  gardenWorld.setPartner(who.length > 1 ? look(who[1]) : null);
+}
+
 // ---- lobby and settings rendering ----
 const otherAge = { boy: 'man', girl: 'woman', man: 'boy', woman: 'girl' };
 function renderMenu() {
   savePlayers(players);
   world.setRunnerLook(COLORS[focusPlayer], players[focusPlayer].avatar, focusPlayer + 1);
+  gardenWorld.setPartner(null);
+  const duo = together() ? groupFrom(focusPlayer - (focusPlayer % 2)) : [focusPlayer]; // this player's pair
+  if (game === 'garden') magic.showGarden(duo);
   const best = loadBest(), wrap = $('player-cards');
   wrap.innerHTML = '';
   wrap.classList.toggle('full', players.length >= 4);
@@ -670,7 +731,7 @@ function renderMenu() {
       <input class="name" maxlength="14" placeholder="שחקן ${i + 1}" value="${escapeHtml(p.name)}">
       <div class="ages"><button class="age-step" data-d="-1">−</button><span class="age-val${p.age >= ADULT_AGE ? ' adult' : ''}"><small>גיל</small>${ageLabel(p.age)}</span><button class="age-step" data-d="1">+</button></div>
       <div class="pcard-row"><button class="practice-btn">🤸 אימון</button>${players.length > 1 ? '<button class="remove" title="הסרה">✕</button>' : ''}</div>
-      <div class="best">${rec ? `🏆 ${rec} מ'` : '&nbsp;'}</div>`;
+      <div class="best">${game === 'garden' ? `🌱 ${magic.count([i])} צמחים` : rec ? `🏆 ${rec} מ'` : '&nbsp;'}</div>`;
     const change = (fn) => () => { readMenuInputs(); fn(); renderMenu(); };
     card.querySelector('.name').addEventListener('input', () => { readMenuInputs(); savePlayers(players); });
     card.querySelector('.name').addEventListener('focus', () => { focusPlayer = i; world.setRunnerLook(COLORS[i], players[i].avatar, i + 1); });
@@ -705,7 +766,10 @@ function renderMenu() {
     });
     wrap.appendChild(add);
   }
-  $('menu-together').innerHTML = session.together ? `🤝 ביחד עד עכשיו: <b>${session.together}</b> מטר` : '';
+  show($('seg-together'), game === 'garden' && players.length > 1);
+  $('seg-together').innerHTML = [[1, '👥 שניים ביחד'], [0, '👤 בתורות']].map(([v, t]) => `<button class="${v === +settings.together ? 'on' : ''}" data-v="${v}">${t}</button>`).join('');
+  $('seg-together').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { readMenuInputs(); settings.together = !!+b.dataset.v; saveSettings(settings); renderMenu(); }));
+  $('menu-together').innerHTML = duo.length > 1 ? `🌱 הגן המשותף של ${escapeHtml(names(duo))}: <b>${magic.count(duo)}</b> צמחים` : session.together && game === 'runner' ? `🤝 ביחד עד עכשיו: <b>${session.together}</b> מטר` : '';
 }
 
 function renderSettings() {
@@ -713,6 +777,7 @@ function renderSettings() {
   renderSeg('seg-quality', [[0.5, 'נמוכה'], [0.75, 'רגילה'], [1, 'גבוהה']], settings.renderScale, (v) => {
     settings.renderScale = v; world.setRenderScale(v);
   });
+  renderSeg('seg-dwell', [[1300, 'קצרה'], [2000, 'רגילה'], [3000, 'ארוכה']], settings.dwellMs, (v) => { settings.dwellMs = v; hand.dwellMs = v; });
   renderSeg('seg-view', [[1, 'גוף שלישי'], [0, 'גוף ראשון']], settings.view === 'third' ? 1 : 0, (v) => {
     settings.view = v ? 'third' : 'first'; world.setView(settings.view);
   });
@@ -816,6 +881,7 @@ function updateDebug(now) {
     `CAMERA  ${tracker.cameraFps.toFixed(1)} fps   tracking resets ${tracker.resets ?? 0}${cameraError ? '  ERROR ' + cameraError : ''}`,
     ...motion.debugLines(),
     featureLine(motion.features),
+    ...(state === 'garden' ? [magic.debugLine()] : []),
     ...(world.poseUi ? [`TARGET  ${world.poseUi.pose}: ` + checkPose(world.poseUi.pose, motion.features, world.diff.poseTolerance).criteria
       .map((c) => `${c.name} ${c.v == null ? '–' : c.v.toFixed(c.v < 5 ? 2 : 0)}${c.ok ? '✓' : '✗'}`).join('  ')] : []),
     `STATE   ${state}${phase != null ? ' / ' + phase : ''}   speed ${world.speed.toFixed(1)}  dist ${world.turnDistance.toFixed(0)}  cleared ${world.stats.cleared}  hits ${world.stats.hits}`,
@@ -835,49 +901,57 @@ setInterval(() => {
 // ---------------- pause ----------------
 // Any key or click during the game pauses it ("manual"). If the camera loses the player,
 // the game pauses by itself ("lost") and continues 5 s after they are back.
-const PAUSABLE = ['countdown', 'run'];
+const PAUSABLE = ['countdown', 'run', 'garden'];
 const NUMBER_WORDS = ['אחת', 'שתיים', 'שלוש', 'ארבע', 'חמש'];
 let pause = null; // { reason, phase: 'paused' | 'waiting' | 'count', countEnd, lastNum, lastSay }
+
+// Whoever is playing now: is everybody in the picture? And who is missing?
+const gardenRun = () => state === 'garden';
+const groupLost = (now) => (gardenRun() ? (magic.missing(now, 1200).length ? 1e9 : 0) : motion.lostFor(now));
+const groupBack = (now) => (gardenRun() ? !magic.missing(now, 300).length : motion.presentFor(now) > PAUSE.backAfterMs);
+const whoIsMissing = () => { const m = gardenRun() ? magic.missing(performance.now(), 300) : []; return m.length ? m : group(); };
 
 function pauseGame(reason, now = performance.now()) {
   if (pause || !PAUSABLE.includes(state)) return;
   pause = { reason, phase: reason === 'lost' ? 'waiting' : 'paused', countEnd: 0, lastNum: null, lastSay: now };
   sfx.pause();
   music.setLevel(0.15);
-  say(reason === 'lost' ? `איפה ${playerName(session.current)}? חזרו לאמצע` : 'הפסקה');
+  say(reason === 'lost' ? (voiceIsLocal() ? `איפה ${names(whoIsMissing())}? לחזור לאמצע` : 'לחזור לאמצע') : 'הפסקה');
   show($('pause'));
   renderPause(now);
 }
 
 function startResumeCount(seconds, now) {
-  pause.phase = 'count'; pause.countEnd = now + seconds * 1000; pause.lastNum = null;
+  pause.phase = 'count'; pause.countEnd = now + seconds * 1000; pause.from = seconds; pause.lastNum = null;
 }
 
 function resumeNow() {
   pause = null;
   show($('pause'), false);
   music.setLevel(MUSIC_LEVEL[state] ?? 0.4);
-  if (state === 'run') { world.onResume(motion); sfx.go(); say('ממשיכים!'); }
+  if (state === 'run') { world.onResume(motion); sfx.go(); say('קדימה!'); }
+  if (state === 'garden') say('להמשיך, לאט לאט', { rate: 0.85 });
 }
 
 // "Continue" (button, Enter or Space): first press starts the countdown, a second press skips it.
 function onResumePressed(now = performance.now()) {
   if (!pause) return;
+  if (gardenRun() && pairOn) magic.goOnWithout(now); // one of the two left: go on alone
   if (pause.phase === 'count') resumeNow();
   else startResumeCount(pause.reason === 'lost' ? PAUSE.lostResumeSec : PAUSE.manualResumeSec, now);
 }
 
 function updatePause(now) {
   const p = pause;
-  if (cameraOk && state === 'run') {
-    if (p.phase === 'waiting' && motion.presentFor(now) > PAUSE.backAfterMs) startResumeCount(PAUSE.lostResumeSec, now); // they're back
-    else if (p.phase === 'count' && motion.lostFor(now) > 1200) {                         // gone again
-      p.reason = 'lost'; p.phase = 'waiting'; p.lastSay = now; say('חזרו לאמצע');
+  if (cameraOk && (state === 'run' || state === 'garden')) {
+    if (p.phase === 'waiting' && groupBack(now)) startResumeCount(PAUSE.lostResumeSec, now); // they're back
+    else if (p.phase === 'count' && groupLost(now) > 1200) {                         // gone again
+      p.reason = 'lost'; p.phase = 'waiting'; p.lastSay = now; say('לחזור לאמצע');
     }
   }
-  if (p.phase === 'waiting' && now - p.lastSay > 10000) { p.lastSay = now; say(`איפה ${playerName(session.current)}?`); }
+  if (p.phase === 'waiting' && now - p.lastSay > 10000) { p.lastSay = now; say(voiceIsLocal() ? `איפה ${names(whoIsMissing())}?` : 'לחזור לאמצע'); }
   if (p.phase === 'count') {
-    const n = Math.ceil((p.countEnd - now) / 1000);
+    const n = Math.min(p.from, Math.ceil((p.countEnd - now) / 1000));
     if (n <= 0) { resumeNow(); return; }
     if (n !== p.lastNum) {
       p.lastNum = n;
@@ -891,19 +965,19 @@ function updatePause(now) {
 }
 
 function renderPause() {
-  const p = pause, i = session.current;
+  const p = pause, who = p.phase === 'waiting' ? whoIsMissing() : [];
   const counting = p.phase === 'count';
   show($('pause-count'), counting);
   show($('pause-icon'), !counting);
   if (counting) {
-    $('pause-title').textContent = 'ממשיכים בעוד…';
+    $('pause-title').textContent = 'עוד רגע…';
     $('pause-step').textContent = '';
   } else if (p.phase === 'waiting') {
-    $('pause-icon').innerHTML = avatarHtml(i);
-    $('pause-title').textContent = `איפה ${playerName(i)}?`;
+    $('pause-icon').innerHTML = who.map(avatarHtml).join(' ');
+    $('pause-title').textContent = `איפה ${names(who)}?`;
     $('pause-step').innerHTML = motion.tooClose
       ? '<span class="big-ico">🔙</span> צעד אחורה'
-      : '<span class="big-ico">🧍</span> חזרו לאמצע';
+      : '<span class="big-ico">🧍</span> לחזור לאמצע';
   } else {
     $('pause-icon').innerHTML = '<span class="emoji">⏸️</span>';
     $('pause-title').textContent = 'הפסקה';
@@ -957,7 +1031,7 @@ function updateHandHints() {
   const menus = ['home', 'menu', 'settings', 'setup'].includes(state);
   show($('hand-tip'), menus && cameraOk && !handUsed && !hand.active);
   // the X sign filling up (pauses the run, leaves practice)
-  const crossing = (state === 'run' || state === 'practice') && !pause && hand.crossFill > 0.15;
+  const crossing = (state === 'run' || state === 'practice' || state === 'garden') && !pause && hand.crossFill > 0.15;
   show($('cross-sign'), crossing);
   if (crossing) $('cross-sign').style.setProperty('--f', hand.crossFill.toFixed(2));
 }
@@ -975,13 +1049,20 @@ function frame(now) {
     stateT += ms; runEndAt += ms; runStartAt += ms; if (stopAt) stopAt += ms;
     last = now;
     updatePause(now);
-    world.render();
+    (inGarden() ? gardenWorld : world).render();
     return;
   }
   last = now;
   frameTimes.push(now); while (frameTimes.length && now - frameTimes[0] > 1000) frameTimes.shift();
 
-  S[state].tick(now);
+  S[state].tick(now, dt);
+  if (inGarden()) { // the quiet world: nothing of the run is needed
+    gardenWorld.update(dt, [motion, motion2]);
+    updatePosePanel(); updateMarker(now); show($('speedlines'), false);
+    gardenWorld.render();
+    return;
+  }
+  world.voiceDelay = voiceDelay();
   const events = world.update(dt, now, motion);
   for (const ev of events) onWorldEvent(ev);
   if (state === 'run') $('distance-num').textContent = Math.floor(world.turnDistance);
@@ -1000,7 +1081,7 @@ function frame(now) {
 }
 
 window.kooftzim = { // for debugging in the console
-  hand, go, world, motion, tracker, session, get state() { return state; }, get pause() { return pause; },
+  hand, go, openGame, players: () => players, motion2, seats, world, gardenWorld, motion, tracker, session, get state() { return state; }, get pause() { return pause; },
   _test: { setCameraOk(v) { cameraOk = v; } }, // lets a test feed fake poses without a real camera
 }; // for debugging in the console
 

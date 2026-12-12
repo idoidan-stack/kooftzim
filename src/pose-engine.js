@@ -1,4 +1,4 @@
-// Thin wrapper around MediaPipe PoseLandmarker (lite, VIDEO mode, 1 pose).
+// Thin wrapper around MediaPipe PoseLandmarker (lite, VIDEO mode, 1 pose, or 2 when two play together).
 // Works both on the main thread and inside a module Web Worker.
 import { FilesetResolver, PoseLandmarker } from '../vendor/mediapipe/vision_bundle.mjs';
 
@@ -46,44 +46,51 @@ export async function createPoseEngine({ delegate = 'GPU', inWorker = false } = 
   const TORSO = [11, 12, 23, 24];
   let lastGoodTs = 0, lastResetTs = 0, resets = 0;
 
-  let lastTs = 0;
+  const pack = (lm, wl) => {
+    const landmarks = new Float32Array(NUM_LANDMARKS * 4);
+    for (let i = 0; i < NUM_LANDMARKS; i++) {
+      const p = lm[i];
+      landmarks[i * 4] = p.x; landmarks[i * 4 + 1] = p.y;
+      landmarks[i * 4 + 2] = p.z; landmarks[i * 4 + 3] = p.visibility ?? 1;
+    }
+    let world = null;
+    if (wl) {
+      world = new Float32Array(NUM_LANDMARKS * 3);
+      for (let i = 0; i < NUM_LANDMARKS; i++) { world[i * 3] = wl[i].x; world[i * 3 + 1] = wl[i].y; world[i * 3 + 2] = wl[i].z; }
+    }
+    return { landmarks, world };
+  };
+
+  let lastTs = 0, poses = 1;
   return {
+    // How many people to look for (1 or 2). Looking for two costs more time per frame.
+    async setPoses(n) { if (n !== poses) { poses = n; await landmarker.setOptions({ numPoses: n }); } },
     delegate: used,
     fallbackReason,
     get resets() { return resets; },
     // Returns { landmarks: Float32Array(33*4: x, y, z, visibility) | null,
-    //           world: Float32Array(33*3: x, y, z in meters, hip-centered) | null, ms }
+    //           world: Float32Array(33*3: x, y, z in meters, hip-centered) | null,
+    //           people: [{ landmarks, world }] (everyone found), ms }
     detect(source, timestampMs) {
       const ts = Math.max(Math.round(timestampMs), lastTs + 1); // must be strictly increasing
       lastTs = ts;
       const t0 = performance.now();
       const res = landmarker.detectForVideo(source, ts);
       const ms = performance.now() - t0;
-      let landmarks = null;
       const lm = res.landmarks && res.landmarks[0];
-      if (lm) {
-        landmarks = new Float32Array(NUM_LANDMARKS * 4);
-        for (let i = 0; i < NUM_LANDMARKS; i++) {
-          const p = lm[i];
-          landmarks[i * 4] = p.x; landmarks[i * 4 + 1] = p.y;
-          landmarks[i * 4 + 2] = p.z; landmarks[i * 4 + 3] = p.visibility ?? 1;
-        }
-      }
-      let world = null;
-      const wl = res.worldLandmarks && res.worldLandmarks[0];
-      if (wl) {
-        world = new Float32Array(NUM_LANDMARKS * 3);
-        for (let i = 0; i < NUM_LANDMARKS; i++) { world[i * 3] = wl[i].x; world[i * 3 + 1] = wl[i].y; world[i * 3 + 2] = wl[i].z; }
-      }
+      const people = (res.landmarks ?? []).map((l, k) => pack(l, res.worldLandmarks?.[k]));
+      const landmarks = people[0]?.landmarks ?? null, world = people[0]?.world ?? null;
       res.close?.();
-      const good = !!lm && TORSO.every((i) => (lm[i].visibility ?? 1) >= 0.5);
+      const clear = (l) => TORSO.every((i) => (l[i].visibility ?? 1) >= 0.5);
+      const good = !!lm && (res.landmarks ?? []).every(clear); // with two, a ghost counts as lost too...
+      const pause = lm && res.landmarks.some(clear) ? 5000 : 1500; // ...but then search again only now and then
       if (good || !lastGoodTs) lastGoodTs = ts;
-      if (!good && ts - lastGoodTs > 1200 && ts - lastResetTs > 1500) {
+      if (!good && ts - lastGoodTs > 1200 && ts - lastResetTs > pause) {
         landmarker.detectForVideo(blank, ++lastTs).close?.();
         landmarker.detectForVideo(blank, ++lastTs).close?.();
         lastResetTs = lastTs; resets++;
       }
-      return { landmarks, world, ms, resets };
+      return { landmarks, world, people, ms, resets };
     },
     close() { landmarker.close(); },
   };

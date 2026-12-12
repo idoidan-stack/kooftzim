@@ -21,14 +21,14 @@ export function setSoundEnabled(on) {
 }
 
 // at: absolute AudioContext time (music scheduling); otherwise now + delay.
-function tone({ freq = 440, to = null, dur = 0.15, type = 'sine', vol = 0.25, delay = 0, at = null, out = null }) {
+function tone({ freq = 440, to = null, dur = 0.15, type = 'sine', vol = 0.25, delay = 0, at = null, out = null, attack = 0.01 }) {
   const a = ac(), t0 = at ?? a.currentTime + delay;
   const osc = a.createOscillator(), g = a.createGain();
   osc.type = type;
   osc.frequency.setValueAtTime(freq, t0);
   if (to) osc.frequency.exponentialRampToValueAtTime(to, t0 + dur);
   g.gain.setValueAtTime(0.0001, t0);
-  g.gain.exponentialRampToValueAtTime(vol, t0 + 0.01);
+  g.gain.exponentialRampToValueAtTime(vol, t0 + attack);
   g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   osc.connect(g).connect(out ?? fxBus);
   osc.start(t0); osc.stop(t0 + dur + 0.02);
@@ -99,33 +99,64 @@ export const sfx = {
   fanfare() {
     [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone({ freq: f, dur: 0.18, type: 'triangle', vol: 0.2, delay: i * 0.12 }));
   },
+  // the Magic Garden: soft bells, a warm bloom, and air moving with the breath
+  calm(i) { const f = [392, 440, 523, 587, 659, 784][Math.min(5, i)]; tone({ freq: f, dur: 1.6, vol: 0.14, attack: 0.03 }); tone({ freq: f * 2, dur: 1.1, vol: 0.04, attack: 0.03 }); },
+  bloom() { [523, 659, 784, 1047].forEach((f, i) => tone({ freq: f, dur: 1.8, vol: 0.11, delay: i * 0.16, attack: 0.04 })); },
+  breath(inhale, sec) { whoosh(sec, inhale ? 260 : 620, inhale ? 620 : 240, 0.07); },
   join() { tone({ freq: 440, to: 880, dur: 0.25, type: 'sine', vol: 0.2 }); },
 };
 
 // ---- speech ----
-let voice = null;
+// A woman's voice whenever the browser has a Hebrew one: "Hila" in Microsoft Edge (natural,
+// needs internet), "Carmit" on iPhone / Mac, Google's voice on Android. Otherwise the local
+// voice. An internet voice sends the spoken text to its maker, so players' names are left
+// out of it (see voiceIsLocal), and without internet we fall back to the local voice.
+const WOMAN = /hila|הילה|carmit|כרמית|female/i, MAN = /asaf|אסף|avri|אברי|\bmale/i;
+let voice = null, localVoice = null, onlineBadUntil = 0, startDelay = 0;
 function pickVoice() {
-  const voices = speechSynthesis.getVoices();
-  const he = voices.filter((v) => /^he|^iw/i.test(v.lang));
-  voice = he.find((v) => v.localService) || he[0] || null;
+  const he = speechSynthesis.getVoices().filter((v) => /^(he|iw)/i.test(v.lang));
+  const best = (list) => list.find((v) => WOMAN.test(v.name)) ?? list.find((v) => !MAN.test(v.name)) ?? list[0] ?? null;
+  localVoice = best(he.filter((v) => v.localService));
+  const online = performance.now() >= onlineBadUntil && navigator.onLine !== false;
+  voice = online ? best(he) : localVoice ?? best(he);
 }
 if ('speechSynthesis' in window) {
   pickVoice();
   speechSynthesis.addEventListener?.('voiceschanged', pickVoice);
+  addEventListener('online', pickVoice); addEventListener('offline', pickVoice);
 }
 
 export function hasHebrewVoice() { return !!voice; }
+// Choose again if there is no voice yet, or when it is time to retry the internet voice.
+function freshVoice() { if (!voice || (onlineBadUntil && performance.now() > onlineBadUntil)) { onlineBadUntil = 0; pickVoice(); } }
+// May a player's name be spoken? Only when we know the voice works on this computer.
+export function voiceIsLocal() {
+  if (!('speechSynthesis' in window)) return true;
+  freshVoice();
+  return voice?.localService === true;
+}
+// Seconds from asking until the voice is heard (internet voices need a moment).
+export function voiceDelay() { return startDelay; }
 
-export function isSpeaking() { return 'speechSynthesis' in window && speechSynthesis.speaking; }
+let speakingUntil = 0; // safety: some voices never report that they finished
+export function isSpeaking() { return 'speechSynthesis' in window && speechSynthesis.speaking && performance.now() < speakingUntil; }
 
 export function say(text, { rate = 0.95, pitch = 1.15, interrupt = true } = {}) {
   if (!soundOn || !('speechSynthesis' in window)) return;
-  if (!voice) pickVoice();
+  freshVoice();
   if (interrupt) speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
+  const u = new SpeechSynthesisUtterance(text), used = voice, natural = !!used && !used.localService, at = performance.now();
   u.lang = 'he-IL';
-  if (voice) u.voice = voice;
-  u.rate = rate; u.pitch = pitch;
+  if (used) u.voice = used;
+  u.rate = natural ? Math.min(1.1, rate + 0.03) : rate;
+  u.pitch = natural ? 1 : pitch; // a natural voice sounds best as it is
+  u.onstart = () => { const d = Math.min(1, (performance.now() - at) / 1000); if (interrupt) startDelay = natural ? startDelay * 0.7 + d * 0.3 : 0; };
+  u.onerror = (e) => {
+    if (!natural || !['network', 'synthesis-failed', 'synthesis-unavailable', 'voice-unavailable'].includes(e.error)) return;
+    onlineBadUntil = performance.now() + 60000; pickVoice(); // no internet: use the local voice for a minute
+    if (voice !== used) say(text, { rate, pitch, interrupt: false });
+  };
+  speakingUntil = at + 2500 + text.length * 130;
   speechSynthesis.speak(u);
 }
 
@@ -188,7 +219,20 @@ function scheduleStep(i, t) {
   }
 }
 
-function currentBpm() { const [lo, hi] = AUDIO.musicBpm; return lo + (hi - lo) * pace; }
+// Calm mood: slow warm chords and a few soft notes, no beat.
+const CALM_CHORDS = [[48, 55, 64, 71], [45, 52, 60, 67], [41, 48, 57, 64], [43, 50, 59, 64]];
+const CALM_NOTES = [76, 79, 83, 86, 88, 79, 74, 81];
+function scheduleCalm(i, t) {
+  const bar = Math.floor(i / 16), st = i % 16, out = musicOut(), step = 60 / currentBpm() / 4;
+  if (st === 0) CALM_CHORDS[bar % 4].forEach((n, k) => tone({ freq: hz(n), dur: step * 19, vol: k ? 0.11 : 0.2, type: k ? 'sine' : 'triangle', attack: step * 5, at: t, out }));
+  if ([2, 7, 10].includes(st) && (bar * 5 + st) % 4 !== 0) {
+    const f = hz(CALM_NOTES[(bar * 3 + st) % 8]);
+    tone({ freq: f, dur: 2.4, vol: 0.13, attack: 0.02, at: t, out }); tone({ freq: f, dur: 1.8, vol: 0.04, attack: 0.02, at: t + step * 1.5, out });
+  }
+}
+
+let mood = 'beat';
+function currentBpm() { if (mood === 'calm') return 50; const [lo, hi] = AUDIO.musicBpm; return lo + (hi - lo) * pace; }
 
 function musicTick() {
   const a = ac();
@@ -197,7 +241,7 @@ function musicTick() {
   musicBus.gain.setTargetAtTime(target, a.currentTime, 0.12);
   if (nextStepTime < a.currentTime) nextStepTime = a.currentTime + 0.05;
   while (nextStepTime < a.currentTime + 0.15) {
-    if (target > 0.0005 || musicBus.gain.value > 0.0005) scheduleStep(stepIndex, nextStepTime);
+    if (target > 0.0005 || musicBus.gain.value > 0.0005) (mood === 'calm' ? scheduleCalm : scheduleStep)(stepIndex, nextStepTime);
     nextStepTime += 60 / currentBpm() / 4;
     stepIndex++;
   }
@@ -210,6 +254,7 @@ export const music = {
     if (!musicTimer) { ac(); musicTimer = setInterval(musicTick, 30); }
   },
   setEnabled(on) { musicOn = on; },
+  setMood(m) { if (m !== mood) { mood = m; stepIndex = 0; } }, // 'beat' (running) | 'calm' (the garden)
   // 0 = walking pace … 1 = running fast; the tempo eases toward it.
   setPace(p) { pace += (p - pace) * 0.05; },
 };
