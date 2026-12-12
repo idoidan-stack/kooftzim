@@ -1,0 +1,17 @@
+<!DOCTYPE html><!-- The on-screen characters, big: tests/look.html?back to see them from behind -->
+<meta charset="utf-8"><title>look</title><style>body{margin:0;background:#9ad1ff;overflow:hidden}canvas{width:100vw;height:100vh;display:block}</style><canvas id="c"></canvas>
+<script type="module">
+import * as THREE from '../vendor/three/three.module.js';
+import { Person, PEOPLE } from '../src/human.js';
+const q = new URLSearchParams(location.search), keys = (q.get('who') || Object.keys(PEOPLE).join()).split(','), C = ['#ff7a00', '#18b663', '#4d7cff', '#e8407a'];
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true }); r.setSize(innerWidth, innerHeight, false);
+const s = new THREE.Scene(); s.background = new THREE.Color(q.has('dark') ? '#4a3a80' : '#9ad1ff');
+s.add(new THREE.HemisphereLight('#ffffff', '#c9d4e8', 2.4)); const k = new THREE.DirectionalLight('#fff2dd', 1.6); k.position.set(0.5, 1, 1); s.add(k);
+const gap = +(q.get('gap') || 0.95), zoom = +(q.get('zoom') || 1), cy = +(q.get('y') || 0.85), cam = new THREE.PerspectiveCamera(24, innerWidth / innerHeight, 0.1, 50);
+cam.position.set(0, cy + 0.15, 5.6 / zoom); cam.lookAt(0, cy, 0);
+const people = keys.map((w, i) => { const p = new Person(); p.setLook(C[i % 4], w, i + 1); p.x = (i - (keys.length - 1) / 2) * gap; s.add(p.root); return p; });
+window.people = people; window.mood = q.get('mood') || 'mirror'; let last = performance.now();
+const step = (dt) => { people.forEach((p) => { p.animate({ dt, speed: window.mood === 'run' ? 4 : 0, arc: 0, jumpHeight: 0, crouch: 0, lane: p.x, world: null, lm: null, posing: false, kbPose: q.get('pose'), hit: 0, mood: window.mood, boost: 0 }); if (q.has('turn')) p.root.rotation.y = +q.get('turn'); }); r.render(s, cam); };
+for (let i = 0; i < 60; i++) step(0.03);
+window.info = r.info; (function loop(now) { requestAnimationFrame(loop); step(Math.min(0.05, ((now || last) - last) / 1000)); last = now || last; })();
+</script>

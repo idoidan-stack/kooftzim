@@ -71,10 +71,10 @@ export function giantScreens(app) {
     if (R.phase === 'sneeze') { hint('מי זז? 😄'); return; } // nobody is blamed by name
     if (R.phase !== 'sleep') { hint(R.phase === 'look' ? 'לא לזוז…' : ''); return; }
     const lazy = crew.filter((c) => c.idle > 2.5), c = lazy[0];
-    const tip = !c || !app.cameraOk() ? '' : c.motion.tooClose || !c.steps.seen ? '🔙 צעד אחורה' : 'ברכיים למעלה';
+    const tip = !c || !app.cameraOk() ? '' : c.motion.tooClose || !c.steps.seen ? '🔙 צעד אחורה' : 'להמשיך בצעדים קטנים';
     hint(tip && crew.length > 1 && lazy.length === 1 ? `${app.playerName(c.i)}: ${tip}` : tip);
     G.idle = lazy.length ? G.idle + dt : 0;
-    if (tip && G.idle > GIANT.tipAfterSec && !app.isSpeaking()) { G.idle = -4; whisper(tip.startsWith('🔙') ? 'צעד אחורה, כדי לראות את הרגליים' : 'צעדים במקום, ברכיים למעלה'); }
+    if (tip && G.idle > GIANT.tipAfterSec && !app.isSpeaking()) { G.idle = -4; whisper(tip.startsWith('🔙') ? 'צעד אחורה, כדי לראות את הרגליים' : 'צעדים קטנים במקום, כמו בטיול'); }
   }
 
   const play = {

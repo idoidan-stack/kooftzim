@@ -30,20 +30,49 @@ export const skyDome = (top, low) => {
   sky.renderOrder = -3; return sky;
 };
 
-// Many simple shapes in one mesh. parts = [[geometry, color, position, scale, rotation]]
-export function merged(parts, material) {
-  const pos = [], col = [], o = new THREE.Object3D(), v = new THREE.Vector3(), c = new THREE.Color();
+export const emojiTexture = (emoji) => canvasTexture(128, (g) => {
+  g.font = '96px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(emoji, 64, 70);
+});
+
+// Little lights that fly out and fall: burst(x, y, z, how many, how fast, color).
+export class Sparks {
+  constructor(scene, n = 90, size = 0.17) {
+    this.list = Array.from({ length: n }, () => ({ p: new THREE.Vector3(0, -99, 0), v: new THREE.Vector3(), life: 0, fall: 2.2 })); this.at = 0; this.c = new THREE.Color();
+    const g = this.geo = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3).fill(-99), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3));
+    this.dots = new THREE.Points(g, new THREE.PointsMaterial({ map: glowTexture([[0, 'rgba(255,255,255,1)'], [0.35, 'rgba(255,255,255,0.75)'], [1, 'rgba(255,255,255,0)']]), size, vertexColors: true, transparent: true, depthWrite: false, fog: false }));
+    this.dots.frustumCulled = false; this.dots.renderOrder = 7; scene.add(this.dots);
+  }
+  burst(x, y, z, n = 12, speed = 1.6, color = '#ffe27a', fall = 2.2) {
+    this.c.set(color); const col = this.geo.attributes.color;
+    for (let i = 0; i < n; i++) {
+      const k = this.at = (this.at + 1) % this.list.length, s = this.list[k], a = rand(0, Math.PI * 2), v = rand(0.35, 1) * speed;
+      s.p.set(x, y, z); s.v.set(Math.cos(a) * v, Math.sin(a) * v + speed * 0.3, rand(-0.4, 0.5) * speed); s.life = rand(0.5, 1); s.fall = fall; col.setXYZ(k, this.c.r, this.c.g, this.c.b);
+    }
+    col.needsUpdate = true;
+  }
+  update(dt) {
+    const pos = this.geo.attributes.position;
+    this.list.forEach((s, i) => { if (s.life > 0) { s.life -= dt; s.v.y -= dt * s.fall; s.p.addScaledVector(s.v, dt); if (s.life <= 0) s.p.y = -99; } pos.setXYZ(i, s.p.x, s.p.y, s.p.z); });
+    pos.needsUpdate = true;
+  }
+}
+
+// Many simple shapes in one mesh (smooth = round surfaces stay round). parts = [[geometry, color, position, scale, rotation]]
+export function merged(parts, material, smooth = false) {
+  const pos = [], col = [], nor = [], N = new THREE.Matrix3(), o = new THREE.Object3D(), v = new THREE.Vector3(), c = new THREE.Color();
   for (const [geo, color, p, s = 1, r = [0, 0, 0]] of parts) {
-    const g = geo.index ? geo.toNonIndexed() : geo, a = g.attributes.position;
-    o.position.set(...p); Array.isArray(s) ? o.scale.set(...s) : o.scale.setScalar(s); o.rotation.set(...r); o.updateMatrix();
+    const g = geo.index ? geo.toNonIndexed() : geo, a = g.attributes.position, gn = g.attributes.normal;
+    o.position.set(...p); Array.isArray(s) ? o.scale.set(...s) : o.scale.setScalar(s); o.rotation.set(...r); o.updateMatrix(); N.getNormalMatrix(o.matrix);
     for (let i = 0; i < a.count; i++) {
-      if (i % 3 === 0) { c.set(color); c.offsetHSL(0, 0, rand(-0.025, 0.025)); } // every face a slightly different stone
+      if (i % 3 === 0 && !(smooth && i)) { c.set(color); if (!smooth) c.offsetHSL(0, 0, rand(-0.025, 0.025)); } // every face a slightly different stone
       v.fromBufferAttribute(a, i).applyMatrix4(o.matrix); pos.push(v.x, v.y, v.z); col.push(c.r, c.g, c.b);
+      if (smooth) { v.fromBufferAttribute(gn, i).applyMatrix3(N).normalize(); nor.push(v.x, v.y, v.z); }
     }
   }
   const out = new THREE.BufferGeometry();
   out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  out.computeVertexNormals();
+  if (smooth) out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); else out.computeVertexNormals();
   return new THREE.Mesh(out, material);
 }
 
@@ -89,6 +118,18 @@ export class PlayWorld {
       p.animate({ dt, speed: 0, arc: 0, jumpHeight: 0, crouch: 0, lane: side, world: live ? m.world : null, lm: live ? m.lm : null, posing: true, kbPose: null, hit: 0, mood: 'mirror', boost: 0 });
       if (this.pair) p.root.position.x = side;
       p.root.position.y = p.root.position.z = 0; p.root.rotation.set(0, 0, 0); p.root.visible = p.shadow.visible = true;
+    });
+  }
+  // Players facing the screen like a mirror, free to move sideways (reach, m). `put` places
+  // somebody by hand (no camera). → is each one seen?
+  mirrorPlayers(dt, motions, { home = 0.75, reach = 1, gain = 2.2, cheer = false, z = 0, put = null, arc = null, look = {} } = {}) {
+    this.off ??= [0, 0];
+    return this.crew.map((p, i) => {
+      const m = motions[i], live = !!m?.body && !cheer, at = this.pair ? (i ? -home : home) : 0, mid = this.pair ? (i ? 0.32 : 0.68) : 0.5;
+      const off = live ? Math.max(-reach, Math.min(reach, (m.body.hipX - mid) * (this.pair ? gain * 0.75 : gain))) : put?.[i] ?? 0;
+      p.animate({ dt, speed: 0, arc: arc?.[i] ?? 0, jumpHeight: 0.45, crouch: 0, lane: 0, world: live ? m.world : null, lm: live ? m.lm : null, posing: true, kbPose: live || cheer ? null : 'rest', hit: 0, mood: cheer ? 'cheer' : 'mirror', boost: 0, ...look });
+      this.off[i] += (off - this.off[i]) * ease(dt, 9);
+      p.root.position.set(at + this.off[i], 0, z); p.root.visible = p.shadow.visible = true; p.root.updateMatrixWorld(true); return live;
     });
   }
   get tallest() { return Math.max(...this.crew.map((p) => p.height)); }

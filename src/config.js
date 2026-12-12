@@ -124,7 +124,7 @@ export const HIT_SLOWDOWN = { factor: 0.3, recoverSec: 1.6 }; // speed drops to 
 // ---- Camera & detection ------------------------------------------------------------
 export const CAMERA = { width: 640, height: 360 };
 export const CALIBRATION_SEC = 3;
-export const LOW_LIGHT_FPS = 20; // camera below this for a few seconds → "turn on the light"
+// The "turn on the light" hint: see LIGHT in src/platform/light.js
 
 // ---- Hands-free control (the hand cursor) ------------------------------------------
 // Distances are in torso lengths, measured from the shoulder of the hand in use.
@@ -167,11 +167,11 @@ export const GIANT_AGES = {
   lookSec: [1.8, 2.8, 3.6],        // how long he looks around
   moveLimit: [0.45, 0.3, 0.22],    // how far a hand, knee or head may move (torso lengths) without waking him
   backMeters: [1.5, 3.0, 4.0],     // how far the sneeze blows the players back
-  stepHeight: [0.08, 0.1, 0.12],   // how high a foot must be lifted to count as a step (torso lengths)
+  stepHeight: [0.05, 0.055, 0.06], // how far a leg must move to count as a step (torso lengths; 0.05 = about 2 cm of a child)
 };
 export const GIANT = {
-  pathMeters: 16, stepMeters: 0.32, // about 50 steps to the giant
-  maxSpeed: 1.1,                    // m/s, however fast the steps are
+  pathMeters: 16, stepMeters: 0.42, // about 38 steps to the giant
+  maxSpeed: 1.25,                   // m/s, however fast the steps are
   fruitAt: [0.34, 0.67, 1],         // where the fruit waits (1 = at the giant's feet)
   firstSleepSec: 6, sleepSec: [3.5, 7], // how long he sleeps between looks
   graceSec: 0.55,                   // time to freeze after the eyes opened
@@ -221,3 +221,31 @@ export const WINGS = {
   side: 3.8,                        // m/s sideways at a full tilt
   low: 0.9, high: 6.2, wide: 4.6,   // the space to fly in, m
 };
+
+// ---- The Crazy Kitchen: catch → stir → season → flip → the dragon tastes -----------------------
+export const KITCHEN_AGES = {
+  fallSec: [3.5, 2.8, 2.3], every: [2.3, 1.75, 1.4],  // how long an ingredient falls, seconds between them
+  need: [7, 9, 11],                 // ingredients for a full pot
+  catchR: [0.38, 0.31, 0.26], wander: [0.5, 0.75, 0.95], // how near is a catch, how far to the sides they fall (m)
+  turns: [6, 9, 12], shakes: [18, 28, 38], // rounds with the spoon; quick hand movements while seasoning
+  flipEvery: [4.8, 4.1, 3.5], window: [0.65, 0.5, 0.38], // seconds between pancakes, how exact the jump must be (± s)
+  jump: [0.12, 0.15, 0.18],         // how high counts as a jump (torso lengths)
+};
+export const KITCHEN = { introSec: 3.6, catchMax: 34, stirMax: 18, seasonMax: 13, flips: 5, late: 0.18, tasteSec: 9 }; // late: how much later than the ring a jump may come
+
+// ---- Climbing to the clouds: hand over hand up a giant beanstalk ------------------------------
+export const CLIMB_AGES = {
+  pull: [0.3, 0.38, 0.46],          // how far apart the hands go to count as a pull (torso lengths)
+  rise: [1.0, 0.85, 0.72],          // meters for one pull
+  leafEvery: [9, 7, 5.5],           // meters between big leaves in the way
+  birdEvery: [17, 13, 10], warn: [2.6, 2.1, 1.7], // seconds between birds, and from the warning until one passes
+  side: [0.16, 0.2, 0.24],          // how far to lean or step aside (m on the screen)
+};
+export const CLIMB = { height: 74, introSec: 4.5, maxSec: 110, slide: 0.7, stations: [0.28, 0.54, 0.8], waitSec: 12, speed: 3.4, leafWaitSec: 4 };
+
+// ---- Monster Band: the monsters show a move, the players answer --------------------------------
+export const BAND_AGES = {
+  bpm: [84, 94, 104],               // beats in a minute
+  need: [0.5, 0.75, 1],             // how much of the move is enough (1 = once on every second beat)
+};
+export const BAND = { rounds: 8, introBars: 2, finaleBars: 8, again: 1 }; // again: how many times a missed move comes back

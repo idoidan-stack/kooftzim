@@ -57,6 +57,7 @@
     <nav class="navbar">
       <button class="nav-btn" data-go="settings">⚙️ הגדרות</button>
       <button class="nav-btn" data-go="setup">📺 חיבור לטלוויזיה</button>
+      <button class="nav-btn" data-go="welcome">👋 להורים</button>
     </nav>
   </section>
 
@@ -189,6 +190,9 @@
     </div>
   </section>
 
+  <!-- welcome, parents: what it is, how it works, what children get from it -->
+  <section id="welcome" class="screen" hidden><div id="welcome-box"></div></section>
+
   <!-- parent setup guide: device + TV connection + tips -->
   <section id="setup" class="screen" hidden><div id="setup-box"></div></section>
 
@@ -221,6 +225,7 @@
 
   <!-- on every screen -->
   <button id="full-btn" title="מסך מלא (F)"></button>
+  <button id="music-btn" hidden>🎵</button>
   <div id="cross-sign" hidden><span>🙅</span><i></i></div>
   <div id="hand-tip" hidden>✋ יד למעלה, ולהחזיק על כפתור עד שהעיגול מתמלא</div>
   <div id="toast" hidden></div>

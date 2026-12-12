@@ -10,9 +10,13 @@ function ac() {
     fxBus = ctx.createGain(); fxBus.gain.value = soundOn ? 1 : 0; fxBus.connect(ctx.destination);
     musicBus = ctx.createGain(); musicBus.gain.value = 0; musicBus.connect(ctx.destination);
   }
-  if (ctx.state === 'suspended') ctx.resume();
+  if (ctx.state === 'suspended' && !document.hidden) ctx.resume();
   return ctx;
 }
+// A game left open in another tab or a minimized window is silent, and sounds again on return.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { ctx?.suspend(); window.speechSynthesis?.cancel(); } else ctx?.resume();
+});
 
 export function setSoundEnabled(on) {
   soundOn = on;
@@ -123,6 +127,23 @@ export const sfx = {
   flap() { whoosh(0.32, 500, 170, 0.3); },
   star(n) { const f = [784, 880, 988, 1175, 1319, 1568][n % 6]; tone({ freq: f, dur: 0.16, vol: 0.11 }); },
   ring() { [659, 988, 1319].forEach((f, i) => tone({ freq: f, dur: 0.5, type: 'triangle', vol: 0.14, delay: i * 0.06 })); whoosh(0.5, 500, 2400, 0.14); },
+  // the Crazy Kitchen: something falls in the pot, the spoon, the salt, and the dragon
+  plop(n) { const f = [392, 440, 494, 587, 659, 784][n % 6]; tone({ freq: f * 1.6, to: f * 0.7, dur: 0.13, vol: 0.28 }); tone({ freq: f, to: f * 2, dur: 0.12, vol: 0.16, delay: 0.1 }); },
+  splash() { whoosh(0.4, 300, 900, 0.16); tone({ freq: 240, to: 420, dur: 0.16, vol: 0.14 }); },
+  rattle() { for (let i = 0; i < 3; i++) setTimeout(() => noise({ dur: 0.05, vol: 0.2, freq: 6500, type: 'highpass' }), i * 70); },
+  slurp() { [0, 0.7].forEach((d) => setTimeout(() => { whoosh(0.5, 500, 2600, 0.22); tone({ freq: 180, to: 330, dur: 0.4, type: 'triangle', vol: 0.12 }); }, d * 1000)); },
+  dragon(mood) {
+    if (mood === 'fire') { whoosh(1.8, 250, 900, 0.5); noise({ dur: 1.2, vol: 0.25, freq: 500 }); tone({ freq: 150, to: 90, dur: 1.1, type: 'sawtooth', vol: 0.1 }); }
+    else if (mood === 'hiccup') [0, 1.5, 3].forEach((d) => { tone({ freq: 330, to: 880, dur: 0.1, type: 'triangle', vol: 0.3, delay: d }); });
+    else if (mood === 'tears') [0, 0.35, 0.7].forEach((d) => tone({ freq: 620, to: 430, dur: 0.3, vol: 0.16, delay: d, attack: 0.05 }));
+    else if (mood === 'cold') for (let i = 0; i < 8; i++) tone({ freq: 1500 + (i % 2) * 260, dur: 0.06, type: 'triangle', vol: 0.12, delay: i * 0.08 });
+    else this.fanfare();
+  },
+  // climbing: a hand on the stalk, a bird, a small slide
+  grip(n) { tone({ freq: [262, 294, 330, 392, 440, 523][n % 6], dur: 0.16, type: 'triangle', vol: 0.16 }); noise({ dur: 0.06, vol: 0.08, freq: 1500, type: 'bandpass' }); },
+  tweet() { [0, 0.16, 0.42].forEach((d) => tone({ freq: 1900, to: 2700, dur: 0.11, vol: 0.14, delay: d })); },
+  slide() { tone({ freq: 700, to: 260, dur: 0.5, type: 'triangle', vol: 0.18 }); },
+  beatHit(onBeat) { tone({ freq: onBeat ? 1320 : 880, dur: 0.07, type: 'triangle', vol: 0.2 }); if (onBeat) tone({ freq: 1980, dur: 0.12, vol: 0.08 }); }, // one move with the band
   join() { tone({ freq: 440, to: 880, dur: 0.25, type: 'sine', vol: 0.2 }); },
 };
 
@@ -179,6 +200,10 @@ export function say(text, { rate = 0.95, pitch = 1.15, interrupt = true } = {}) 
   speakingUntil = at + 2500 + text.length * 130;
   speechSynthesis.speak(u);
 }
+
+// For games that play their own song (the monster band): the same instruments, an own volume.
+// now() is null while the page may not make sounds yet.
+export const synth = { tone, noise, hz: (m) => 440 * Math.pow(2, (m - 69) / 12), now: () => (ac().state === 'running' ? ctx.currentTime : null), bus() { const g = ac().createGain(); g.connect(fxBus); return g; } };
 
 // ---- background music ----------------------------------------------------------
 // An original, beat-driven loop generated live (nothing loaded from files):

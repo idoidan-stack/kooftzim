@@ -25,6 +25,11 @@ for (const fps of [8, 15, 30]) for (const age of [4, 8, 13]) {
 }
 const knees = steps(15, 2, 0.5, 6, 10, {}, [27, 28]);
 assert.ok(knees >= 16 && knees <= 21, `knees only: ${knees}`);
+for (const fps of [8, 12]) for (const age of [4, 6, 13]) { // small steps (3 cm off the floor) count as well
+  const small = steps(fps, 1.6, 0.3, age); assert.ok(small >= 12 && small <= 18, `${fps} fps, age ${age}: 16 small steps, counted ${small}`);
+  const sway = (() => { const q = new Steps(); let c = 0; for (let t = 0; t < 10000; t += 1000 / fps) c += q.push(noise(fakeBody({}, { x: 0.5 + 0.01 * Math.sin(t / 400) }).lm, 0.004), t, giantLevel([age]).stepHeight); return c; })();
+  assert.ok(sway <= 1, `swaying is not walking: ${sway}`);
+}
 
 // ---- statue
 const statue = (age, poseAt, fps = 12, sec = 4) => {

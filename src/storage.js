@@ -8,7 +8,7 @@ const KEY_GARDENS = 'omeriland.gardens';
 const KEY_FRUIT = 'omeriland.fruit';
 const KEY_STARS = 'omeriland.stars';
 
-export const AVATARS = ['boy', 'girl', 'man', 'woman']; // see PEOPLE in human.js
+export const AVATARS = ['boy', 'girl', 'boy2', 'girl2', 'man', 'woman', 'grandpa', 'grandma']; // see PEOPLE in human-look.js
 const defaultAvatar = (age, i) => (age >= ADULT_AGE ? ['man', 'woman'] : ['boy', 'girl'])[i % 2];
 export const COLORS = ['#ff7a00', '#18b663', '#4d7cff', '#e8407a'];
 

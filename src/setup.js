@@ -94,7 +94,7 @@ export function showSetup(root, onDone, current = {}) {
   function step1() {
     root.innerHTML = `
       <div class="setup-step">שלב 1 מתוך 3 · להורים</div>
-      <h2>ברוכים הבאים לאומרילנד! באיזה מכשיר תשחקו?</h2>
+      <h2>באיזה מכשיר משחקים?</h2>
       <div class="setup-cards">${DEVICES.map((d) => `
         <button class="setup-card ${d.id === device ? 'on' : ''}" data-d="${d.id}">
           <span class="ic">${d.icon}</span><b>${d.name}</b><small>${d.sub}</small>

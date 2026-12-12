@@ -4,26 +4,35 @@ const VIS = 0.5;
 const v = (lm, i) => lm[i * 4 + 3], x = (lm, i) => lm[i * 4], y = (lm, i) => lm[i * 4 + 1];
 const torsoOf = (lm) => Math.max(0.03, (y(lm, 23) + y(lm, 24) - y(lm, 11) - y(lm, 12)) / 2);
 
-// Counts steps in place: the feet (or the knees, when the feet are out of the picture) go up
-// and down in turns. The middle is learned all the time, because a foot that stands a little
-// closer to the camera always looks lower.
+// Counts steps in place, also small and lazy ones: the heels only have to leave the floor a
+// little. Compares the height of the two legs (feet and knees together) and counts every time
+// the difference turns around by more than `need`. No middle point is needed, so it doesn't
+// matter that one foot stands closer to the camera, or that only one leg really works.
+const LEGS = [[27, 28, 1], [25, 26, 1.4]]; // feet, knees (a knee moves less in the picture)
 export class Steps {
   constructor() { this.reset(); }
-  reset() { this.mid = null; this.side = 0; this.from = null; this.t = 0; this.lastAt = -1e9; this.seen = false; }
-  // need: how high a foot must be lifted. Returns the number of new steps (0 or 1).
+  reset() { this.d = [null, null]; this.top = 0; this.dir = 0; this.t = 0; this.lastAt = -1e9; this.seen = false; }
+  // need: how far a leg must move (torso lengths). Returns the number of new steps (0 or 1).
   push(lm, t, need) {
-    const from = !lm ? null : v(lm, 27) > VIS && v(lm, 28) > VIS ? 'feet' : v(lm, 25) > VIS && v(lm, 26) > VIS ? 'knees' : null;
-    this.seen = !!from;
-    if (!from) { this.from = null; return 0; }
-    const [a, b, k] = from === 'feet' ? [27, 28, 1] : [25, 26, 1.6];
-    const d = ((y(lm, b) - y(lm, a)) / torsoOf(lm)) * k, dt = t - this.t;
-    this.t = t;
-    if (from !== this.from || dt > 700) { this.from = from; this.mid = Math.abs(d) < 0.2 ? d : 0; this.side = 0; return 0; }
-    const off = d - this.mid;
-    this.mid += off * Math.min(1, dt / 1500);
-    const side = off > need ? 1 : off < -need ? -1 : 0;
-    if (!side || side === this.side || t - this.lastAt < 170) return 0;
-    this.side = side; this.lastAt = t;
+    const size = lm ? torsoOf(lm) : 1, dt = t - this.t; this.t = t;
+    if (dt > 700) this.d = [null, null];
+    let sum = 0, n = 0, fresh = false;
+    LEGS.forEach(([a, b, k], i) => {
+      if (!lm || v(lm, a) < 0.4 || v(lm, b) < 0.4) { this.d[i] = null; return; }
+      const raw = ((y(lm, b) - y(lm, a)) / size) * k;
+      if (this.d[i] == null) { this.d[i] = raw; fresh = true; }
+      this.d[i] += (raw - this.d[i]) * (1 - Math.exp(-Math.max(dt, 1) / 45)); // takes out the trembling of the camera
+      sum += this.d[i]; n++;
+    });
+    this.seen = n > 0;
+    if (!n) return 0;
+    const d = sum / n;
+    if (fresh || n !== this.n) { this.n = n; this.top = d; this.dir = 0; return 0; }
+    // follow the swing to its end; coming back by `need` is the next step
+    if (this.dir > 0 && d > this.top) this.top = d; else if (this.dir < 0 && d < this.top) this.top = d;
+    const back = d - this.top, side = this.dir === 0 ? (Math.abs(back) > need ? Math.sign(back) : 0) : back * -this.dir > need ? -this.dir : 0;
+    if (!side || t - this.lastAt < 150) return 0;
+    this.dir = side; this.top = d; this.lastAt = t;
     return 1;
   }
 }

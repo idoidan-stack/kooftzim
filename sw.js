@@ -1,6 +1,6 @@
 // Offline support: on the first visit every file of the game is saved on the device,
 // so afterwards it opens and plays without internet. Bump VERSION to ship an update.
-const VERSION = 'omeriland-v6';
+const VERSION = 'omeriland-v7';
 const FILES = [
   './',
   './index.html',
@@ -24,6 +24,18 @@ const FILES = [
   './src/giant/rules.js',
   './src/giant/senses.js',
   './src/giant/world.js',
+  './src/platform/moves.js',
+  './src/band/band.js',
+  './src/band/music.js',
+  './src/band/rules.js',
+  './src/band/world.js',
+  './src/climb/climb.js',
+  './src/climb/rules.js',
+  './src/climb/world.js',
+  './src/kitchen/dragon.js',
+  './src/kitchen/kitchen.js',
+  './src/kitchen/rules.js',
+  './src/kitchen/world.js',
   './src/moon/moon.js',
   './src/moon/rules.js',
   './src/moon/world.js',
@@ -31,6 +43,10 @@ const FILES = [
   './src/wings/wings.js',
   './src/wings/world.js',
   './src/platform/crew.js',
+  './src/platform/light.js',
+  './src/platform/portraits.js',
+  './src/human-look.js',
+  './src/platform/welcome.js',
   './src/platform/play-hud.css',
   './src/platform/play-hud.js',
   './src/platform/play-world.js',

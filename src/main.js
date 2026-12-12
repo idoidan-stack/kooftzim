@@ -4,16 +4,19 @@ import { RunWorld } from './game.js';
 import { Motion } from './motion.js';
 import { PoseTracker } from './pose-client.js';
 import { drawSkeleton } from './skeleton-draw.js';
-import { difficulty, CAMERA, LOW_LIGHT_FPS, MIN_AGE, MAX_AGE, PAUSE, AUDIO, RUN_BOOST, ageLabel, ADULT_AGE, DISPLAY_LATENCY_MS, SYNC } from './config.js';
+import { difficulty, CAMERA, MIN_AGE, MAX_AGE, PAUSE, AUDIO, RUN_BOOST, ageLabel, ADULT_AGE, DISPLAY_LATENCY_MS, SYNC } from './config.js';
 import { loadPlayers, savePlayers, loadSettings, saveSettings, loadBest, recordBest, loadTotal, AVATARS, COLORS } from './storage.js';
 import { sfx, say, music, setSoundEnabled, isSpeaking, voiceIsLocal, voiceDelay } from './audio.js';
 import { confetti } from './confetti.js';
 import { PEOPLE } from './human.js';
+import { portrait } from './platform/portraits.js';
 import { GAMES } from './platform/games.js';
 import { HandCursor } from './platform/hand-cursor.js';
 import { Seats, HandPicker } from './platform/seats.js';
 import { initDisplay, toggleFullscreen, onFirstTouch } from './platform/display.js';
 import { showSetup } from './setup.js';
+import { welcomeHtml } from './platform/welcome.js';
+import { LightWatch, brightnessOf } from './platform/light.js';
 import { TAG_STYLE, tagTexture } from './obstacles.js';
 import { POSES, drawPoseSilhouette } from './poses.js';
 import { POSE_KEYS, checkPose, featureLine } from './pose-match.js';
@@ -25,6 +28,12 @@ import { MoonWorld } from './moon/world.js';
 import { moonScreens } from './moon/moon.js';
 import { WingsWorld } from './wings/world.js';
 import { wingsScreens } from './wings/wings.js';
+import { KitchenWorld } from './kitchen/world.js';
+import { kitchenScreens } from './kitchen/kitchen.js';
+import { ClimbWorld } from './climb/world.js';
+import { climbScreens } from './climb/climb.js';
+import { BandWorld } from './band/world.js';
+import { bandScreens } from './band/band.js';
 
 const $ = (id) => document.getElementById(id);
 const show = (el, on = true) => { el.hidden = !on; };
@@ -34,7 +43,7 @@ const settings = loadSettings();
 setSoundEnabled(settings.sound);
 music.setEnabled(settings.music);
 // Music volume on each screen (1 = full, during the run).
-const MUSIC_LEVEL = { home: 0.5, menu: 0.45, settings: 0.4, nextup: 0.45, calibrate: 0.3, countdown: 0.6, run: 1, end: 0.35, practice: 0.7, garden: 0.9, gardenEnd: 0.9, giant: 0.75, giantEnd: 0.9, moon: 0.8, moonEnd: 0.9, wings: 0.9, wingsEnd: 0.8 };
+const MUSIC_LEVEL = { home: 0.5, menu: 0.45, settings: 0.4, nextup: 0.45, calibrate: 0.3, countdown: 0.6, run: 1, end: 0.35, practice: 0.7, garden: 0.9, gardenEnd: 0.9, giant: 0.75, giantEnd: 0.9, moon: 0.8, moonEnd: 0.9, wings: 0.9, wingsEnd: 0.8, kitchen: 0.6, kitchenEnd: 0.8, climb: 0.7, climbEnd: 0.8, band: 0, bandEnd: 0.8 };
 const PRAISE = ['יופי!', 'מצוין!', 'וואו!', 'כל הכבוד!', 'איזה יופי!', 'יש!', 'נהדר!'];
 const OOPS = ['אופס! לא נורא', 'כמעט!', 'לא נורא, קדימה!'];
 const pick = (a) => a[(Math.random() * a.length) | 0];
@@ -47,7 +56,7 @@ const screenDelay = () => settings.delays?.[settings.display] ?? DISPLAY_LATENCY
 world.setDisplayLatency(screenDelay());
 world.setRunnerLook(COLORS[0], players[0].avatar, 1);
 // The games with a 3D world of their own; each world is built when its game is first opened.
-const WORLDS = { garden: GardenWorld, giant: GiantWorld, moon: MoonWorld, wings: WingsWorld }, made = {};
+const WORLDS = { garden: GardenWorld, giant: GiantWorld, moon: MoonWorld, wings: WingsWorld, kitchen: KitchenWorld, climb: ClimbWorld, band: BandWorld }, made = {};
 const worldOf = (id) => (made[id] ??= new WORLDS[id](world));
 const gardenWorld = worldOf('garden');
 window.addEventListener('resize', () => world.resize());
@@ -109,7 +118,8 @@ const group = () => groupFrom(session.current);
 const nextStart = () => { const n = session.current + group().length; return n >= players.length ? 0 : n; };
 const names = (who) => who.map(playerName).join(' ו');
 const playerName = (i) => players[i].name.trim() || `שחקן ${i + 1}`;
-const avatarHtml = (i) => `<span class="avatar" style="background:${COLORS[i]}">${PEOPLE[players[i].avatar].icon}</span>`;
+const faceOf = (i) => { const url = portrait(world.renderer, players[i].avatar, COLORS[i]); return url ? `<img src="${url}" alt="">` : '🙂'; };
+const avatarHtml = (i) => `<span class="avatar" style="background:${COLORS[i]}">${faceOf(i)}</span>`;
 
 // ---------------- state machine ----------------
 let state = null, stateT = 0, phase = null;
@@ -117,7 +127,8 @@ let game = 'runner'; // the game whose lobby is open (see GAMES)
 // The other games have their own 3D world, also behind their lobby (null = the Runner's street).
 const ownWorld = () => (WORLDS[game] && ['menu', 'nextup', game, `${game}End`].includes(state) ? worldOf(game) : null);
 const S = {};
-const SCREENS = ['home', 'menu', 'settings', 'turn', 'end', 'sync', 'practice', 'setup', 'garden-end', 'garden-hud', 'giant-end', 'giant-hud', 'play-end', 'play-hud'];
+const MUSIC_BTN = ['home', 'menu', 'settings']; // the screens with the music button
+const SCREENS = ['home', 'menu', 'settings', 'turn', 'end', 'sync', 'practice', 'setup', 'garden-end', 'garden-hud', 'giant-end', 'giant-hud', 'play-end', 'play-hud', 'welcome'];
 // Screens with the player on the left (camera) and their character on the right, copying them.
 const SIDE_BY_SIDE = ['home', 'menu', 'settings', 'nextup', 'calibrate', 'end'];
 
@@ -134,7 +145,7 @@ function go(next, data = {}) {
   const own = ownWorld();
   for (const w of Object.values(made)) if (w !== own) w.leave();
   if (own) { own.enter(); own.view = 'stage'; }
-  music.setMood(own && game !== 'wings' ? 'calm' : 'beat');
+  music.setMood(own && ['garden', 'giant', 'moon'].includes(game) ? 'calm' : 'beat');
   show($('hud'), false);
   show($('hint'), false);
   hand.shy = next === 'practice'; // raised hands are part of the practice
@@ -142,6 +153,7 @@ function go(next, data = {}) {
   if (pair !== pairOn) { pairOn = pair; seats.reset(); hand.side = null; motion2.update(null, stateT, null); tracker.setPoses(pair ? 2 : 1); }
   document.body.classList.toggle('pair', pair);
   document.body.dataset.screen = next;
+  show($('music-btn'), MUSIC_BTN.includes(next));
   hand.hold(900); // one gesture must not press a button on the next screen too
   S[next].enter(data);
 }
@@ -150,11 +162,13 @@ function go(next, data = {}) {
 // Which buttons can be pressed by hand right now. During the run hands are part of the game,
 // so there the X sign (crossed arms) pauses instead.
 function handScope() {
+  if (state === 'welcome') return [$('welcome'), $('full-btn')];
   if (pause) return [$('pause'), $('full-btn')];
-  const screens = { home: 'home', menu: 'menu', settings: 'settings', setup: 'setup', nextup: 'turn', calibrate: 'turn', end: 'end', practice: 'practice', gardenEnd: 'garden-end', giantEnd: 'giant-end', moonEnd: 'play-end', wingsEnd: 'play-end' };
+  const screens = { home: 'home', menu: 'menu', settings: 'settings', setup: 'setup', nextup: 'turn', calibrate: 'turn', end: 'end', practice: 'practice', gardenEnd: 'garden-end', giantEnd: 'giant-end' };
   if (state === 'sync') return sync?.phase === 'test' ? [] : [$('sync')];
   if (state === 'practice') return [$('practice')];
-  return screens[state] ? [$(screens[state]), $('full-btn')] : [];
+  const screen = screens[state] ?? (state.endsWith('End') ? 'play-end' : null);
+  return screen ? [$(screen), $('full-btn'), ...(MUSIC_BTN.includes(state) ? [$('music-btn')] : [])] : [];
 }
 const hand = new HandCursor({
   scope: handScope,
@@ -162,6 +176,14 @@ const hand = new HandCursor({
   onPress: () => { sfx.press(); show($('hand-tip'), false); handUsed = true; },
 });
 let handUsed = false;
+
+// ---- music on / off, on the home screen and in the lobbies ----
+function setMusic(on) {
+  settings.music = on; saveSettings(settings); music.setEnabled(on);
+  $('music-btn').classList.toggle('off', !on); $('music-btn').title = on ? 'להפסיק את המוזיקה' : 'להפעיל מוזיקה';
+}
+setMusic(settings.music);
+$('music-btn').addEventListener('click', () => { $('music-btn').blur(); setMusic(!settings.music); toast(settings.music ? '🎵 המוזיקה פועלת' : '🔇 המוזיקה כבויה'); });
 hand.dwellMs = settings.dwellMs;
 
 function toast(text) {
@@ -217,7 +239,7 @@ S.menu = {
     enterMenuWorld();
     focusPlayer = Math.min(focusPlayer, players.length - 1);
     $('lobby-title').textContent = GAMES.find((g) => g.id === game).name;
-    $('start-btn').textContent = { garden: '🌱 לתוך הגן', giant: '🌙 אל היער', moon: '🌙 אל הירח', wings: '🕊️ לשמיים' }[game] ?? '▶ קדימה, לדרך!';
+    $('start-btn').textContent = GAMES.find((g) => g.id === game).go;
     if (WORLDS[game] && game !== 'garden') worldOf(game).reset();
     renderMenu();
     show($('menu'));
@@ -402,6 +424,19 @@ function onWorldEvent(ev) {
   else if (ev.type === 'jump') sfx.jump();
   else if (ev.type === 'land') sfx.land();
 }
+
+// ---- welcome, parents (once before everything else, and from home) ----
+const WELCOMED = 'omeriland.welcomed';
+const seen = (key) => { try { return !!localStorage.getItem(key); } catch { return false; } };
+S.welcome = {
+  enter() {
+    const first = !seen(WELCOMED);
+    $('welcome-box').innerHTML = welcomeHtml(first); $('welcome').scrollTop = 0; show($('welcome'));
+    $('welcome-go').addEventListener('click', () => this.back());
+  },
+  tick() {}, key(e) { if (e.key === 'Enter') this.back(); },
+  back() { try { localStorage.setItem(WELCOMED, '1'); } catch { /* ignore */ } go(seen('kooftzim.setupDone') ? 'home' : 'setup'); },
+};
 
 // ---- parent setup guide (first visit, and from the menu) -----------------------------
 S.setup = {
@@ -645,7 +680,7 @@ S.end = {
     session.together += meters;
     const isBest = meters > 0 && recordBest(playerName(i), meters);
     world.clearObstacles();
-    $('end-avatar').outerHTML = `<span id="end-avatar" class="avatar" style="background:${COLORS[i]}">${PEOPLE[players[i].avatar].icon}</span>`;
+    $('end-avatar').outerHTML = `<span id="end-avatar" class="avatar" style="background:${COLORS[i]}">${faceOf(i)}</span>`;
     $('end-name').textContent = playerName(i);
     $('end-meters').textContent = meters;
     $('end-stars').textContent = world.stats.cleared ? `⭐ × ${world.stats.cleared}` : '';
@@ -688,6 +723,16 @@ const guards = moonScreens({ ...platform, world: () => worldOf('moon') });
 S.moon = guards.play; S.moonEnd = guards.end;
 const flying = wingsScreens({ ...platform, world: () => worldOf('wings') });
 S.wings = flying.play; S.wingsEnd = flying.end;
+// ---- the Crazy Kitchen (src/kitchen) ----
+const cooking = kitchenScreens({ ...platform, world: () => worldOf('kitchen') });
+S.kitchen = cooking.play; S.kitchenEnd = cooking.end;
+// ---- Climbing to the clouds (src/climb) ----
+const climbing = climbScreens({ ...platform, world: () => worldOf('climb') });
+S.climb = climbing.play; S.climbEnd = climbing.end;
+// ---- the monster band (src/band) ----
+const concert = bandScreens({ ...platform, world: () => worldOf('band'), screenDelay });
+S.band = concert.play; S.bandEnd = concert.end;
+const CREW = { garden: magic, giant: sleepy, moon: guards, wings: flying, kitchen: cooking, climb: climbing, band: concert }; // the games that can be played together
 $('play-next').addEventListener('click', () => nextPlayer());
 
 function nextPlayer() {
@@ -739,7 +784,7 @@ function showCharacters(who) {
 }
 
 // ---- lobby and settings rendering ----
-const otherAge = { boy: 'man', girl: 'woman', man: 'boy', woman: 'girl' };
+const otherAge = { boy: 'man', girl: 'woman', man: 'boy', woman: 'girl', boy2: 'grandpa', girl2: 'grandma', grandpa: 'boy2', grandma: 'girl2' };
 function renderMenu() {
   savePlayers(players);
   world.setRunnerLook(COLORS[focusPlayer], players[focusPlayer].avatar, focusPlayer + 1);
@@ -755,7 +800,7 @@ function renderMenu() {
     card.style.setProperty('--c', COLORS[i]);
     const rec = best[playerName(i)];
     card.innerHTML = `
-      <button class="pick-avatar" title="החלפת דמות"><span>${PEOPLE[p.avatar].icon}</span><small>🔄 ${PEOPLE[p.avatar].name}</small></button>
+      <button class="pick-avatar" title="החלפת דמות"><span>${faceOf(i)}</span><small>🔄 ${PEOPLE[p.avatar].name}</small></button>
       <input class="name" maxlength="14" placeholder="שחקן ${i + 1}" value="${escapeHtml(p.name)}">
       <div class="ages"><button class="age-step" data-d="-1">−</button><span class="age-val${p.age >= ADULT_AGE ? ' adult' : ''}"><small>גיל</small>${ageLabel(p.age)}</span><button class="age-step" data-d="1">+</button></div>
       <div class="pcard-row"><button class="practice-btn">🤸 אימון</button>${players.length > 1 ? '<button class="remove" title="הסרה">✕</button>' : ''}</div>
@@ -772,7 +817,7 @@ function renderMenu() {
     card.querySelectorAll('.age-step').forEach((b) => b.addEventListener('click', change(() => {
       const was = players[i].age >= ADULT_AGE;
       players[i].age = Math.max(MIN_AGE, Math.min(MAX_AGE, players[i].age + +b.dataset.d));
-      const grown = players[i].age >= ADULT_AGE, drawnGrown = ['man', 'woman'].includes(players[i].avatar);
+      const grown = players[i].age >= ADULT_AGE, drawnGrown = !!PEOPLE[players[i].avatar].grown;
       if (was !== grown && drawnGrown !== grown) players[i].avatar = otherAge[players[i].avatar]; // child ↔ adult
       focusPlayer = i;
     })));
@@ -789,7 +834,7 @@ function renderMenu() {
       readMenuInputs();
       const used = new Set(players.map((q) => q.avatar));
       const avatar = AVATARS.find((a) => !used.has(a)) ?? 'boy';
-      players.push({ name: '', age: ['man', 'woman'].includes(avatar) ? ADULT_AGE : 6, avatar });
+      players.push({ name: '', age: PEOPLE[avatar].grown ? ADULT_AGE : 6, avatar });
       resetSession(); focusPlayer = players.length - 1; renderMenu();
     });
     wrap.appendChild(add);
@@ -800,7 +845,7 @@ function renderMenu() {
   show($('seg-garden'), game === 'garden');
   $('seg-garden').innerHTML = [['plants', '🌳 צמחים'], ['animals', '🦩 חיות']].map(([v, t]) => `<button class="${v === settings.gardenPath ? 'on' : ''}" data-v="${v}">${t}</button>`).join('');
   $('seg-garden').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { readMenuInputs(); settings.gardenPath = b.dataset.v; saveSettings(settings); renderMenu(); }));
-  const about = { giant: '🤫 צעדים במקום כשהוא ישן · 🗿 פסל כשהוא מתעורר', moon: '🤲 נגיעה בבועות · 🛡️ עצירת מטאורים · ⚔️ חיתוך ענני סערה', wings: '⬆️ נפנוף – למעלה · ↔️ הטיה – פנייה · ⬇️ כפיפה – צלילה' }[game];
+  const about = GAMES.find((g) => g.id === game).how;
   $('menu-together').innerHTML = about ? about : duo.length > 1 ? `🌱 הגן המשותף של ${escapeHtml(names(duo))}: <b>${magic.count(duo)}</b> צמחים` : session.together && game === 'runner' ? `🤝 ביחד עד עכשיו: <b>${session.together}</b> מטר` : '';
 }
 
@@ -819,7 +864,7 @@ function renderSettings() {
       settings.display = v ? 'wireless' : 'hdmi'; world.setDisplayLatency(screenDelay());
     });
   renderSeg('seg-sound', [[1, 'פועל'], [0, 'כבוי']], settings.sound ? 1 : 0, (v) => { settings.sound = !!v; setSoundEnabled(!!v); });
-  renderSeg('seg-music', [[1, 'פועל'], [0, 'כבוי']], settings.music ? 1 : 0, (v) => { settings.music = !!v; music.setEnabled(!!v); });
+  renderSeg('seg-music', [[1, 'פועל'], [0, 'כבוי']], settings.music ? 1 : 0, (v) => { settings.music = !!v; setMusic(!!v); });
   renderCamStatus();
 }
 
@@ -910,7 +955,7 @@ function updateDebug(now) {
   debugEl.textContent = [
     `RENDER  ${fps} fps  cap ${settings.fpsCap}  buffer ${world.renderer.domElement.width}x${world.renderer.domElement.height}  scale ${settings.renderScale}`,
     `DETECT  ${tracker.detectFps.toFixed(1)} fps  infer ${tracker.inferMs.toFixed(0)} ms  latency ${tracker.latencyMs.toFixed(0)} ms  ${tracker.mode}/${tracker.delegate ?? '-'} [${tracker.status}]`,
-    `CAMERA  ${tracker.cameraFps.toFixed(1)} fps   tracking resets ${tracker.resets ?? 0}${cameraError ? '  ERROR ' + cameraError : ''}`,
+    `CAMERA  ${tracker.cameraFps.toFixed(1)} fps  light ${lightWatch.level?.toFixed(0) ?? '-'}/255   tracking resets ${tracker.resets ?? 0}${cameraError ? '  ERROR ' + cameraError : ''}`,
     ...motion.debugLines(),
     featureLine(motion.features),
     ...(crewGame() ? [crewGame().debugLine()] : []),
@@ -921,14 +966,15 @@ function updateDebug(now) {
 }
 
 // ---------------- low light warning ----------------
-let lowSince = null;
 setInterval(() => {
   const now = performance.now();
-  const fps = tracker.cameraFps;
-  if (cameraOk && fps > 0 && fps < LOW_LIGHT_FPS) lowSince ??= now; else if (fps >= LOW_LIGHT_FPS + 4 || !cameraOk) lowSince = null;
-  show($('light-warning'), lowSince != null && now - lowSince > 3000);
   if (debug) updateDebug(now);
 }, 250);
+const lightWatch = new LightWatch();
+setInterval(() => { // one tiny picture every 2 seconds
+  const now = performance.now(), level = cameraOk && !document.hidden ? brightnessOf($('video')) : null;
+  show($('light-warning'), lightWatch.update(level, tracker.cameraFps, motion.presentFor(now) > 1500, now));
+}, 2000);
 
 // ---------------- pause ----------------
 // Any key or click during the game pauses it ("manual"). If the camera loses the player,
@@ -938,7 +984,7 @@ const NUMBER_WORDS = ['אחת', 'שתיים', 'שלוש', 'ארבע', 'חמש'];
 let pause = null; // { reason, phase: 'paused' | 'waiting' | 'count', countEnd, lastNum, lastSay }
 
 // Whoever is playing now: is everybody in the picture? And who is missing?
-const crewGame = () => ({ garden: magic, giant: sleepy, moon: guards, wings: flying }[state]); // the games that can be played together
+const crewGame = () => CREW[state];
 const groupLost = (now) => (crewGame() ? (crewGame().missing(now, 1200).length ? 1e9 : 0) : motion.lostFor(now));
 const groupBack = (now) => (crewGame() ? !crewGame().missing(now, 300).length : motion.presentFor(now) > PAUSE.backAfterMs);
 const whoIsMissing = () => { const m = crewGame()?.missing(performance.now(), 300) ?? []; return m.length ? m : group(); };
@@ -962,7 +1008,7 @@ function resumeNow() {
   show($('pause'), false);
   music.setLevel(MUSIC_LEVEL[state] ?? 0.4);
   if (state === 'run') { world.onResume(motion); sfx.go(); say('קדימה!'); }
-  if (crewGame()) { say(state === 'wings' ? 'להמשיך לעוף!' : state === 'moon' ? 'להמשיך לשמור!' : 'להמשיך, לאט לאט', { rate: 0.85 }); crewGame().resume?.(); }
+  if (crewGame()) { say(GAMES.find((g) => g.id === state).back ?? 'להמשיך, לאט לאט', { rate: 0.85 }); crewGame().resume?.(); }
 }
 
 // "Continue" (button, Enter or Space): first press starts the countdown, a second press skips it.
@@ -1114,7 +1160,7 @@ function frame(now) {
 }
 
 window.kooftzim = { // for debugging in the console
-  hand, go, openGame, players: () => players, motion2, seats, world, gardenWorld, worldOf, settings, guards, flying, sleepy, motion, tracker, session, get state() { return state; }, get pause() { return pause; },
+  hand, go, openGame, players: () => players, motion2, seats, world, gardenWorld, worldOf, settings, crewGame, motion, tracker, session, get state() { return state; }, get pause() { return pause; },
   _test: { setCameraOk(v) { cameraOk = v; } }, // lets a test feed fake poses without a real camera
 }; // for debugging in the console
 
@@ -1124,6 +1170,6 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   navigator.serviceWorker.register('./sw.js').catch((err) => console.warn('offline mode unavailable', err));
 }
 // First visit: show the parent setup guide (device + TV connection).
-go(localStorage.getItem('kooftzim.setupDone') ? 'home' : 'setup');
+go(!seen(WELCOMED) ? 'welcome' : seen('kooftzim.setupDone') ? 'home' : 'setup');
 requestAnimationFrame(frame);
 startCamera();
