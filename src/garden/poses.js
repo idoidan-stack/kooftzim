@@ -25,6 +25,20 @@ export const CALM_POSES = {
     name: 'פרפר', plant: 'patch', say: 'ועכשיו, פרפר. נפתח כנפיים לצדדים, ונישאר ככה',
     tip: 'הידיים פתוחות לצדדים', draw: { ...BODY, el: [[-0.3, 0.81], [0.3, 0.81]], ha: [[-0.48, 0.84], [0.48, 0.84]] },
   },
+  // the animals
+  starfish: {
+    name: 'כוכב ים', plant: 'patch', icon: '⭐', say: 'נהיה כוכב ים. ידיים ורגליים פתוחות רחב, ונישאר ככה',
+    tip: 'לפתוח רחב את הידיים והרגליים', draw: { ...BODY, el: [[-0.27, 0.9], [0.27, 0.9]], ha: [[-0.42, 1.02], [0.42, 1.02]], kn: [[-0.18, 0.25], [0.18, 0.25]], ft: [[-0.29, 0.02], [0.29, 0.02]] },
+  },
+  flamingo: {
+    name: 'פלמינגו', plant: 'tree', icon: '🦩', say: 'ועכשיו, פלמינגו. רגל אחת באוויר, והכנפיים לצדדים',
+    sayOther: 'ועכשיו, הרגל השנייה', tip: 'רגל אחת קצת מעל הרצפה', tipOther: 'עכשיו הרגל השנייה',
+    draw: { ...BODY, el: [[-0.29, 0.83], [0.29, 0.83]], ha: [[-0.46, 0.88], [0.46, 0.88]], kn: [[-0.07, 0.25], [0.2, 0.3]], ft: [[-0.06, 0.02], [0.03, 0.22]] },
+  },
+  cat: {
+    name: 'חתול', plant: 'sun', icon: '🐱', say: 'ועכשיו, חתול. הכפות למעלה, ליד הכתפיים, ונישאר ככה',
+    tip: 'המרפקים כפופים, והכפות ליד הכתפיים', draw: { ...BODY, el: [[-0.25, 0.64], [0.25, 0.64]], ha: [[-0.2, 0.83], [0.2, 0.83]] },
+  },
 };
 export const flip = (p) => { // the same drawing for the other leg
   const m = (two) => [two[1], two[0]].map(([x, y]) => [-x, y]);
@@ -66,7 +80,18 @@ export function checkCalm(id, f, lm, tol = 1, notLeg = null) {
     const straight = (f.elbowA ?? 180) >= bend && (f.elbowB ?? 180) >= bend;
     return { ...no, ok: low >= lo && high <= hi && straight, score: clamp01(1 - Math.max(0, lo - low, high - hi) / 70) * (straight ? 1 : 0.7) };
   }
-  const up = liftedLeg(lm), need = 0.2 / tol, arms = low >= 110;
+  if (id === 'starfish') { // arms out and up, feet wide apart (when the feet are in the picture)
+    const lo = 100 - 28 * tol, hi = 152 + 12 * tol, wide = f.legSpread == null || f.legSpread >= 1.5 / tol;
+    return { ...no, ok: low >= lo && high <= hi && wide, score: clamp01(1 - Math.max(0, lo - low, high - hi) / 70) * (wide ? 1 : 0.6) };
+  }
+  if (id === 'cat') { // both paws up beside the shoulders, elbows bent
+    const v = (i) => lm[i * 4 + 3], y = (i) => lm[i * 4 + 1];
+    if ([13, 14, 15, 16].some((i) => v(i) < VIS)) return no;
+    const torso = Math.max(0.03, (y(23) + y(24) - y(11) - y(12)) / 2), off = [[15, 11], [16, 12]].map(([w, s]) => Math.abs(y(w) - y(s)) / torso);
+    const bent = Math.max(f.elbowA ?? 180, f.elbowB ?? 180) <= 80 + 25 * tol, up = y(15) < y(13) && y(16) < y(14), near = Math.max(...off) <= 0.45 * tol;
+    return { ...no, ok: bent && up && near && high <= 100, score: (bent + up + near) / 3 };
+  }
+  const up = liftedLeg(lm), need = 0.2 / tol, arms = id === 'flamingo' ? low >= 50 && high <= 135 : low >= 110;
   if (!up) return no;
   const right = !notLeg || up.leg !== notLeg;
   return { ok: up.height >= need && right, score: right ? clamp01(up.height / need) : 0, arms, leg: up.height >= need ? up.leg : null };

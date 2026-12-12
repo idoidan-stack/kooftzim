@@ -23,8 +23,13 @@ export function gardenScreens(app) {
 
   const steps = () => [
     { type: 'hello', icon: '👋' }, { type: 'breath', icon: '🌬️', count: GARDEN.breaths },
-    { type: 'pose', id: 'mountain', icon: '🌻', from: 0, to: 1 }, { type: 'pose', id: 'tree', icon: '🌳', from: 0, to: 0.5 },
-    { type: 'pose', id: 'tree', icon: '🌳', from: 0.5, to: 1, other: true }, { type: 'pose', id: 'butterfly', icon: '🌸', from: 0, to: 1 },
+    ...(app.settings.gardenPath === 'animals' ? [
+      { type: 'pose', id: 'starfish', icon: '⭐', from: 0, to: 1, sunrise: true }, { type: 'pose', id: 'flamingo', icon: '🦩', from: 0, to: 0.5 },
+      { type: 'pose', id: 'flamingo', icon: '🦩', from: 0.5, to: 1, other: true }, { type: 'pose', id: 'cat', icon: '🐱', from: 0, to: 1 },
+    ] : [
+      { type: 'pose', id: 'mountain', icon: '🌻', from: 0, to: 1, sunrise: true }, { type: 'pose', id: 'tree', icon: '🌳', from: 0, to: 0.5 },
+      { type: 'pose', id: 'tree', icon: '🌳', from: 0.5, to: 1, other: true }, { type: 'pose', id: 'butterfly', icon: '🌸', from: 0, to: 1 },
+    ]),
     { type: 'breath', icon: '🌬️', count: GARDEN.closingBreaths, closing: true },
   ];
 
@@ -69,7 +74,7 @@ export function gardenScreens(app) {
 
   function finishPose(s) {
     s.plant.g = Math.max(s.plant.g, s.to); garden.plants.refresh(); save();
-    if (s.id === 'mountain') garden.dayTo = 1;
+    if (s.sunrise) garden.dayTo = 1;
     sfx.bloom(); app.pop(FRUIT[s.plant.k]);
     speak(s.to === 1 || s.other ? pick(['פרח יפה', 'איזה יופי, זה גדל', 'נפלא']) : 'העץ גדל');
     G.rest = 2.6; garden.setGlow(0.25);
@@ -105,7 +110,7 @@ export function gardenScreens(app) {
       if (r.ok) { c.lastOk = now; if (r.leg && !s.other) c.leg = r.leg; }
       c.holding = now - c.lastOk < GARDEN.graceMs && (r.ok || c.holding);
       c.calm = pretend ? 1 : c.still.calm(GARDEN.stillLow, GARDEN.stillHigh);
-      if (c.holding) { c.offFor = 0; growth += (GARDEN.minGrowth + (1 - GARDEN.minGrowth) * c.calm) * (s.id === 'tree' && !r.arms ? 0.8 : 1); } else c.offFor += dt;
+      if (c.holding) { c.offFor = 0; growth += (GARDEN.minGrowth + (1 - GARDEN.minGrowth) * c.calm) * (P.sayOther && !r.arms ? 0.8 : 1); } else c.offFor += dt;
       c.tip = m.tooClose ? '🔙 צעד אחורה' : s.other && r.leg ? P.tipOther : P.tip; // lifting the same leg again
     }
     garden.setGlow(...G.crew.map((c) => (c.holding && !c.away ? 0.35 + 0.65 * c.calm : 0)));
@@ -114,7 +119,7 @@ export function gardenScreens(app) {
       s.grown = Math.min(1, (s.grown ?? 0) + (dt * growth) / crew.length / G.hold);
       s.plant.g = s.from + (s.to - s.from) * s.grown;
       garden.plants.refresh();
-      if (s.id === 'mountain') garden.dayTo = 0.3 + 0.7 * s.grown;
+      if (s.sunrise) garden.dayTo = 0.3 + 0.7 * s.grown;
       if (Math.floor(s.grown * 5) > G.note) { G.note = Math.floor(s.grown * 5); sfx.calm(G.note); }
       if (holding && !G.praised && s.grown > 0.5 && !app.isSpeaking()) { G.praised = true; speak(pick(PRAISE)); }
     }
@@ -136,7 +141,9 @@ export function gardenScreens(app) {
     g.beginPath(); g.arc(W / 2, W / 2, R, 0, Math.PI * 2); g.fillStyle = good ? 'rgba(64, 140, 92, 0.72)' : 'rgba(52, 62, 110, 0.6)'; g.fill();
     g.lineWidth = 12; g.strokeStyle = 'rgba(255, 255, 255, 0.45)'; g.stroke();
     if (fill > 0) { g.beginPath(); g.arc(W / 2, W / 2, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, fill)); g.lineCap = 'round'; g.strokeStyle = '#ffe27a'; g.lineWidth = 15; g.stroke(); }
-    drawPoseSilhouette(g, pose, W / 2, W * 0.83, W * 0.56, '#ffffff');
+    const draw = (color) => drawPoseSilhouette(g, pose, W / 2, W * 0.83, W * 0.56, color);
+    draw('#ffffff');
+    if (fill > 0) { g.save(); g.beginPath(); g.rect(0, W * (0.86 - 0.72 * Math.min(1, fill)), W, W); g.clip(); draw('#ffd24d'); g.restore(); } // the body fills with color
   }
 
   const play = {

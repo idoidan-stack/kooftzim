@@ -15,6 +15,11 @@ const run = (id, body, tol = 1, not = null) => { const { lm, world } = fakeBody(
 
 for (const [id, good] of [['mountain', ['mountain', 'treeL', 'treeR']], ['butterfly', ['butterfly']], ['tree', ['treeL', 'treeR']]])
   for (const b of ['stand', 'mountain', 'butterfly', 'treeL', 'treeR']) assert.equal(run(id, b).ok, good.includes(b), `${id} / ${b}`);
+// the animals
+Object.assign(BODIES, { starfish: { upper: [0.8, 0.6, 0], thigh: [0.45, -1, 0], shin: [0.3, -1, 0] }, flamingoL: { upper: [1, 0.1, 0], thighL: [0.6, -0.8, 0.2], shinL: [-0.5, -0.7, 0] }, cat: { upper: [0.35, -1, 0], fore: [0.1, 1, 0.1] } });
+for (const [id, good] of [['starfish', ['starfish']], ['cat', ['cat']], ['flamingo', ['flamingoL', 'treeL', 'treeR']]])
+  for (const b of ['stand', 'mountain', 'butterfly', 'starfish', 'flamingoL', 'cat', 'treeL', 'treeR']) for (const tol of [0.9, 1, 1.3]) assert.equal(run(id, b, tol).ok, good.includes(b), `${id} / ${b} / ${tol}`);
+assert.equal(run('flamingo', 'flamingoL').arms, true); assert.equal(run('flamingo', 'treeL').arms, false);
 assert.equal(run('tree', 'treeL').leg, 'A'); assert.equal(run('tree', 'treeR').leg, 'B');
 assert.equal(run('tree', 'treeL', 1, 'A').ok, false, 'the second tree needs the other leg');
 assert.equal(run('tree', 'treeR', 1, 'A').ok, true);

@@ -6,6 +6,7 @@ const KEY_SETTINGS = 'kooftzim.settings';
 const KEY_BEST = 'kooftzim.best';
 const KEY_GARDENS = 'omeriland.gardens';
 const KEY_FRUIT = 'omeriland.fruit';
+const KEY_STARS = 'omeriland.stars';
 
 export const AVATARS = ['boy', 'girl', 'man', 'woman']; // see PEOPLE in human.js
 const defaultAvatar = (age, i) => (age >= ADULT_AGE ? ['man', 'woman'] : ['boy', 'girl'])[i % 2];
@@ -70,4 +71,12 @@ export function addFruit(names, n) { // everybody in the team gets all of it →
   const all = read(KEY_FRUIT, {});
   const totals = names.map((name) => (all[name] = Math.max(0, parseInt(all[name], 10) || 0) + n));
   write(KEY_FRUIT, all); return totals;
+}
+
+// Stars collected so far in the other games: { game: { player name: stars } }.
+export function loadTotal(game, name) { return Math.max(0, parseInt(read(KEY_STARS, {})[game]?.[name], 10) || 0); }
+export function addTotal(game, names, n) {
+  const all = read(KEY_STARS, {}), mine = (all[game] ??= {});
+  const totals = names.map((name) => (mine[name] = Math.max(0, parseInt(mine[name], 10) || 0) + n));
+  write(KEY_STARS, all); return totals;
 }

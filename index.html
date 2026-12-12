@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="src/platform.css">
   <link rel="stylesheet" href="src/garden/garden.css">
   <link rel="stylesheet" href="src/giant/giant.css">
+  <link rel="stylesheet" href="src/platform/play-hud.css">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#2f8fe8">
   <link rel="manifest" href="manifest.webmanifest">
@@ -63,7 +64,7 @@
   <section id="menu" class="screen menu-screen" hidden>
     <h1 class="logo small"><b id="lobby-title">Runner</b></h1>
     <div id="player-cards"></div>
-    <div class="seg" id="seg-together" hidden></div>
+    <div class="lobby-choices"><div class="seg" id="seg-garden" hidden></div><div class="seg" id="seg-together" hidden></div></div>
     <div id="menu-together"></div>
     <nav class="navbar">
       <button class="nav-btn" data-go="home">🏠 ראשי</button>
@@ -156,6 +157,23 @@
     <nav class="navbar">
       <button class="nav-btn" data-go="menu">🏠 יציאה</button>
       <button id="giant-next" class="big-btn"></button>
+    </nav>
+  </section>
+
+  <!-- Moon Guards and Wings: stars, time, what to do now, and the end -->
+  <div id="play-hud" hidden>
+    <div id="play-time"><div id="play-bar"></div></div>
+    <div id="play-stars"><span id="play-who"></span><span>⭐ <span id="play-count">0</span></span></div>
+    <div id="play-card" hidden><span id="play-icon"></span><span id="play-word"></span></div>
+    <div id="play-hint" hidden></div>
+  </div>
+  <section id="play-end" class="screen" hidden>
+    <div id="play-end-title"></div>
+    <div id="play-end-count"></div>
+    <div id="play-end-total"></div>
+    <nav class="navbar">
+      <button class="nav-btn" data-go="menu">🏠 יציאה</button>
+      <button id="play-next" class="big-btn"></button>
     </nav>
   </section>
 

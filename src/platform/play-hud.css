@@ -1,0 +1,40 @@
+/* Shared by the star-collecting games: time, stars, the instruction card and the end screen. */
+#play-hud { position: fixed; inset: 0; pointer-events: none; z-index: 4; }
+#play-time { position: absolute; top: 5vh; left: calc(1.5vw + 11vh); width: 24vw; height: 2.4vh; border-radius: 2vh; background: rgba(20, 26, 70, 0.55); border: 0.35vh solid rgba(255, 255, 255, 0.8); overflow: hidden; }
+#play-bar { height: 100%; width: 0; background: #ffe27a; }
+#play-stars { position: absolute; top: 2vh; right: 2vw; display: flex; align-items: center; gap: 1.4vh; padding: 0.6vh 2.4vh; border-radius: 5vh; background: rgba(20, 26, 70, 0.6); border: 0.4vh solid #fff; font-size: 6vh; font-weight: 900; line-height: 1.15; }
+#play-stars.bump { animation: play-pop 0.3s; }
+#play-who { display: flex; gap: 0.4vh; }
+#play-who .avatar { width: 6vh; height: 6vh; font-size: 4vh; }
+#play-card { position: absolute; left: 50%; top: 12vh; transform: translateX(-50%); display: flex; align-items: center; gap: 3vh; padding: 1.4vh 5vh; border-radius: 6vh; background: rgba(45, 38, 110, 0.9); border: 0.6vh solid #fff; white-space: nowrap; animation: play-card 0.4s; }
+#play-icon { font-size: 12vh; line-height: 1.1; }
+#play-word { font-size: 6.4vh; font-weight: 900; }
+#play-hint { position: absolute; left: 50%; bottom: 5vh; transform: translateX(-50%); padding: 0.8vh 3.4vh; border-radius: 4vh; background: rgba(20, 26, 70, 0.75); font-size: 4vh; font-weight: 800; white-space: nowrap; }
+@keyframes play-pop { 50% { transform: scale(1.18); } }
+@keyframes play-card { from { transform: translateX(-50%) scale(0.6); } 70% { transform: translateX(-50%) scale(1.07); } }
+
+#play-end { justify-content: flex-start; gap: 0.6vh; padding-top: 3vh; background: linear-gradient(180deg, rgba(20, 26, 70, 0.6) 0, rgba(20, 26, 70, 0) 40%, rgba(20, 26, 70, 0) 76%, rgba(20, 26, 70, 0.5) 100%); }
+#play-end-title { font-size: 8vh; font-weight: 900; text-shadow: 0 0.4vh 1.6vh rgba(20, 26, 70, 0.8); }
+#play-end-count { display: flex; gap: 2vh; font-size: 4.8vh; font-weight: 900; }
+#play-end-count span { background: rgba(20, 26, 70, 0.6); border-radius: 3vh; padding: 0.4vh 2.6vh; }
+#play-end-total { font-size: 3.4vh; font-weight: 800; text-shadow: 0 0.3vh 1.2vh rgba(20, 26, 70, 0.9); }
+#play-end .navbar { position: absolute; bottom: 3vh; left: 0; right: 0; }
+body:is([data-screen="moon"], [data-screen="moonEnd"], [data-screen="wingsEnd"]) #cam { display: none; } /* your character is the mirror */
+
+/* every game but the Runner: its own color, no practice button */
+body:is([data-game="moon"], [data-game="wings"]) .practice-btn { display: none; }
+body:is([data-game="moon"], [data-game="wings"]) .pcard-row { justify-content: center; }
+body[data-game="moon"] :is(#start-btn, #play-next) { background: #c2528b; box-shadow: 0 0.9vh 0 #86305c, 0 1.5vh 2.5vh rgba(0, 0, 0, 0.3); }
+body[data-game="wings"] :is(#start-btn, #play-next) { background: #1f8fc4; box-shadow: 0 0.9vh 0 #136489, 0 1.5vh 2.5vh rgba(0, 0, 0, 0.3); }
+body[data-game="moon"] #lobby-title { color: #ffd1ec; text-shadow: 0 0.6vh 0 #86305c, 0 1.2vh 2vh rgba(0, 0, 0, 0.3); }
+body[data-game="wings"] #lobby-title { color: #c8f0ff; text-shadow: 0 0.6vh 0 #136489, 0 1.2vh 2vh rgba(0, 0, 0, 0.3); }
+
+/* five games on the home screen: two rows */
+#game-cards { flex-wrap: wrap; gap: 1.8vh; }
+button.game-card { flex: 0 1 31%; max-width: none; min-height: 25vh; padding: 1.2vh 0.8vh; gap: 0.2vh; border-radius: 3vh; }
+.game-card .ic { font-size: 9.5vh; }
+button.game-card b { font-size: clamp(2.5vh, 2.3vw, 4.6vh); }
+.game-card small { font-size: 2.1vh; line-height: 1.2; }
+#home .logo { font-size: 10.5vh; }
+#home .tagline { font-size: 3vh; }
+.lobby-choices { display: flex; gap: 2.4vh; justify-content: center; }

@@ -22,8 +22,8 @@ body[data-game="garden"] .pcard-row { justify-content: center; }
 button.game-card b { white-space: nowrap; font-size: clamp(2.5vh, 2.7vw, 6vh); }
 
 /* two players together / one after the other */
-#seg-together { border: none; gap: 1.2vh; overflow: visible; }
-#seg-together button { font-size: 2.8vh; padding: 1vh 2.6vh; min-height: 7vh; border-radius: 2vh; background: rgba(255, 255, 255, 0.16); }
-#seg-together button.on { background: #b9f2b0; color: #174a2d; }
+:is(#seg-together, #seg-garden) { border: none; gap: 1.2vh; overflow: visible; }
+:is(#seg-together, #seg-garden) button { font-size: 2.8vh; padding: 1vh 2.6vh; min-height: 7vh; border-radius: 2vh; background: rgba(255, 255, 255, 0.16); }
+:is(#seg-together, #seg-garden) button.on { background: #b9f2b0; color: #174a2d; }
 #turn .turn-title { max-width: 50vw; }
 body.pair #cam.side video, body.pair #cam.side canvas { object-fit: contain; } /* both players in the picture */

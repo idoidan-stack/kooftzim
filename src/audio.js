@@ -113,6 +113,16 @@ export const sfx = {
   },
   step(left) { tone({ freq: left ? 150 : 175, to: 85, dur: 0.1, vol: 0.2 }); noise({ dur: 0.05, vol: 0.07, freq: 900 }); },
   fruit() { [784, 988, 1319, 1568].forEach((f, i) => tone({ freq: f, dur: 0.5, vol: 0.14, delay: i * 0.08, attack: 0.02 })); },
+  // Moon Guards: bubbles that climb a scale, a falling meteor, a bounce, a sword of light, a yawn
+  bubble(n) { const f = [523, 587, 659, 784, 880, 1047, 1175, 1319][(n - 1) % 8]; tone({ freq: f, to: f * 1.5, dur: 0.14, vol: 0.2 }); tone({ freq: f * 2, dur: 0.35, vol: 0.06, delay: 0.05 }); },
+  fall(sec, big) { tone({ freq: big ? 700 : 1100, to: big ? 180 : 330, dur: sec, vol: big ? 0.09 : 0.05, attack: 0.3 }); },
+  boing(big) { tone({ freq: 180, to: 620, dur: 0.28, type: 'triangle', vol: 0.32 }); tone({ freq: 880, dur: 0.3, vol: 0.12, delay: 0.1 }); if (big) this.fanfare(); },
+  slash() { whoosh(0.28, 900, 4200, 0.4); [1319, 1760].forEach((f, i) => tone({ freq: f, dur: 0.4, vol: 0.09, delay: 0.06 + i * 0.06 })); },
+  yawn() { tone({ freq: 260, to: 420, dur: 0.55, vol: 0.16, attack: 0.2 }); tone({ freq: 420, to: 190, dur: 0.9, vol: 0.16, delay: 0.5, attack: 0.1 }); },
+  // Wings: a beat of the wings, a star, a ring
+  flap() { whoosh(0.32, 500, 170, 0.3); },
+  star(n) { const f = [784, 880, 988, 1175, 1319, 1568][n % 6]; tone({ freq: f, dur: 0.16, vol: 0.11 }); },
+  ring() { [659, 988, 1319].forEach((f, i) => tone({ freq: f, dur: 0.5, type: 'triangle', vol: 0.14, delay: i * 0.06 })); whoosh(0.5, 500, 2400, 0.14); },
   join() { tone({ freq: 440, to: 880, dur: 0.25, type: 'sine', vol: 0.2 }); },
 };
 

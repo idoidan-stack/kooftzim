@@ -2,42 +2,11 @@
 // Like the garden it uses the platform's renderer and on-screen characters, with its own scene.
 import * as THREE from '../../vendor/three/three.module.js';
 import { STAGE_CENTER } from '../game.js';
-import { Person } from '../human.js';
+import { PlayWorld, canvasTexture, clamp01, ease, glowTexture, merged, rand } from '../platform/play-world.js';
 import { GIANT } from '../config.js';
 
 const SIDE = 0.62;                       // two players: each stands this far from the middle, m
 const GIANT_Z = -(GIANT.pathMeters + 3.4); // he sits a little behind the last fruit
-const rand = (a, b) => a + Math.random() * (b - a);
-const clamp01 = (v) => Math.max(0, Math.min(1, v));
-const ease = (dt, speed) => 1 - Math.exp(-dt * speed);
-
-function canvasTexture(size, draw) {
-  const c = document.createElement('canvas'); c.width = c.height = size;
-  draw(c.getContext('2d'), size);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-}
-const glowTexture = (stops) => canvasTexture(128, (g) => {
-  const grd = g.createRadialGradient(64, 64, 2, 64, 64, 64);
-  for (const [at, col] of stops) grd.addColorStop(at, col);
-  g.fillStyle = grd; g.fillRect(0, 0, 128, 128);
-});
-
-// Many simple shapes in one mesh. parts = [[geometry, color, position, scale, rotation]]
-function merged(parts, material) {
-  const pos = [], col = [], o = new THREE.Object3D(), v = new THREE.Vector3(), c = new THREE.Color();
-  for (const [geo, color, p, s = 1, r = [0, 0, 0]] of parts) {
-    const g = geo.index ? geo.toNonIndexed() : geo, a = g.attributes.position;
-    o.position.set(...p); Array.isArray(s) ? o.scale.set(...s) : o.scale.setScalar(s); o.rotation.set(...r); o.updateMatrix();
-    for (let i = 0; i < a.count; i++) {
-      if (i % 3 === 0) { c.set(color); c.offsetHSL(0, 0, rand(-0.025, 0.025)); } // every face a slightly different stone
-      v.fromBufferAttribute(a, i).applyMatrix4(o.matrix); pos.push(v.x, v.y, v.z); col.push(c.r, c.g, c.b);
-    }
-  }
-  const out = new THREE.BufferGeometry();
-  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  out.computeVertexNormals();
-  return new THREE.Mesh(out, material);
-}
 
 const ROCK = new THREE.IcosahedronGeometry(1, 1), CHIP = new THREE.IcosahedronGeometry(1, 0);
 const STONE = '#a9aec4', STONE2 = '#959bb6', STONE3 = '#c0c4d4', MOSS = '#5fae6b', MOSS2 = '#7cc47a';
@@ -108,13 +77,11 @@ class Giant {
   }
 }
 
-export class GiantWorld {
+export class GiantWorld extends PlayWorld {
   constructor(runWorld) {
-    this.run = runWorld; this.renderer = runWorld.renderer; this.people = [runWorld.runner]; this.pair = false;
-    const scene = this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.1, 300);
-    this.view = 'stage'; // 'stage' (menus) | 'play' | 'end'
-    this.t = 0; this.pos = 0; this.speed = 0; this.mood = 'sleep'; this.moodT = 0; this.hit = 0; this.moved = [0, 0];
+    super(runWorld); // views: 'stage' (menus) | 'play' | 'end'
+    const scene = this.scene;
+    this.pos = 0; this.speed = 0; this.mood = 'sleep'; this.moodT = 0; this.hit = 0; this.moved = [0, 0];
 
     scene.add(new THREE.HemisphereLight('#c4ccff', '#4a6a5c', 2.3));
     const moonLight = new THREE.DirectionalLight('#fff3d6', 1.9); moonLight.position.set(0.7, 1, 0.9); scene.add(moonLight);
@@ -184,17 +151,6 @@ export class GiantWorld {
     this._o = new THREE.Object3D();
   }
 
-  // ---- the character lives in whichever world is on screen (the same interface as the garden)
-  enter() { const r = this.people[0].root; if (r.parent !== this.scene) this.scene.add(r); }
-  leave() { const r = this.people[0].root; if (r.parent === this.scene) { r.position.z = 0; this.run.scene.add(r); } }
-  setPartner(look) {
-    if (look && !this.people[1]) { this.people[1] = new Person(); this.scene.add(this.people[1].root); }
-    if (look) this.people[1].setLook(look.color, look.who, look.number);
-    if (this.pair !== !!look) this.at = null;
-    this.pair = !!look;
-    if (this.people[1]) this.people[1].root.visible = this.pair;
-  }
-
   reset() { // behind the menus, and at the start of a game
     this.pos = this.speed = 0; this.hit = 0; this.setMood('sleep'); this.at = null;
     for (const f of this.fruits) { f.userData.taken = false; f.userData.gone = 0; f.visible = true; }
@@ -260,6 +216,4 @@ export class GiantWorld {
     if (shift) cam.setViewOffset(w, hgt, -shift * w, 0, w, hgt); else cam.clearViewOffset();
     cam.updateProjectionMatrix();
   }
-
-  render() { this.renderer.render(this.scene, this.camera); }
 }

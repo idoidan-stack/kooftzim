@@ -45,6 +45,7 @@ export const DEFAULT_SETTINGS = {
   music: true,       // background music
   dwellMs: 2000,     // hold a hand over a button this long to press it (changeable in the settings)
   together: true,    // the Magic Garden: two players at the same time (when there are two)
+  gardenPath: 'plants', // the Magic Garden's poses: 'plants' (mountain, tree, butterfly) or 'animals' (starfish, flamingo, cat)
   view: 'third',     // 'third' = see your character from behind, 'first' = through its eyes
   display: 'hdmi',   // 'hdmi' = cable to the TV, 'wireless' = Miracast / casting (adds delay)
 };
@@ -180,10 +181,43 @@ export const GIANT = {
   maxSec: 180,                      // ...and after this the game ends kindly
   tipAfterSec: 6,                   // no steps for this long: a spoken tip
 };
-export function giantLevel(ages) { // two players: the middle between them
+export const giantLevel = (ages) => byAges(GIANT_AGES, ages);
+
+// A table of [age 4, age 8, adult] rows → the values for these players (two: the middle between them).
+export function byAges(table, ages) {
   const d = {};
-  for (const [k, [a4, a8, adult]] of Object.entries(GIANT_AGES)) {
+  for (const [k, [a4, a8, adult]] of Object.entries(table)) {
     d[k] = ages.reduce((sum, age) => { const a = clamp(age, MIN_AGE, MAX_AGE); return sum + (a <= 8 ? lerp(a4, a8, (a - 4) / 4) : lerp(a8, adult, (a - 8) / (ADULT_AGE - 8))); }, 0) / ages.length;
   }
   return d;
 }
+
+// ---- Moon Guards: bubbles → meteors → storm clouds ---------------------------------------
+export const MOON_AGES = {
+  bubbleEvery: [1.6, 1.05, 0.75], bubbleLife: [9, 7, 5.5], bubbleMax: [3, 4, 5], // seconds between bubbles, how long one waits, how many at once
+  grumpy: [0, 0.14, 0.2],           // chance of a tired old cloud that must not be touched
+  meteorEvery: [3.8, 2.8, 2.1], meteorFlight: [3.4, 2.7, 2.2], // seconds between meteors, and until one arrives
+  stormEvery: [2.7, 2.0, 1.5], swipe: [0.6, 0.95, 1.25],       // seconds between clouds, how fast the hand must move (m/s)
+  reach: [0.2, 0.15, 0.12],         // extra distance that still counts as touching, m
+};
+export const MOON = {
+  stageSec: [32, 34, 30], introSec: 4.2,
+  blockWindow: 0.3,                 // a meteor is stopped when somebody is there up to this long before / after it arrives, s
+  bigAt: [0.3, 0.8],                // when in the meteor stage the giant meteors come
+  bigStars: 3, swipeSpeed: 0.4,     // m/s of the drifting storm clouds
+};
+
+// ---- Wings: flap to rise, tilt to turn, crouch to dive -------------------------------------
+export const WINGS_AGES = {
+  ringGap: [4.6, 3.5, 2.8],         // seconds between rings
+  ringSize: [1.75, 1.4, 1.15],      // m
+  wander: [0.5, 0.8, 1],            // how far from side to side and up and down the way goes
+  assist: [0.34, 0.24, 0.12],         // the wind gently pushes toward the next ring
+};
+export const WINGS = {
+  speed: 6.5, seconds: 75,          // m/s forward, length of the flight
+  flapLift: 2.1,                    // m/s up for one torso length of pushing the arms down
+  sink: 0.95, sinkClosed: 2.2, dive: 6.5, drag: 0.8, // falling: arms open / arms down / crouching (m/s²), air drag
+  side: 3.8,                        // m/s sideways at a full tilt
+  low: 0.9, high: 6.2, wide: 4.6,   // the space to fly in, m
+};
