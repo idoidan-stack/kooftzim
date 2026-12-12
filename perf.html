@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <title>קופצים ומתכופפים – בדיקת ביצועים</title>
+  <link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="distance"><span id="distance-num">0</span> <small>מ'</small></div>
+  <div id="cam"><video id="video" playsinline muted></video><canvas id="skel" width="320" height="180"></canvas></div>
+  <pre id="debug" dir="ltr"></pre>
+  <div id="msg"></div>
+  <div id="results" dir="ltr" hidden></div>
+  <script type="module" src="src/perf.js"></script>
+</body>
+</html>

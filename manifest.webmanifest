@@ -1,0 +1,16 @@
+{
+  "name": "קופצים ומתכופפים",
+  "short_name": "קופצים",
+  "description": "משחק תנועה לכל המשפחה מול הטלוויזיה – קופצים, מתכופפים וזזים עם המצלמה.",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#1d3557",
+  "theme_color": "#2f8fe8",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

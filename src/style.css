@@ -1,0 +1,43 @@
+[hidden] { display: none !important; }
+html, body {
+  margin: 0; height: 100%; overflow: hidden; background: #000;
+  font-family: "Segoe UI", Arial, sans-serif; color: #fff; user-select: none;
+}
+#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+#distance {
+  position: fixed; top: 2vh; right: 3vw;
+  font-size: 9vh; font-weight: 900; line-height: 1;
+  text-shadow: 0 0.4vh 0 #1d3557, 0 0 1.2vh rgba(0, 0, 0, 0.4);
+}
+#distance small { font-size: 0.5em; }
+
+#cam {
+  position: fixed; left: 2vw; bottom: 3vh; width: 18vw; aspect-ratio: 16 / 9;
+  border: 0.5vh solid #fff; border-radius: 1.5vh; overflow: hidden; background: #222;
+  box-shadow: 0 0.5vh 2vh rgba(0, 0, 0, 0.35);
+}
+#cam video { width: 100%; height: 100%; display: block; transform: scaleX(-1); object-fit: fill; }
+#cam canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+#debug {
+  position: fixed; top: 1vh; left: 1vw; margin: 0; padding: 8px 10px;
+  font: 13px/1.35 Consolas, monospace; color: #b6ffb6; background: rgba(0, 0, 0, 0.6);
+  border-radius: 6px; white-space: pre; pointer-events: none;
+}
+
+#msg {
+  position: fixed; left: 0; right: 0; bottom: 12vh; text-align: center;
+  font-size: 4vh; font-weight: 800; text-shadow: 0 0.3vh 0 #1d3557;
+  pointer-events: none;
+}
+
+#results {
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  background: rgba(10, 20, 40, 0.92); padding: 16px 20px; border-radius: 10px;
+  font: 14px/1.4 Consolas, monospace; max-width: 95vw;
+}
+#results h3 { margin: 0 0 8px; }
+#results table { border-collapse: collapse; }
+#results td, #results th { padding: 3px 10px; border-bottom: 1px solid #334; text-align: left; }
+#results .good { color: #6f6; } #results .bad { color: #f66; }

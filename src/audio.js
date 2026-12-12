@@ -1,0 +1,213 @@
+// Sound effects synthesized with WebAudio (no files, works offline) and Hebrew speech
+// through the browser's text-to-speech (prefers a local Windows voice such as "Asaf").
+import { AUDIO } from './config.js';
+
+let ctx = null, fxBus = null, musicBus = null;
+let soundOn = true, musicOn = true;
+function ac() {
+  if (!ctx) {
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    fxBus = ctx.createGain(); fxBus.gain.value = soundOn ? 1 : 0; fxBus.connect(ctx.destination);
+    musicBus = ctx.createGain(); musicBus.gain.value = 0; musicBus.connect(ctx.destination);
+  }
+  if (ctx.state === 'suspended') ctx.resume();
+  return ctx;
+}
+
+export function setSoundEnabled(on) {
+  soundOn = on;
+  if (fxBus) fxBus.gain.value = on ? 1 : 0;
+  if (!on && 'speechSynthesis' in window) speechSynthesis.cancel();
+}
+
+// at: absolute AudioContext time (music scheduling); otherwise now + delay.
+function tone({ freq = 440, to = null, dur = 0.15, type = 'sine', vol = 0.25, delay = 0, at = null, out = null }) {
+  const a = ac(), t0 = at ?? a.currentTime + delay;
+  const osc = a.createOscillator(), g = a.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t0);
+  if (to) osc.frequency.exponentialRampToValueAtTime(to, t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0 + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  osc.connect(g).connect(out ?? fxBus);
+  osc.start(t0); osc.stop(t0 + dur + 0.02);
+}
+
+function noise({ dur = 0.25, vol = 0.3, freq = 800, type = 'lowpass', at = null, out = null }) {
+  const a = ac(), t0 = at ?? a.currentTime;
+  const buf = a.createBuffer(1, Math.floor(a.sampleRate * dur), a.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+  const src = a.createBufferSource(); src.buffer = buf;
+  const f = a.createBiquadFilter(); f.type = type; f.frequency.value = freq;
+  const g = a.createGain(); g.gain.value = vol;
+  src.connect(f).connect(g).connect(out ?? fxBus);
+  src.start(t0);
+}
+
+// Filtered noise sweeping up in pitch: the sound of air rushing past.
+function whoosh(dur, f0, f1, vol) {
+  const a = ac(), t0 = a.currentTime;
+  const buf = a.createBuffer(1, Math.floor(a.sampleRate * dur), a.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / d.length);
+  const src = a.createBufferSource(); src.buffer = buf;
+  const f = a.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.2;
+  f.frequency.setValueAtTime(f0, t0); f.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+  const g = a.createGain(); g.gain.value = vol;
+  src.connect(f).connect(g).connect(fxBus);
+  src.start(t0);
+}
+
+export const sfx = {
+  unlock() { ac(); },
+  tick() { tone({ freq: 660, dur: 0.12, type: 'square', vol: 0.12 }); },
+  go() { tone({ freq: 880, to: 1320, dur: 0.35, type: 'square', vol: 0.15 }); },
+  jumpCue() { tone({ freq: 520, to: 780, dur: 0.18, type: 'triangle', vol: 0.18 }); },
+  cue(kind) {
+    if (kind === 'duck') tone({ freq: 780, to: 420, dur: 0.22, type: 'triangle', vol: 0.18 });
+    else if (kind === 'side') { tone({ freq: 600, to: 900, dur: 0.12, type: 'triangle', vol: 0.15 }); tone({ freq: 600, to: 900, dur: 0.12, type: 'triangle', vol: 0.15, delay: 0.14 }); }
+    else if (kind === 'pose') [523, 659, 784].forEach((f, i) => tone({ freq: f, dur: 0.12, type: 'sine', vol: 0.18, delay: i * 0.09 }));
+    else this.jumpCue();
+  },
+  cleared() { // happy little arpeggio
+    [784, 988, 1175].forEach((f, i) => tone({ freq: f, dur: 0.14, type: 'triangle', vol: 0.2, delay: i * 0.07 }));
+  },
+  hit() { // soft "bonk" — no harsh sounds for little kids
+    tone({ freq: 220, to: 90, dur: 0.3, type: 'sine', vol: 0.4 });
+    noise({ dur: 0.18, vol: 0.25, freq: 600 });
+  },
+  jump() { // springy "boing-whoosh" on take-off
+    tone({ freq: 300, to: 900, dur: 0.28, type: 'sine', vol: 0.22 });
+    whoosh(0.35, 400, 2400, 0.12);
+  },
+  land() { // soft thud
+    tone({ freq: 140, to: 70, dur: 0.16, type: 'sine', vol: 0.3 });
+    noise({ dur: 0.1, vol: 0.12, freq: 350 });
+  },
+  pause() { tone({ freq: 660, to: 330, dur: 0.25, type: 'triangle', vol: 0.18 }); },
+  now() { // "do it now!" whistle
+    tone({ freq: 1400, to: 2200, dur: 0.12, type: 'square', vol: 0.14 });
+    tone({ freq: 2200, dur: 0.1, type: 'square', vol: 0.1, delay: 0.12 });
+  },
+  milestone() { [660, 880, 1320].forEach((f, i) => tone({ freq: f, dur: 0.16, type: 'square', vol: 0.1, delay: i * 0.09 })); },
+  oops() { tone({ freq: 440, to: 330, dur: 0.2, type: 'triangle', vol: 0.15 }); },
+  timeWarn() { tone({ freq: 990, dur: 0.08, type: 'square', vol: 0.1 }); },
+  fanfare() {
+    [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone({ freq: f, dur: 0.18, type: 'triangle', vol: 0.2, delay: i * 0.12 }));
+  },
+  join() { tone({ freq: 440, to: 880, dur: 0.25, type: 'sine', vol: 0.2 }); },
+};
+
+// ---- speech ----
+let voice = null;
+function pickVoice() {
+  const voices = speechSynthesis.getVoices();
+  const he = voices.filter((v) => /^he|^iw/i.test(v.lang));
+  voice = he.find((v) => v.localService) || he[0] || null;
+}
+if ('speechSynthesis' in window) {
+  pickVoice();
+  speechSynthesis.addEventListener?.('voiceschanged', pickVoice);
+}
+
+export function hasHebrewVoice() { return !!voice; }
+
+export function isSpeaking() { return 'speechSynthesis' in window && speechSynthesis.speaking; }
+
+export function say(text, { rate = 0.95, pitch = 1.15, interrupt = true } = {}) {
+  if (!soundOn || !('speechSynthesis' in window)) return;
+  if (!voice) pickVoice();
+  if (interrupt) speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'he-IL';
+  if (voice) u.voice = voice;
+  u.rate = rate; u.pitch = pitch;
+  speechSynthesis.speak(u);
+}
+
+// ---- background music ----------------------------------------------------------
+// An original, beat-driven loop generated live (nothing loaded from files):
+// a kick on every beat, claps on 2 and 4, off-beat hi-hats, a bouncing bass line,
+// pumping chord stabs and a lead melody. 16 bars: part A (8) + part B (8).
+// The tempo follows the running pace: run in place faster → the music speeds up.
+const PROG = [ // [chord notes, bass root] per bar
+  [[60, 64, 67], 36], [[55, 59, 62], 43], [[57, 60, 64], 45], [[53, 57, 60], 41],
+  [[60, 64, 67], 36], [[55, 59, 62], 43], [[53, 57, 60], 41], [[55, 59, 62], 43],
+  [[57, 60, 64], 45], [[53, 57, 60], 41], [[60, 64, 67], 36], [[55, 59, 62], 43],
+  [[57, 60, 64], 45], [[53, 57, 60], 41], [[62, 65, 69], 38], [[55, 59, 62], 43],
+];
+const MELODY = [ // 8 eighth-notes per bar, null = rest
+  [76, 79, 84, 79, 76, null, 74, 76], [74, null, 71, 74, 79, null, 77, 74],
+  [72, 76, 81, 76, 72, null, 71, 72], [69, 72, 77, null, 76, 74, 72, null],
+  [79, null, 76, 79, 84, null, 83, 81], [79, null, 74, null, 71, 74, 79, null],
+  [81, 79, 77, 76, 77, null, 81, null], [79, 77, 76, 74, 74, null, 71, null],
+  [76, null, 76, 77, 79, null, 76, null], [77, null, 77, 76, 74, null, 72, null],
+  [72, 74, 76, 79, 84, null, 79, null], [83, null, 81, 79, 74, null, null, null],
+  [76, null, 76, 77, 79, null, 81, 83], [84, null, 81, null, 77, 76, 74, null],
+  [74, 77, 81, 77, 74, null, 72, 74], [79, null, 83, null, 86, null, null, null],
+];
+const BASS_STEPS = { 0: 0, 3: 0, 6: 12, 8: 0, 10: 7, 11: 12, 14: 0 }; // 16th step → semitones above root
+const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+
+let musicTimer = null, nextStepTime = 0, stepIndex = 0, musicLevel = 0, pace = 0.3, comp = null;
+
+function musicOut() {
+  if (!comp) { // gentle compressor so the beat is punchy but never clips
+    comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -18; comp.ratio.value = 4;
+    comp.connect(musicBus);
+  }
+  return comp;
+}
+
+function scheduleStep(i, t) {
+  const bar = Math.floor(i / 16) % 16, st = i % 16, out = musicOut();
+  const [chord, root] = PROG[bar];
+  const step = 60 / currentBpm() / 4;
+  if (st % 4 === 0) tone({ freq: 150, to: 42, dur: 0.16, type: 'sine', vol: 0.95, at: t, out });               // kick
+  if (st === 4 || st === 12) {                                                                                  // clap
+    noise({ dur: 0.1, vol: 0.55, freq: 1600, type: 'bandpass', at: t, out });
+    noise({ dur: 0.06, vol: 0.3, freq: 1600, type: 'bandpass', at: t + 0.012, out });
+  }
+  if (st % 4 === 2) noise({ dur: 0.07, vol: 0.22, freq: 8000, type: 'highpass', at: t, out });                // open hat
+  else if (st % 2 === 1) noise({ dur: 0.025, vol: 0.09, freq: 9000, type: 'highpass', at: t, out });          // closed hat
+  if (bar % 8 === 7 && st >= 12) noise({ dur: 0.05, vol: 0.3, freq: 2200, type: 'bandpass', at: t, out });   // fill
+  if (BASS_STEPS[st] != null) {                                                                                 // bass
+    const n = root + BASS_STEPS[st];
+    tone({ freq: hz(n), dur: step * 1.6, type: 'triangle', vol: 0.7, at: t, out });
+    tone({ freq: hz(n + 12), dur: step * 1.2, type: 'square', vol: 0.05, at: t, out });
+  }
+  if (st % 4 === 2) for (const n of chord) tone({ freq: hz(n), dur: step * 1.3, type: 'square', vol: 0.05, at: t, out }); // stabs
+  if (st % 2 === 0) {                                                                                            // lead
+    const note = MELODY[bar][st / 2];
+    if (note != null) tone({ freq: hz(note), dur: step * 1.7, type: 'square', vol: 0.13, at: t, out });
+  }
+}
+
+function currentBpm() { const [lo, hi] = AUDIO.musicBpm; return lo + (hi - lo) * pace; }
+
+function musicTick() {
+  const a = ac();
+  // Quieter while the voice speaks, so instructions are always clear.
+  const target = musicOn ? AUDIO.musicVolume * musicLevel * (isSpeaking() ? 0.4 : 1) : 0;
+  musicBus.gain.setTargetAtTime(target, a.currentTime, 0.12);
+  if (nextStepTime < a.currentTime) nextStepTime = a.currentTime + 0.05;
+  while (nextStepTime < a.currentTime + 0.15) {
+    if (target > 0.0005 || musicBus.gain.value > 0.0005) scheduleStep(stepIndex, nextStepTime);
+    nextStepTime += 60 / currentBpm() / 4;
+    stepIndex++;
+  }
+}
+
+export const music = {
+  // level: 0 = silent … 1 = full (the run). Starts the loop on first use.
+  setLevel(level) {
+    musicLevel = level;
+    if (!musicTimer) { ac(); musicTimer = setInterval(musicTick, 30); }
+  },
+  setEnabled(on) { musicOn = on; },
+  // 0 = walking pace … 1 = running fast; the tempo eases toward it.
+  setPace(p) { pace += (p - pace) * 0.05; },
+};

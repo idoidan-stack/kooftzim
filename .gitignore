@@ -1,0 +1,4 @@
+﻿# local results / tools that should not be published
+bench-results.jsonl
+.claude/
+*.log

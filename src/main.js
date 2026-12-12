@@ -1,0 +1,901 @@
+// "קופצים ומתכופפים" — app flow: menu → (next up → calibrate → countdown → run → well done) × players.
+import { RunWorld } from './game.js';
+import { Motion } from './motion.js';
+import { PoseTracker } from './pose-client.js';
+import { drawSkeleton } from './skeleton-draw.js';
+import { difficulty, CAMERA, LOW_LIGHT_FPS, MIN_AGE, MAX_AGE, PAUSE, AUDIO, RUN_BOOST, ageLabel, DISPLAY_LATENCY_MS, SYNC } from './config.js';
+import { loadPlayers, savePlayers, loadSettings, saveSettings, loadBest, recordBest, AVATARS, COLORS } from './storage.js';
+import { sfx, say, music, setSoundEnabled, isSpeaking } from './audio.js';
+import { confetti } from './confetti.js';
+import { showSetup } from './setup.js';
+import { TAG_STYLE, tagTexture } from './obstacles.js';
+import { POSES, drawPoseSilhouette } from './poses.js';
+import { POSE_KEYS, checkPose, featureLine } from './pose-match.js';
+
+const $ = (id) => document.getElementById(id);
+const show = (el, on = true) => { el.hidden = !on; };
+
+// ---------------- core objects ----------------
+const settings = loadSettings();
+setSoundEnabled(settings.sound);
+music.setEnabled(settings.music);
+// Music volume on each screen (1 = full, during the run).
+const MUSIC_LEVEL = { menu: 0.45, nextup: 0.45, calibrate: 0.3, countdown: 0.6, run: 1, end: 0.35, practice: 0.7 };
+const PRAISE = ['יופי!', 'מצוין!', 'וואו!', 'כל הכבוד!', 'אלופים!', 'יש!', 'נהדר!'];
+const OOPS = ['אופס! לא נורא', 'כמעט!', 'לא נורא, ממשיכים!'];
+const pick = (a) => a[(Math.random() * a.length) | 0];
+let players = loadPlayers();
+const world = new RunWorld($('game'));
+world.setRenderScale(settings.renderScale);
+world.setView(settings.view);
+// Screen delay: measured by the sync test (per connection type), else the default.
+const screenDelay = () => settings.delays?.[settings.display] ?? DISPLAY_LATENCY_MS[settings.display] ?? 0;
+world.setDisplayLatency(screenDelay());
+world.setRunnerLook(COLORS[0], players[0].avatar);
+window.addEventListener('resize', () => world.resize());
+
+const tracker = new PoseTracker($('video'));
+const motion = new Motion();
+const skelCtx = $('skel').getContext('2d');
+let cameraOk = false, cameraError = null;
+let debug = false;
+
+tracker.onResult = (lm, r) => {
+  motion.update(lm, r.now - r.latency, r.world); // time the frame was captured
+  drawSkeleton(skelCtx, lm);
+  if (debug) drawDebugLines();
+};
+
+async function startCamera() {
+  try {
+    const info = await tracker.startCamera(CAMERA.width, CAMERA.height);
+    $('cam').style.aspectRatio = `${info.width} / ${info.height}`;
+    $('skel').height = Math.round($('skel').width * info.height / info.width);
+    motion.aspect = info.width / info.height;
+    await tracker.setMode('worker', 'GPU');
+    cameraOk = tracker.status === 'running';
+    if (!cameraOk) cameraError = tracker.error;
+  } catch (err) {
+    cameraOk = false;
+    cameraError = String(err?.message || err);
+    console.warn('camera unavailable, keyboard mode', err);
+  }
+  renderCamStatus();
+}
+
+// ---------------- session ----------------
+const session = { results: [], together: 0, current: 0 };
+function resetSession() {
+  session.results = players.map(() => []);
+  session.together = 0;
+  session.current = 0;
+}
+const playerName = (i) => players[i].name.trim() || `שחקן ${i + 1}`;
+const avatarHtml = (i) => `<span class="avatar" style="background:${COLORS[i]}">${players[i].avatar}</span>`;
+
+// ---------------- state machine ----------------
+let state = null, stateT = 0, phase = null;
+const S = {};
+
+function go(next, data = {}) {
+  state = next; stateT = performance.now(); phase = null;
+  pause = null; show($('pause'), false);
+  music.setLevel(MUSIC_LEVEL[next] ?? 0.4);
+  for (const id of ['menu', 'turn', 'end', 'sync', 'practice', 'setup']) show($(id), false);
+  $('cam').classList.remove('big');
+  show($('hud'), false);
+  show($('hint'), false);
+  S[next].enter(data);
+}
+
+// ---- menu ----
+S.menu = {
+  enter() {
+    motion.cancelCalibration();
+    world.setIdle();
+    speechSynthesis.cancel();
+    renderMenu();
+    show($('menu'));
+  },
+  tick() {},
+  key(e) { if (e.key === 'Enter') startGame(); },
+};
+
+function startGame() {
+  readMenuInputs();
+  savePlayers(players);
+  if (session.results.length !== players.length) resetSession();
+  session.current = 0;
+  sfx.unlock();
+  go('nextup', { needClear: false });
+}
+
+// ---- next player: wait for the center to clear, then for someone to step in ----
+S.nextup = {
+  enter({ needClear }) {
+    world.resetWorld();
+    world.setIdle();
+    const i = session.current;
+    world.setRunnerLook(COLORS[i], players[i].avatar); // the on-screen runner wears your color + animal
+    $('turn-avatar').innerHTML = avatarHtml(i);
+    $('turn-title').textContent = `התור של ${playerName(i)}!`;
+    show($('turn-ring'), false); show($('countdown'), false);
+    show($('turn-avatar')); show($('turn-title'));
+    show($('turn'));
+    phase = needClear && cameraOk ? 'clear' : 'enter';
+    say(`התור של ${playerName(i)}!`);
+    sfx.join();
+  },
+  tick(now) {
+    if (phase === 'clear') {
+      $('turn-step').innerHTML = '<span class="big-ico">🚶</span> מי ששיחק – יוצאים מהתמונה';
+      if (motion.clearFor(now) > 1000 && now - stateT > 1500) phase = 'enter';
+    } else {
+      $('turn-step').innerHTML = cameraOk
+        ? '<span class="big-ico">🧍</span> היכנסו לאמצע'
+        : '<span class="big-ico">⌨️</span> אין מצלמה – לחצו Enter ושחקו עם הרווח';
+      if (cameraOk && motion.centeredFor(now) > 1000 && now - stateT > 1500) go('calibrate');
+    }
+  },
+  key(e) { if (e.key === 'Enter') go('calibrate'); },
+};
+
+// ---- calibration: stand straight for 3 seconds ----
+S.calibrate = {
+  enter() {
+    const diff = difficulty(players[session.current].age);
+    motion.setDifficulty(diff);
+    motion.startCalibration(); // also clears last turn's jump/duck/side history
+    if (!cameraOk) { motion.cancelCalibration(); go('countdown'); return; }
+    show($('turn')); show($('turn-avatar'), false); show($('countdown'), false);
+    $('turn-title').textContent = 'עמדו ישר';
+    show($('turn-ring'));
+    say('עמדו ישר');
+  },
+  tick() {
+    const c = motion.calib;
+    if (!c) return;
+    const arc = $('ring-arc');
+    arc.style.strokeDashoffset = String(276.5 * (1 - c.progress));
+    $('turn-step').innerHTML = {
+      absent: '<span class="big-ico">↔️</span> היכנסו לאמצע',
+      moving: '<span class="big-ico">✋</span> עמדו בשקט',
+      still: '<span class="big-ico">👍</span> מצוין!',
+      done: '<span class="big-ico">✅</span>',
+    }[c.status];
+    if (motion.tooClose) $('turn-step').innerHTML = '<span class="big-ico">🔙</span> צעד אחורה';
+    if (c.status === 'done') go('countdown');
+  },
+  key(e) { if (e.key === 'Enter') { motion.forceBaseline(); go('countdown'); } },
+};
+
+// ---- 3-2-1 ----
+const COUNT_WORDS = ['שלוש', 'שתיים', 'אחת'];
+S.countdown = {
+  enter() {
+    show($('turn')); show($('turn-avatar'), false); show($('turn-ring'), false);
+    $('turn-title').textContent = ''; $('turn-step').textContent = '';
+    show($('countdown'));
+    phase = -1;
+  },
+  tick(now) {
+    const n = Math.floor((now - stateT) / 1000);
+    if (n !== phase && n < 3) {
+      phase = n;
+      $('countdown').textContent = String(3 - n);
+      $('countdown').classList.remove('pop'); void $('countdown').offsetWidth; $('countdown').classList.add('pop');
+      sfx.tick(); say(COUNT_WORDS[n]);
+    }
+    if (now - stateT >= 3000) go('run');
+  },
+  key() {},
+};
+
+// ---- the run ----
+let runEndAt = 0, runStartAt = 0, stopAt = 0, lastWarnSec = -1, lastMilestone = 0;
+S.run = {
+  enter() {
+    const i = session.current;
+    world.startTurn(difficulty(players[i].age));
+    runEndAt = performance.now() + settings.turnSeconds * 1000;
+    runStartAt = performance.now();
+    stopAt = 0; lastWarnSec = -1;
+    $('timer-avatar').innerHTML = avatarHtml(i);
+    show($('hud')); show($('timer')); show($('distance'));
+    sfx.go(); say('רצים!');
+    popText('רצים!');
+    lastMilestone = 0;
+  },
+  tick(now) {
+    const left = (runEndAt - now) / 1000;
+    $('timer-arc').style.strokeDashoffset = String(276.5 * (1 - Math.max(0, left) / settings.turnSeconds));
+    const sec = Math.ceil(left);
+    if (sec <= 5 && sec > 0 && sec !== lastWarnSec) { lastWarnSec = sec; sfx.timeWarn(); }
+    if (left <= 0 && !stopAt) { stopAt = now; world.stopTurn(); }
+    if (stopAt && now - stopAt > 1300) go('end');
+    show($('hint'), motion.tooClose);
+    if (motion.tooClose) $('hint').textContent = '🔙 צעד אחורה';
+    // Every 100 m: a chime, a banner and (if the voice is free) the distance spoken.
+    const m = Math.floor(world.turnDistance / AUDIO.milestoneMeters);
+    if (m > lastMilestone && !stopAt) {
+      lastMilestone = m;
+      sfx.milestone(); popText(`${m * AUDIO.milestoneMeters} מ'!`);
+      if (!isSpeaking()) say(`${m * AUDIO.milestoneMeters} מטר!`, { interrupt: false });
+    }
+    // The camera lost the player for 1.5 s: pause until they come back.
+    if (cameraOk && !stopAt && now - runStartAt > 1500 && motion.lostFor(now) > PAUSE.lostAfterMs) pauseGame('lost', now);
+  },
+  key(e) {
+    const now = performance.now();
+    if (e.key === ' ' || e.key === 'ArrowUp') { e.preventDefault(); motion.keyboardJump(now); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); motion.keyboardDuck(now); }
+    else if (e.key === 'ArrowLeft' && !e.repeat) motion.keyboardSide(-1, now);
+    else if (e.key === 'ArrowRight' && !e.repeat) motion.keyboardSide(1, now);
+    else if (['1', '2', '3', '4'].includes(e.key)) motion.keyboardPose(POSE_KEYS[+e.key - 1], now);
+  },
+};
+
+function onWorldEvent(ev) {
+  if (state !== 'run') return;
+  if (ev.type === 'cue') {          // get ready: sound + the marker appears
+    sfx.cue(ev.kind);
+    if (ev.kind === 'pose') say(POSES[ev.pose].name + '!', { rate: 1.1 });
+  } else if (ev.type === 'say') {   // spoken instruction, timed to end at "now"
+    say(TAG_STYLE[ev.go || ev.kind].word, { rate: 1.15 });
+  } else if (ev.type === 'now') {   // do it now!
+    sfx.now(); markerNowAt = performance.now();
+  } else if (ev.type === 'cleared') {
+    sfx.cleared(); pop(ev.kind === 'pose' ? '🌟' : '⭐');
+    if (Math.random() < AUDIO.praiseChance && !isSpeaking()) say(pick(PRAISE), { interrupt: false, pitch: 1.25 });
+  } else if (ev.type === 'hit') {
+    sfx.hit(); pop('💫'); flash();
+    if (Math.random() < 0.35 && !isSpeaking()) say(pick(OOPS), { interrupt: false });
+  }
+  else if (ev.type === 'jump') sfx.jump();
+  else if (ev.type === 'land') sfx.land();
+}
+
+// ---- parent setup guide (first visit, and from the menu) -----------------------------
+S.setup = {
+  enter() {
+    show($('setup'));
+    showSetup($('setup-box'), (r) => {
+      try { localStorage.setItem('kooftzim.setupDone', '1'); } catch { /* ignore */ }
+      if (r) {
+        settings.device = r.device; settings.connection = r.connection;
+        settings.display = r.display; saveSettings(settings);
+        world.setDisplayLatency(screenDelay());
+      }
+      go(r?.syncNow ? 'sync' : 'menu');
+    }, { device: settings.device });
+  },
+  tick() {},
+  key(e) { if (e.key === 'Escape') go('menu'); },
+};
+$('setup-btn').addEventListener('click', () => go('setup'));
+
+// Touch: the "skip" hints are buttons (same as pressing Enter).
+document.querySelectorAll('.skip-btn').forEach((b) => b.addEventListener('click', (e) => {
+  e.stopPropagation(); S[state]?.key({ key: 'Enter', preventDefault() {} });
+}));
+
+// Phones: keep the screen on while the game is open; go full screen + landscape on first touch.
+let wakeLock = null;
+async function keepAwake() {
+  try { if ('wakeLock' in navigator && !wakeLock && !document.hidden) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch { /* not allowed */ }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) keepAwake(); });
+function goFullscreen() {
+  if (!document.fullscreenElement && innerHeight < screen.height - 2) {
+    document.documentElement.requestFullscreen?.().then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {});
+  }
+  keepAwake();
+}
+const isTouch = matchMedia('(pointer: coarse)').matches;
+document.body.classList.toggle('touch', isTouch);
+const checkRotate = () => show($('rotate'), isTouch && innerHeight > innerWidth);
+window.addEventListener('resize', checkRotate);
+checkRotate();
+
+// ---- practice: see your character and feel every move -------------------------------
+// No obstacles, no timer. Each tile lights up while you do its move; the first time you
+// do it you get a ✓, a sound and its name spoken. Running in place makes the runner run.
+const PRACTICE_MOVES = [
+  { id: 'jump', name: 'קפיצה', icon: 'jump' },
+  { id: 'duck', name: 'התכופפות', icon: 'duck', minAge: 5 },
+  { id: 'right', name: 'צעד ימינה', icon: 'right' },
+  { id: 'left', name: 'צעד שמאלה', icon: 'left' },
+  { id: 'run', name: 'ריצה במקום', icon: 'run' },
+  { id: 'handsUp', name: POSES.handsUp.name, pose: true, minAge: 5 },
+  { id: 'star', name: POSES.star.name, pose: true, minAge: 5 },
+  { id: 'bendForward', name: POSES.bendForward.name, pose: true, minAge: 5 },
+  { id: 'oneHandUp', name: POSES.oneHandUp.name, pose: true, minAge: 5 },
+];
+let practice = null;
+
+function drawMoveIcon(canvas, move, color) {
+  const g = canvas.getContext('2d'), W = canvas.width;
+  g.clearRect(0, 0, W, W);
+  if (move.pose) {
+    g.beginPath(); g.arc(W / 2, W / 2, W / 2 - 4, 0, Math.PI * 2); g.fillStyle = '#ffffff'; g.fill();
+    g.lineWidth = 8; g.strokeStyle = '#ff2f7d'; g.stroke();
+    drawPoseSilhouette(g, move.id, W / 2, W * 0.86, W * 0.62, '#1d3557');
+  } else if (move.icon === 'run') {
+    g.beginPath(); g.arc(W / 2, W / 2, W / 2 - 4, 0, Math.PI * 2); g.fillStyle = '#ffffff'; g.fill();
+    g.lineWidth = 8; g.strokeStyle = color; g.stroke();
+    g.font = `${Math.round(W * 0.55)}px "Segoe UI Emoji", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('🏃', W / 2, W / 2 + 4);
+  } else {
+    g.drawImage(tagTexture(move.icon).image, 0, 0, W, W);
+  }
+}
+
+S.practice = {
+  enter({ player = 0 }) {
+    const i = Math.min(player, players.length - 1);
+    const p = players[i];
+    const diff = difficulty(p.age);
+    practice = { i, diff, done: new Set(), active: new Set(), jumps: motion.jumpCount, poseSince: {}, allDone: false, kbRunUntil: 0 };
+    practice.moves = PRACTICE_MOVES.filter((m) => !m.minAge || p.age >= m.minAge);
+    world.resetWorld();
+    world.setRunnerLook(COLORS[i], p.avatar);
+    motion.setDifficulty(diff);
+    world.startPractice(diff);
+    if (cameraOk) motion.startCalibration();
+    practice.calibrating = cameraOk;
+    $('practice-tiles').innerHTML = practice.moves.map((m) =>
+      `<div class="tile" id="tile-${m.id}"><canvas width="128" height="128"></canvas><span>${m.name}</span><b class="check">✓</b></div>`).join('');
+    for (const m of practice.moves) drawMoveIcon($(`tile-${m.id}`).querySelector('canvas'), m, COLORS[i]);
+    $('practice-title').textContent = `🤸 אימון – ${playerName(i)}: נסו את כל התנועות!`;
+    show($('practice')); show($('hud')); show($('timer'), false); show($('distance'), false);
+    $('cam').classList.add('big');
+    say(cameraOk ? `אימון! עמדו ישר, ואז נסו את כל התנועות` : 'אימון! נסו את כל התנועות');
+  },
+  tick(now) {
+    const P = practice;
+    if (P.calibrating) {
+      const c = motion.calib;
+      $('practice-hint').innerHTML = c?.status === 'absent' ? '🧍 היכנסו לאמצע' : `🧍 עמדו ישר… ${Math.round((c?.progress ?? 0) * 100)}%`;
+      if (c?.status === 'done') { P.calibrating = false; sfx.go(); say('מצוין! עכשיו נסו!'); }
+      return;
+    }
+    $('practice-hint').innerHTML = cameraOk && motion.lostFor(now) > 1500 ? '🧍 חזרו לאמצע'
+      : motion.tooClose ? '🔙 צעד אחורה' : '';
+    // which moves are happening right now
+    const on = new Set();
+    if (motion.jumpCount !== P.jumps) { P.jumps = motion.jumpCount; P.jumpFlash = now; }
+    if (now - (P.jumpFlash ?? -1e9) < 700) on.add('jump');
+    if (motion.ducking || now < motion.kbDuckUntil) on.add('duck');
+    if (motion.currentLane > 0) on.add('right');
+    if (motion.currentLane < 0) on.add('left');
+    if (world.boost > 0.35 || now < P.kbRunUntil) on.add('run');
+    const kbPose = motion.keyboardPoseActive(now);
+    for (const m of P.moves) {
+      if (!m.pose) continue;
+      const ok = kbPose ? kbPose === m.id : checkPose(m.id, motion.features, P.diff.poseTolerance).ok;
+      if (ok) { P.poseSince[m.id] ??= now; if (now - P.poseSince[m.id] > 300) on.add(m.id); }
+      else P.poseSince[m.id] = null;
+    }
+    for (const m of P.moves) {
+      const tile = $(`tile-${m.id}`);
+      tile.classList.toggle('active', on.has(m.id));
+      if (on.has(m.id) && !P.done.has(m.id)) {
+        P.done.add(m.id); tile.classList.add('done');
+        sfx.cleared(); pop('⭐');
+        if (!isSpeaking()) say(m.name + '!', { interrupt: false, pitch: 1.25 });
+      }
+    }
+    if (!P.allDone && P.done.size === P.moves.length) {
+      P.allDone = true; sfx.fanfare(); say('מעולה! עשיתם את כל התנועות!');
+      confetti($('confetti'), { pieces: 160 });
+    }
+  },
+  key(e) {
+    if (e.key === 'Escape') { go('menu'); return; }
+    if (!debug) return;
+    const now = performance.now();
+    if (e.key === ' ' || e.key === 'ArrowUp') { e.preventDefault(); motion.keyboardJump(now); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); motion.keyboardDuck(now); }
+    else if (e.key === 'ArrowLeft' && !e.repeat) motion.keyboardSide(-1, now);
+    else if (e.key === 'ArrowRight' && !e.repeat) motion.keyboardSide(1, now);
+    else if (['1', '2', '3', '4'].includes(e.key)) motion.keyboardPose(POSE_KEYS[+e.key - 1], now);
+    else if (e.key === 'r' || e.key === 'R' || e.key === 'ר') { // pretend to run in place for 2 s
+      practice.kbRunUntil = now + 2000; motion.runActivity = 4;
+      setTimeout(() => { if (!cameraOk) motion.runActivity = null; }, 2000);
+    }
+  },
+};
+$('practice-exit').addEventListener('click', () => go('menu'));
+
+// ---- sync test: jump when the ring closes; measures how late the TV shows things ----
+let sync = null; // { phase, start, targets[], hits[], jumpsSeen }
+S.sync = {
+  enter() {
+    show($('sync'));
+    world.setIdle();
+    $('sync-dots').innerHTML = '';
+    show($('sync-btns'), false); show($('sync-stage'), false);
+    sync = { phase: 'calib', targets: [], offsets: [] };
+    $('sync-title').textContent = '⏱️ בדיקת סנכרון';
+    if (!cameraOk) {
+      sync.phase = 'nocam';
+      $('sync-step').innerHTML = '<span class="big-ico">📷</span> הבדיקה צריכה מצלמה';
+      return;
+    }
+    motion.setDifficulty(difficulty(players[0]?.age ?? 8));
+    motion.startCalibration();
+    say('עמדו ישר באמצע');
+  },
+  tick(now) {
+    const s = sync;
+    if (s.phase === 'calib') {
+      const c = motion.calib;
+      $('sync-step').innerHTML = c?.status === 'absent' ? '<span class="big-ico">🧍</span> היכנסו לאמצע'
+        : `<span class="big-ico">🧍</span> עמדו ישר… ${Math.round((c?.progress ?? 0) * 100)}%`;
+      if (c?.status === 'done') {
+        s.phase = 'test'; s.start = now + 1200;
+        s.targets = Array.from({ length: SYNC.rounds }, (_, i) => s.start + SYNC.ringMs + i * SYNC.intervalMs);
+        s.done = s.targets.map(() => false);
+        s.offsets = []; s.seen = new Set(motion.air.list); // take-offs before the test don't count
+        show($('sync-stage'));
+        $('sync-step').textContent = 'קפצו בדיוק כשהטבעת נסגרת!';
+        $('sync-dots').innerHTML = s.targets.map((_, i) => `<span class="dot" id="sync-dot-${i}">●</span>`).join('');
+        say('קפצו כשהטבעת נסגרת!');
+      }
+    } else if (s.phase === 'test') {
+      // ring: closes onto the target over ringMs before each target time
+      const next = s.targets.find((t) => t > now - 250);
+      const frac = next != null ? Math.max(0, Math.min(1, (next - now) / SYNC.ringMs)) : 0;
+      $('sync-ring').style.transform = `translate(-50%, -50%) scale(${(1 + frac * 2).toFixed(3)})`;
+      $('sync-stage').classList.toggle('now', next != null && Math.abs(next - now) < 180);
+      s.targets.forEach((t, i) => { if (!s.done[i] && now >= t) { s.done[i] = true; sfx.now(); } });
+      // match every new take-off (capture time) to the nearest ring
+      for (const iv of motion.air.list) {
+        if (s.seen.has(iv)) continue;
+        s.seen.add(iv);
+        const tk = iv.start;
+        let best = -1;
+        s.targets.forEach((t, i) => { if (Math.abs(tk - t) < 700 && (best < 0 || Math.abs(tk - t) < Math.abs(tk - s.targets[best]))) best = i; });
+        if (best >= 0 && !s.offsets.some((o) => o.i === best)) {
+          s.offsets.push({ i: best, ms: tk - s.targets[best] });
+          $(`sync-dot-${best}`).classList.add('hit');
+          sfx.cleared();
+        }
+      }
+      if (now > s.targets[s.targets.length - 1] + 900) this.finish();
+    }
+  },
+  finish() {
+    const s = sync;
+    s.phase = 'result';
+    show($('sync-stage'), false);
+    show($('sync-btns'));
+    if (s.offsets.length < 3) {
+      s.result = null;
+      $('sync-step').innerHTML = '<span class="big-ico">🤔</span> לא נקלטו מספיק קפיצות – נסו שוב';
+      show($('sync-save'), false);
+      return;
+    }
+    const ms = s.offsets.map((o) => o.ms).sort((a, b) => a - b);
+    const median = ms[ms.length >> 1];
+    s.result = Math.round(Math.max(0, Math.min(SYNC.maxMs, median - SYNC.baselineMs)) / 10) * 10;
+    show($('sync-save'));
+    $('sync-step').innerHTML = `<span class="big-ico">📺</span> ההשהיה של המסך: <b>${s.result}</b> אלפיות שנייה`;
+    say('הבדיקה הסתיימה');
+  },
+  key(e) {
+    if (e.key === ' ' && debug) { e.preventDefault(); motion.keyboardJump(performance.now()); } // test without a camera
+  },
+};
+function saveSync() {
+  if (sync?.result == null) return;
+  settings.delays = { ...(settings.delays || {}), [settings.display]: sync.result };
+  saveSettings(settings);
+  world.setDisplayLatency(screenDelay());
+  go('menu');
+}
+$('sync-btn').addEventListener('click', () => { readMenuInputs(); savePlayers(players); go('sync'); });
+$('sync-save').addEventListener('click', saveSync);
+$('sync-again').addEventListener('click', () => go('sync'));
+
+// ---- well done + scoreboard ----
+let endAutoAt = 0;
+S.end = {
+  enter() {
+    const i = session.current;
+    const meters = Math.floor(world.turnDistance);
+    session.results[i].push(meters);
+    session.together += meters;
+    const isBest = meters > 0 && recordBest(playerName(i), meters);
+    world.clearObstacles();
+    $('end-avatar').outerHTML = `<span id="end-avatar" class="avatar" style="background:${COLORS[i]}">${players[i].avatar}</span>`;
+    $('end-name').textContent = playerName(i);
+    $('end-meters').textContent = meters;
+    $('end-stars').textContent = world.stats.cleared ? `⭐ × ${world.stats.cleared}` : '';
+    show($('end-record'), isBest);
+    $('end-scores').innerHTML = scoresHtml(i);
+    const next = (i + 1) % players.length;
+    $('end-next').innerHTML = `הבא בתור: ${avatarHtml(next)} ${escapeHtml(playerName(next))} · ⏎ Enter`;
+    show($('end'));
+    sfx.fanfare();
+    say(`כל הכבוד ${playerName(i)}! ${meters} מטר${isBest ? '. שיא חדש!' : ''}`);
+    confetti($('confetti'), { pieces: isBest ? 200 : 120 });
+    endAutoAt = performance.now() + 9000;
+  },
+  tick(now) { if (now > endAutoAt) nextPlayer(); },
+  key(e) { if (e.key === 'Enter') nextPlayer(); },
+};
+
+function nextPlayer() {
+  session.current = (session.current + 1) % players.length;
+  go('nextup', { needClear: players.length > 1 });
+}
+
+// ---------------- UI helpers ----------------
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function scoresHtml(highlight = -1) {
+  const best = loadBest();
+  const rows = players.map((p, i) => {
+    const res = session.results[i] || [];
+    const last = res.length ? res[res.length - 1] : '–';
+    const b = best[playerName(i)];
+    return `<tr class="${i === highlight ? 'me' : ''}"><td>${avatarHtml(i)}</td><td class="nm">${escapeHtml(playerName(i))}</td>
+      <td>${last}${res.length ? ' מ\'' : ''}</td><td>🏆 ${b ?? '–'}${b ? ' מ\'' : ''}</td></tr>`;
+  }).join('');
+  return `<table class="scores"><tr><th></th><th></th><th>התור האחרון</th><th>שיא</th></tr>${rows}</table>
+    <div class="together">🤝 ביחד: <b>${session.together}</b> מטר</div>`;
+}
+
+function pop(emoji) {
+  const el = document.createElement('div');
+  el.className = 'pop'; el.textContent = emoji;
+  $('pops').appendChild(el);
+  setTimeout(() => el.remove(), 1000);
+}
+function popText(text) {
+  const el = document.createElement('div');
+  el.className = 'pop pop-text'; el.textContent = text;
+  $('pops').appendChild(el);
+  setTimeout(() => el.remove(), 1000);
+}
+function flash() {
+  const f = $('flash');
+  f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
+}
+
+// ---- menu rendering ----
+function renderMenu() {
+  savePlayers(players);
+  const wrap = $('player-cards');
+  wrap.innerHTML = '';
+  players.forEach((p, i) => {
+    const card = document.createElement('div');
+    card.className = 'pcard';
+    card.style.setProperty('--c', COLORS[i]);
+    card.innerHTML = `
+      ${players.length > 1 ? '<button class="remove" title="הסרה">✕</button>' : ''}
+      <button class="avatar big pick-avatar" style="background:${COLORS[i]}" title="בחירת דמות">${p.avatar}</button>
+      <div class="avatar-grid" hidden>${AVATARS.map((a) => `<button class="${a === p.avatar ? 'on' : ''}" data-a="${a}">${a}</button>`).join('')}</div>
+      <input class="name" maxlength="14" placeholder="שם" value="${escapeHtml(p.name)}">
+      <button class="practice-btn" title="אימון">🤸 אימון</button>
+      <div class="ages"><span class="lbl">גיל</span>
+        <button class="age-step" data-d="-1">−</button><span class="age-val">${ageLabel(p.age)}</span><button class="age-step" data-d="1">+</button>
+      </div>`;
+    card.querySelector('.name').addEventListener('input', () => { readMenuInputs(); savePlayers(players); });
+    card.querySelector('.practice-btn').addEventListener('click', () => { readMenuInputs(); savePlayers(players); go('practice', { player: i }); });
+    card.querySelector('.pick-avatar').addEventListener('click', () => { const g = card.querySelector('.avatar-grid'); g.hidden = !g.hidden; });
+    card.querySelectorAll('.avatar-grid button').forEach((b) => b.addEventListener('click', () => {
+      readMenuInputs(); players[i].avatar = b.dataset.a; renderMenu();
+    }));
+    card.querySelectorAll('.age-step').forEach((b) => b.addEventListener('click', () => {
+      readMenuInputs();
+      players[i].age = Math.max(MIN_AGE, Math.min(MAX_AGE, players[i].age + +b.dataset.d));
+      renderMenu();
+    }));
+    card.querySelector('.remove')?.addEventListener('click', () => {
+      readMenuInputs(); players.splice(i, 1); resetSession(); renderMenu();
+    });
+    wrap.appendChild(card);
+  });
+  if (players.length < 4) {
+    const add = document.createElement('button');
+    add.className = 'pcard add';
+    add.innerHTML = '<span>＋</span><div>שחקן</div>';
+    add.addEventListener('click', () => {
+      const used = new Set(players.map((q) => q.avatar));
+      readMenuInputs(); players.push({ name: '', age: 6, avatar: AVATARS.find((a) => !used.has(a)) }); resetSession(); renderMenu();
+      wrap.querySelectorAll('.name')[players.length - 1]?.focus();
+    });
+    wrap.appendChild(add);
+  }
+  renderSeg('seg-turn', [[30, '30 שנ\''], [45, '45 שנ\''], [60, '60 שנ\'']], settings.turnSeconds, (v) => { settings.turnSeconds = v; });
+  renderSeg('seg-quality', [[0.5, 'נמוכה'], [0.75, 'רגילה'], [1, 'גבוהה']], settings.renderScale, (v) => {
+    settings.renderScale = v; world.setRenderScale(v);
+  });
+  renderSeg('seg-view', [[1, 'גוף שלישי'], [0, 'גוף ראשון']], settings.view === 'third' ? 1 : 0, (v) => {
+    settings.view = v ? 'third' : 'first'; world.setView(settings.view);
+  });
+  const delayOf = (d) => settings.delays?.[d] ?? DISPLAY_LATENCY_MS[d];
+  renderSeg('seg-display', [[0, `כבל HDMI${delayOf('hdmi') ? ` (${delayOf('hdmi')})` : ''}`], [1, `אלחוטי (${delayOf('wireless')})`]],
+    settings.display === 'wireless' ? 1 : 0, (v) => {
+      settings.display = v ? 'wireless' : 'hdmi'; world.setDisplayLatency(screenDelay());
+    });
+  renderSeg('seg-sound', [[1, 'פועל'], [0, 'כבוי']], settings.sound ? 1 : 0, (v) => { settings.sound = !!v; setSoundEnabled(!!v); });
+  renderSeg('seg-music', [[1, 'פועל'], [0, 'כבוי']], settings.music ? 1 : 0, (v) => { settings.music = !!v; music.setEnabled(!!v); });
+  renderCamStatus();
+  $('menu-scores').innerHTML = session.results.some((r) => r.length) ? scoresHtml() : '';
+}
+
+function renderSeg(id, options, current, onPick) {
+  const el = $(id);
+  el.innerHTML = options.map(([v, label]) => `<button class="${v === current ? 'on' : ''}" data-v="${v}">${label}</button>`).join('');
+  el.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+    onPick(+b.dataset.v); saveSettings(settings); readMenuInputs(); renderMenu();
+  }));
+}
+
+function renderCamStatus() {
+  const el = $('cam-status');
+  if (!el) return;
+  el.innerHTML = cameraOk
+    ? '<span class="ico">📷</span><span>המצלמה מוכנה ✔</span>'
+    : tracker.status === 'loading' || (!cameraError && !cameraOk)
+      ? '<span class="ico">📷</span><span>מפעילים מצלמה…</span>'
+      : `<span class="ico">⌨️</span><span>אין מצלמה – משחקים במקלדת</span>`;
+}
+
+function readMenuInputs() {
+  $('player-cards').querySelectorAll('.name').forEach((inp, i) => { if (players[i]) players[i].name = inp.value.trim(); });
+}
+
+$('start-btn').addEventListener('click', startGame);
+
+// ---------------- "do it now" marker ----------------
+// A big icon of the next move with a ring that closes in; when the ring reaches the
+// icon it's time to move: it turns green, says "עכשיו!" and plays a whistle.
+let markerKey = null, markerNowAt = -1e9;
+function updateMarker(now) {
+  const m = state === 'run' && !pause ? world.marker : null;
+  show($('marker'), !!m);
+  if (!m) { markerKey = null; return; }
+  const key = m.go || m.kind;
+  if (key !== markerKey) {
+    markerKey = key;
+    const c = $('marker-icon'), g = c.getContext('2d');
+    g.clearRect(0, 0, c.width, c.height);
+    g.drawImage(tagTexture(key).image, 0, 0, c.width, c.height);
+  }
+  const isNow = m.now || now - markerNowAt < 500;
+  $('marker').classList.toggle('now', isNow);
+  $('marker-ring').style.transform = `translate(-50%, -50%) scale(${(1 + m.frac * 1.6).toFixed(3)})`;
+}
+
+// ---------------- pose wall panel ----------------
+let panelPose = null;
+function updatePosePanel() {
+  const ui = state === 'run' ? world.poseUi : null;
+  show($('pose-panel'), !!ui);
+  $('cam').classList.toggle('big', !!ui || state === 'practice'); // let the child see themselves
+  if (!ui) { panelPose = null; return; }
+  if (ui.pose !== panelPose) {
+    panelPose = ui.pose;
+    const c = $('pose-target'), g = c.getContext('2d');
+    g.clearRect(0, 0, c.width, c.height);
+    drawPoseSilhouette(g, ui.pose, c.width / 2, c.height - 8, 150, '#ffffff');
+  }
+  $('pose-fill').style.width = `${Math.round(ui.score * 100)}%`;
+  $('pose-time-fill').style.width = `${Math.round(ui.timeFrac * 100)}%`;
+  $('pose-panel').classList.toggle('holding', ui.holding);
+}
+
+// ---------------- debug overlay ----------------
+function drawDebugLines() {
+  const b = motion.base;
+  if (!b) return;
+  const { width: w, height: h } = skelCtx.canvas;
+  const line = (y, color) => { skelCtx.strokeStyle = color; skelCtx.lineWidth = 2; skelCtx.beginPath(); skelCtx.moveTo(0, y * h); skelCtx.lineTo(w, y * h); skelCtx.stroke(); };
+  line(b.hipY, '#39ff88');                                   // standing hip baseline
+  line(b.hipY - motion.jumpThreshold * b.torso, '#ff9f1a');  // hips above this = jump
+  line(b.shY, '#4dd2ff');                                    // shoulder baseline
+  line(b.shY + motion.duckThreshold * b.torso, '#c77dff');   // shoulders below this = duck
+  if (b.hipX != null) {                                      // hips past these = side step
+    const dx = motion.sideThreshold * b.torso / motion.aspect;
+    for (const x of [b.hipX - dx, b.hipX + dx]) {
+      skelCtx.strokeStyle = '#ffe066'; skelCtx.beginPath(); skelCtx.moveTo(x * w, 0); skelCtx.lineTo(x * w, h); skelCtx.stroke();
+    }
+  }
+}
+
+const debugEl = $('debug');
+const frameTimes = [];
+function updateDebug(now) {
+  const fps = frameTimes.filter((t) => now - t <= 1000).length;
+  debugEl.textContent = [
+    `RENDER  ${fps} fps  cap ${settings.fpsCap}  buffer ${world.renderer.domElement.width}x${world.renderer.domElement.height}  scale ${settings.renderScale}`,
+    `DETECT  ${tracker.detectFps.toFixed(1)} fps  infer ${tracker.inferMs.toFixed(0)} ms  latency ${tracker.latencyMs.toFixed(0)} ms  ${tracker.mode}/${tracker.delegate ?? '-'} [${tracker.status}]`,
+    `CAMERA  ${tracker.cameraFps.toFixed(1)} fps   tracking resets ${tracker.resets ?? 0}${cameraError ? '  ERROR ' + cameraError : ''}`,
+    ...motion.debugLines(),
+    featureLine(motion.features),
+    ...(world.poseUi ? [`TARGET  ${world.poseUi.pose}: ` + checkPose(world.poseUi.pose, motion.features, world.diff.poseTolerance).criteria
+      .map((c) => `${c.name} ${c.v == null ? '–' : c.v.toFixed(c.v < 5 ? 2 : 0)}${c.ok ? '✓' : '✗'}`).join('  ')] : []),
+    `STATE   ${state}${phase != null ? ' / ' + phase : ''}   speed ${world.speed.toFixed(1)}  dist ${world.turnDistance.toFixed(0)}  cleared ${world.stats.cleared}  hits ${world.stats.hits}`,
+  ].join('\n');
+}
+
+// ---------------- low light warning ----------------
+let lowSince = null;
+setInterval(() => {
+  const now = performance.now();
+  const fps = tracker.cameraFps;
+  if (cameraOk && fps > 0 && fps < LOW_LIGHT_FPS) lowSince ??= now; else if (fps >= LOW_LIGHT_FPS + 4 || !cameraOk) lowSince = null;
+  show($('light-warning'), lowSince != null && now - lowSince > 3000);
+  if (debug) updateDebug(now);
+}, 250);
+
+// ---------------- pause ----------------
+// Any key or click during the game pauses it ("manual"). If the camera loses the player,
+// the game pauses by itself ("lost") and continues 5 s after they are back.
+const PAUSABLE = ['countdown', 'run'];
+const NUMBER_WORDS = ['אחת', 'שתיים', 'שלוש', 'ארבע', 'חמש'];
+let pause = null; // { reason, phase: 'paused' | 'waiting' | 'count', countEnd, lastNum, lastSay }
+
+function pauseGame(reason, now = performance.now()) {
+  if (pause || !PAUSABLE.includes(state)) return;
+  pause = { reason, phase: reason === 'lost' ? 'waiting' : 'paused', countEnd: 0, lastNum: null, lastSay: now };
+  sfx.pause();
+  music.setLevel(0.15);
+  say(reason === 'lost' ? `איפה ${playerName(session.current)}? חזרו לאמצע` : 'הפסקה');
+  show($('pause'));
+  renderPause(now);
+}
+
+function startResumeCount(seconds, now) {
+  pause.phase = 'count'; pause.countEnd = now + seconds * 1000; pause.lastNum = null;
+}
+
+function resumeNow() {
+  pause = null;
+  show($('pause'), false);
+  music.setLevel(MUSIC_LEVEL[state] ?? 0.4);
+  if (state === 'run') { world.onResume(motion); sfx.go(); say('ממשיכים!'); }
+}
+
+// "Continue" (button, Enter or Space): first press starts the countdown, a second press skips it.
+function onResumePressed(now = performance.now()) {
+  if (!pause) return;
+  if (pause.phase === 'count') resumeNow();
+  else startResumeCount(pause.reason === 'lost' ? PAUSE.lostResumeSec : PAUSE.manualResumeSec, now);
+}
+
+function updatePause(now) {
+  const p = pause;
+  if (cameraOk && state === 'run') {
+    if (p.phase === 'waiting' && motion.presentFor(now) > PAUSE.backAfterMs) startResumeCount(PAUSE.lostResumeSec, now); // they're back
+    else if (p.phase === 'count' && motion.lostFor(now) > 1200) {                         // gone again
+      p.reason = 'lost'; p.phase = 'waiting'; p.lastSay = now; say('חזרו לאמצע');
+    }
+  }
+  if (p.phase === 'waiting' && now - p.lastSay > 10000) { p.lastSay = now; say(`איפה ${playerName(session.current)}?`); }
+  if (p.phase === 'count') {
+    const n = Math.ceil((p.countEnd - now) / 1000);
+    if (n <= 0) { resumeNow(); return; }
+    if (n !== p.lastNum) {
+      p.lastNum = n;
+      const el = $('pause-count');
+      el.textContent = String(n);
+      el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+      sfx.tick(); say(NUMBER_WORDS[n - 1] ?? String(n));
+    }
+  }
+  renderPause(now);
+}
+
+function renderPause() {
+  const p = pause, i = session.current;
+  const counting = p.phase === 'count';
+  show($('pause-count'), counting);
+  show($('pause-icon'), !counting);
+  if (counting) {
+    $('pause-title').textContent = 'ממשיכים בעוד…';
+    $('pause-step').textContent = '';
+  } else if (p.phase === 'waiting') {
+    $('pause-icon').innerHTML = avatarHtml(i);
+    $('pause-title').textContent = `איפה ${playerName(i)}?`;
+    $('pause-step').innerHTML = motion.tooClose
+      ? '<span class="big-ico">🔙</span> צעד אחורה'
+      : '<span class="big-ico">🧍</span> חזרו לאמצע';
+  } else {
+    $('pause-icon').innerHTML = '<span class="emoji">⏸️</span>';
+    $('pause-title').textContent = 'הפסקה';
+    $('pause-step').textContent = '';
+  }
+}
+
+$('pause-resume').addEventListener('click', () => onResumePressed());
+$('pause-menu').addEventListener('click', () => go('menu'));
+window.addEventListener('pointerdown', (e) => {
+  sfx.unlock(); goFullscreen();
+  if (!pause && PAUSABLE.includes(state)) { e.preventDefault(); pauseGame('manual'); }
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame('manual'); });
+
+// ---------------- keys ----------------
+window.addEventListener('keydown', (e) => {
+  goFullscreen();
+  sfx.unlock();
+  const k = e.key;
+  const typing = e.target instanceof HTMLInputElement;
+  if (!typing && (k === 'd' || k === 'D' || k === 'ד')) { // debug view (does not pause)
+    debug = !debug; show(debugEl, debug); $('cam').classList.toggle('debug', debug);
+    return;
+  }
+  if (pause) {
+    e.preventDefault();
+    if (k === 'Escape') go('menu');
+    else if ((k === 'Enter' || k === ' ') && !e.repeat) onResumePressed();
+    return;
+  }
+  if (PAUSABLE.includes(state)) {
+    // In debug mode the keyboard plays the game (for testing); otherwise any key pauses.
+    const isP = k === 'p' || k === 'P' || k === 'פ';
+    if (!debug || isP || k === 'Escape') { e.preventDefault(); pauseGame('manual'); return; }
+    S[state].key(e);
+    return;
+  }
+  if (k === 'Escape') { go('menu'); return; }
+  if (typing && k !== 'Enter') return;
+  S[state].key(e);
+});
+
+// ---------------- main loop ----------------
+let last = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (settings.fpsCap && now - last < 1000 / settings.fpsCap - 4) return;
+  const dt = Math.min(0.05, (now - last) / 1000);
+  if (pause) { // freeze the game clock: the turn timer and countdowns don't run
+    const ms = now - last;
+    stateT += ms; runEndAt += ms; runStartAt += ms; if (stopAt) stopAt += ms;
+    last = now;
+    updatePause(now);
+    world.render();
+    return;
+  }
+  last = now;
+  frameTimes.push(now); while (frameTimes.length && now - frameTimes[0] > 1000) frameTimes.shift();
+
+  S[state].tick(now);
+  const events = world.update(dt, now, motion);
+  for (const ev of events) onWorldEvent(ev);
+  if (state === 'run') $('distance-num').textContent = Math.floor(world.turnDistance);
+  updatePosePanel();
+  updateMarker(now);
+  if (state === 'run' || state === 'practice') {
+    const f = (world.runFactor - RUN_BOOST.minFactor) / (RUN_BOOST.maxFactor - RUN_BOOST.minFactor);
+    $('speed-fill').style.width = `${Math.round(Math.max(0.04, Math.min(1, f)) * 100)}%`;
+    music.setPace(Math.max(0, Math.min(1, f)));
+  }
+  // speed lines when running in place fast
+  const sl = $('speedlines'), linesOn = (state === 'run' || state === 'practice') && world.boost > 0.45;
+  sl.hidden = !linesOn;
+  if (linesOn) sl.style.opacity = String(((world.boost - 0.45) / 0.55) * 0.8);
+  world.render();
+}
+
+window.kooftzim = { // for debugging in the console
+  world, motion, tracker, session, get state() { return state; }, get pause() { return pause; },
+  _test: { setCameraOk(v) { cameraOk = v; } }, // lets a test feed fake poses without a real camera
+}; // for debugging in the console
+
+resetSession();
+// Installable / offline: register the service worker (needs https or localhost).
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('./sw.js').catch((err) => console.warn('offline mode unavailable', err));
+}
+// First visit: show the parent setup guide (device + TV connection).
+go(localStorage.getItem('kooftzim.setupDone') ? 'menu' : 'setup');
+requestAnimationFrame(frame);
+startCamera();
