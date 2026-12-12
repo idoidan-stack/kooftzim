@@ -158,3 +158,32 @@ export function holdSeconds(age) {
   const [a4, a8, adult] = GARDEN.holdSec, a = clamp(age, MIN_AGE, MAX_AGE);
   return a <= 8 ? lerp(a4, a8, (a - 4) / 4) : lerp(a8, adult, (a - 8) / (ADULT_AGE - 8));
 }
+
+// ---- The Sleeping Giant: sneak up to him, and be a statue when he opens his eyes --------
+// By age: [age 4, age 8, adult].
+export const GIANT_AGES = {
+  stirSec: [1.9, 1.4, 1.0],        // warning before the eyes open
+  lookSec: [1.8, 2.8, 3.6],        // how long he looks around
+  moveLimit: [0.45, 0.3, 0.22],    // how far a hand, knee or head may move (torso lengths) without waking him
+  backMeters: [1.5, 3.0, 4.0],     // how far the sneeze blows the players back
+  stepHeight: [0.08, 0.1, 0.12],   // how high a foot must be lifted to count as a step (torso lengths)
+};
+export const GIANT = {
+  pathMeters: 16, stepMeters: 0.32, // about 50 steps to the giant
+  maxSpeed: 1.1,                    // m/s, however fast the steps are
+  fruitAt: [0.34, 0.67, 1],         // where the fruit waits (1 = at the giant's feet)
+  firstSleepSec: 6, sleepSec: [3.5, 7], // how long he sleeps between looks
+  graceSec: 0.55,                   // time to freeze after the eyes opened
+  sneezeSec: 3, blowAtSec: 1.1, blowSpeed: 4,
+  mercy: 1.18, maxMercy: 1.8,       // every sneeze: he notices less, and blows less far
+  deepSleepSec: 120,                // after this he doesn't wake up any more
+  maxSec: 180,                      // ...and after this the game ends kindly
+  tipAfterSec: 6,                   // no steps for this long: a spoken tip
+};
+export function giantLevel(ages) { // two players: the middle between them
+  const d = {};
+  for (const [k, [a4, a8, adult]] of Object.entries(GIANT_AGES)) {
+    d[k] = ages.reduce((sum, age) => { const a = clamp(age, MIN_AGE, MAX_AGE); return sum + (a <= 8 ? lerp(a4, a8, (a - 4) / 4) : lerp(a8, adult, (a - 8) / (ADULT_AGE - 8))); }, 0) / ages.length;
+  }
+  return d;
+}

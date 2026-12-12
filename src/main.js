@@ -19,6 +19,8 @@ import { POSES, drawPoseSilhouette } from './poses.js';
 import { POSE_KEYS, checkPose, featureLine } from './pose-match.js';
 import { GardenWorld } from './garden/world.js';
 import { gardenScreens } from './garden/garden.js';
+import { GiantWorld } from './giant/world.js';
+import { giantScreens } from './giant/giant.js';
 
 const $ = (id) => document.getElementById(id);
 const show = (el, on = true) => { el.hidden = !on; };
@@ -28,7 +30,7 @@ const settings = loadSettings();
 setSoundEnabled(settings.sound);
 music.setEnabled(settings.music);
 // Music volume on each screen (1 = full, during the run).
-const MUSIC_LEVEL = { home: 0.5, menu: 0.45, settings: 0.4, nextup: 0.45, calibrate: 0.3, countdown: 0.6, run: 1, end: 0.35, practice: 0.7, garden: 0.9, gardenEnd: 0.9 };
+const MUSIC_LEVEL = { home: 0.5, menu: 0.45, settings: 0.4, nextup: 0.45, calibrate: 0.3, countdown: 0.6, run: 1, end: 0.35, practice: 0.7, garden: 0.9, gardenEnd: 0.9, giant: 0.75, giantEnd: 0.9 };
 const PRAISE = ['יופי!', 'מצוין!', 'וואו!', 'כל הכבוד!', 'איזה יופי!', 'יש!', 'נהדר!'];
 const OOPS = ['אופס! לא נורא', 'כמעט!', 'לא נורא, קדימה!'];
 const pick = (a) => a[(Math.random() * a.length) | 0];
@@ -41,6 +43,8 @@ const screenDelay = () => settings.delays?.[settings.display] ?? DISPLAY_LATENCY
 world.setDisplayLatency(screenDelay());
 world.setRunnerLook(COLORS[0], players[0].avatar, 1);
 const gardenWorld = new GardenWorld(world);
+let giantMade = null;
+const giantWorld = () => (giantMade ??= new GiantWorld(world)); // built when the game is first opened
 window.addEventListener('resize', () => world.resize());
 
 const tracker = new PoseTracker($('video'));
@@ -92,8 +96,9 @@ function resetSession() {
   session.together = 0;
   session.current = 0;
 }
-// One turn can be two players together (the Magic Garden, when chosen in its lobby).
-const together = () => game === 'garden' && settings.together && players.length > 1;
+// One turn can be two players together (when chosen in the lobby of a game that has it).
+const TOGETHER_GAMES = ['garden', 'giant'];
+const together = () => TOGETHER_GAMES.includes(game) && settings.together && players.length > 1;
 const groupFrom = (c) => (together() && c + 1 < players.length ? [c, c + 1] : [c]);
 const group = () => groupFrom(session.current);
 const nextStart = () => { const n = session.current + group().length; return n >= players.length ? 0 : n; };
@@ -104,10 +109,10 @@ const avatarHtml = (i) => `<span class="avatar" style="background:${COLORS[i]}">
 // ---------------- state machine ----------------
 let state = null, stateT = 0, phase = null;
 let game = 'runner'; // the game whose lobby is open (see GAMES)
-// The Magic Garden has its own 3D world, also behind its lobby.
-const inGarden = () => game === 'garden' && ['menu', 'nextup', 'garden', 'gardenEnd'].includes(state);
+// The other games have their own 3D world, also behind their lobby (null = the Runner's street).
+const ownWorld = () => (game === 'runner' || !['menu', 'nextup', game, `${game}End`].includes(state) ? null : game === 'garden' ? gardenWorld : giantWorld());
 const S = {};
-const SCREENS = ['home', 'menu', 'settings', 'turn', 'end', 'sync', 'practice', 'setup', 'garden-end', 'garden-hud'];
+const SCREENS = ['home', 'menu', 'settings', 'turn', 'end', 'sync', 'practice', 'setup', 'garden-end', 'garden-hud', 'giant-end', 'giant-hud'];
 // Screens with the player on the left (camera) and their character on the right, copying them.
 const SIDE_BY_SIDE = ['home', 'menu', 'settings', 'nextup', 'calibrate', 'end'];
 
@@ -121,12 +126,14 @@ function go(next, data = {}) {
   $('cam').classList.toggle('side', side);
   show($('me-frame'), side);
   world.setStage(side);
-  if (inGarden()) { gardenWorld.enter(); gardenWorld.view = 'stage'; } else gardenWorld.leave();
-  music.setMood(inGarden() ? 'calm' : 'beat');
+  const own = ownWorld();
+  for (const w of [gardenWorld, giantMade]) if (w && w !== own) w.leave();
+  if (own) { own.enter(); own.view = 'stage'; }
+  music.setMood(own ? 'calm' : 'beat');
   show($('hud'), false);
   show($('hint'), false);
   hand.shy = next === 'practice'; // raised hands are part of the practice
-  const pair = ['nextup', 'garden', 'gardenEnd'].includes(next) && group().length === 2;
+  const pair = ['nextup', 'garden', 'gardenEnd', 'giant', 'giantEnd'].includes(next) && group().length === 2;
   if (pair !== pairOn) { pairOn = pair; seats.reset(); hand.side = null; motion2.update(null, stateT, null); tracker.setPoses(pair ? 2 : 1); }
   document.body.classList.toggle('pair', pair);
   document.body.dataset.screen = next;
@@ -139,7 +146,7 @@ function go(next, data = {}) {
 // so there the X sign (crossed arms) pauses instead.
 function handScope() {
   if (pause) return [$('pause'), $('full-btn')];
-  const screens = { home: 'home', menu: 'menu', settings: 'settings', setup: 'setup', nextup: 'turn', calibrate: 'turn', end: 'end', practice: 'practice', gardenEnd: 'garden-end' };
+  const screens = { home: 'home', menu: 'menu', settings: 'settings', setup: 'setup', nextup: 'turn', calibrate: 'turn', end: 'end', practice: 'practice', gardenEnd: 'garden-end', giantEnd: 'giant-end' };
   if (state === 'sync') return sync?.phase === 'test' ? [] : [$('sync')];
   if (state === 'practice') return [$('practice')];
   return screens[state] ? [$(screens[state]), $('full-btn')] : [];
@@ -205,7 +212,8 @@ S.menu = {
     enterMenuWorld();
     focusPlayer = Math.min(focusPlayer, players.length - 1);
     $('lobby-title').textContent = GAMES.find((g) => g.id === game).name;
-    $('start-btn').textContent = game === 'garden' ? '🌱 לתוך הגן' : '▶ קדימה, לדרך!';
+    $('start-btn').textContent = { garden: '🌱 לתוך הגן', giant: '🌙 אל היער' }[game] ?? '▶ קדימה, לדרך!';
+    if (game === 'giant') giantWorld().reset();
     renderMenu();
     show($('menu'));
   },
@@ -246,6 +254,7 @@ S.nextup = {
     const who = group(), i = who[0];
     showCharacters(who); // the player's character, shirt color and number
     if (game === 'garden') magic.showGarden(who);
+    if (game === 'giant') giantWorld().reset();
     $('turn-avatar').innerHTML = who.map(avatarHtml).join(' ');
     $('turn-title').textContent = who.length > 1 ? `${names(who)} ביחד!` : `התור של ${playerName(i)}!`;
     show($('turn-ring'), false); show($('countdown'), false);
@@ -271,7 +280,7 @@ S.nextup = {
   key(e) { if (e.key === 'Enter') go(firstStep()); },
 };
 
-const firstStep = () => (game === 'garden' ? 'garden' : 'calibrate'); // the calm poses need no calibration
+const firstStep = () => (game === 'runner' ? 'calibrate' : game); // the other games need no calibration
 
 // ---- calibration: stand straight for 3 seconds ----
 S.calibrate = {
@@ -653,14 +662,21 @@ S.end = {
 };
 
 // ---- the Magic Garden (src/garden) ----
-const magic = gardenScreens({
-  $, show, say, isSpeaking, sfx, hand, session, pop, go, pauseGame, nextPlayer, playerName,
-  garden: gardenWorld, players: () => players, cameraOk: () => cameraOk, group, motions: () => [motion, motion2],
+const platform = { // what the games get to use
+  $, show, say, isSpeaking, sfx, music, hand, session, pop, go, pauseGame, nextPlayer, playerName, avatarHtml,
+  players: () => players, cameraOk: () => cameraOk, group, motions: () => [motion, motion2],
   nextNames: () => (group().length < players.length ? names(groupFrom(nextStart())) : null),
-});
+};
+const magic = gardenScreens({ ...platform, garden: gardenWorld });
 S.garden = magic.play;
 S.gardenEnd = magic.end;
 $('garden-next').addEventListener('click', () => nextPlayer());
+
+// ---- the Sleeping Giant (src/giant) ----
+const sleepy = giantScreens({ ...platform, world: giantWorld });
+S.giant = sleepy.play;
+S.giantEnd = sleepy.end;
+$('giant-next').addEventListener('click', () => nextPlayer());
 
 function nextPlayer() {
   const others = group().length < players.length;
@@ -707,7 +723,7 @@ function flash() {
 function showCharacters(who) {
   const look = (i) => ({ color: COLORS[i], who: players[i].avatar, number: i + 1 });
   const a = look(who[0]); world.setRunnerLook(a.color, a.who, a.number);
-  gardenWorld.setPartner(who.length > 1 ? look(who[1]) : null);
+  ownWorld()?.setPartner(who.length > 1 ? look(who[1]) : null);
 }
 
 // ---- lobby and settings rendering ----
@@ -715,7 +731,7 @@ const otherAge = { boy: 'man', girl: 'woman', man: 'boy', woman: 'girl' };
 function renderMenu() {
   savePlayers(players);
   world.setRunnerLook(COLORS[focusPlayer], players[focusPlayer].avatar, focusPlayer + 1);
-  gardenWorld.setPartner(null);
+  ownWorld()?.setPartner(null);
   const duo = together() ? groupFrom(focusPlayer - (focusPlayer % 2)) : [focusPlayer]; // this player's pair
   if (game === 'garden') magic.showGarden(duo);
   const best = loadBest(), wrap = $('player-cards');
@@ -731,7 +747,7 @@ function renderMenu() {
       <input class="name" maxlength="14" placeholder="שחקן ${i + 1}" value="${escapeHtml(p.name)}">
       <div class="ages"><button class="age-step" data-d="-1">−</button><span class="age-val${p.age >= ADULT_AGE ? ' adult' : ''}"><small>גיל</small>${ageLabel(p.age)}</span><button class="age-step" data-d="1">+</button></div>
       <div class="pcard-row"><button class="practice-btn">🤸 אימון</button>${players.length > 1 ? '<button class="remove" title="הסרה">✕</button>' : ''}</div>
-      <div class="best">${game === 'garden' ? `🌱 ${magic.count([i])} צמחים` : rec ? `🏆 ${rec} מ'` : '&nbsp;'}</div>`;
+      <div class="best">${game === 'garden' ? `🌱 ${magic.count([i])} צמחים` : game === 'giant' ? `🍎 ${sleepy.count(playerName(i))} פירות` : rec ? `🏆 ${rec} מ'` : '&nbsp;'}</div>`;
     const change = (fn) => () => { readMenuInputs(); fn(); renderMenu(); };
     card.querySelector('.name').addEventListener('input', () => { readMenuInputs(); savePlayers(players); });
     card.querySelector('.name').addEventListener('focus', () => { focusPlayer = i; world.setRunnerLook(COLORS[i], players[i].avatar, i + 1); });
@@ -766,10 +782,10 @@ function renderMenu() {
     });
     wrap.appendChild(add);
   }
-  show($('seg-together'), game === 'garden' && players.length > 1);
+  show($('seg-together'), TOGETHER_GAMES.includes(game) && players.length > 1);
   $('seg-together').innerHTML = [[1, '👥 שניים ביחד'], [0, '👤 בתורות']].map(([v, t]) => `<button class="${v === +settings.together ? 'on' : ''}" data-v="${v}">${t}</button>`).join('');
   $('seg-together').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { readMenuInputs(); settings.together = !!+b.dataset.v; saveSettings(settings); renderMenu(); }));
-  $('menu-together').innerHTML = duo.length > 1 ? `🌱 הגן המשותף של ${escapeHtml(names(duo))}: <b>${magic.count(duo)}</b> צמחים` : session.together && game === 'runner' ? `🤝 ביחד עד עכשיו: <b>${session.together}</b> מטר` : '';
+  $('menu-together').innerHTML = game === 'giant' ? '🤫 צעדים במקום כשהוא ישן · 🗿 פסל כשהוא מתעורר' : duo.length > 1 ? `🌱 הגן המשותף של ${escapeHtml(names(duo))}: <b>${magic.count(duo)}</b> צמחים` : session.together && game === 'runner' ? `🤝 ביחד עד עכשיו: <b>${session.together}</b> מטר` : '';
 }
 
 function renderSettings() {
@@ -881,7 +897,7 @@ function updateDebug(now) {
     `CAMERA  ${tracker.cameraFps.toFixed(1)} fps   tracking resets ${tracker.resets ?? 0}${cameraError ? '  ERROR ' + cameraError : ''}`,
     ...motion.debugLines(),
     featureLine(motion.features),
-    ...(state === 'garden' ? [magic.debugLine()] : []),
+    ...(crewGame() ? [crewGame().debugLine()] : []),
     ...(world.poseUi ? [`TARGET  ${world.poseUi.pose}: ` + checkPose(world.poseUi.pose, motion.features, world.diff.poseTolerance).criteria
       .map((c) => `${c.name} ${c.v == null ? '–' : c.v.toFixed(c.v < 5 ? 2 : 0)}${c.ok ? '✓' : '✗'}`).join('  ')] : []),
     `STATE   ${state}${phase != null ? ' / ' + phase : ''}   speed ${world.speed.toFixed(1)}  dist ${world.turnDistance.toFixed(0)}  cleared ${world.stats.cleared}  hits ${world.stats.hits}`,
@@ -901,15 +917,15 @@ setInterval(() => {
 // ---------------- pause ----------------
 // Any key or click during the game pauses it ("manual"). If the camera loses the player,
 // the game pauses by itself ("lost") and continues 5 s after they are back.
-const PAUSABLE = ['countdown', 'run', 'garden'];
+const PAUSABLE = ['countdown', 'run', 'garden', 'giant'];
 const NUMBER_WORDS = ['אחת', 'שתיים', 'שלוש', 'ארבע', 'חמש'];
 let pause = null; // { reason, phase: 'paused' | 'waiting' | 'count', countEnd, lastNum, lastSay }
 
 // Whoever is playing now: is everybody in the picture? And who is missing?
-const gardenRun = () => state === 'garden';
-const groupLost = (now) => (gardenRun() ? (magic.missing(now, 1200).length ? 1e9 : 0) : motion.lostFor(now));
-const groupBack = (now) => (gardenRun() ? !magic.missing(now, 300).length : motion.presentFor(now) > PAUSE.backAfterMs);
-const whoIsMissing = () => { const m = gardenRun() ? magic.missing(performance.now(), 300) : []; return m.length ? m : group(); };
+const crewGame = () => ({ garden: magic, giant: sleepy }[state]); // the games that can be played together
+const groupLost = (now) => (crewGame() ? (crewGame().missing(now, 1200).length ? 1e9 : 0) : motion.lostFor(now));
+const groupBack = (now) => (crewGame() ? !crewGame().missing(now, 300).length : motion.presentFor(now) > PAUSE.backAfterMs);
+const whoIsMissing = () => { const m = crewGame()?.missing(performance.now(), 300) ?? []; return m.length ? m : group(); };
 
 function pauseGame(reason, now = performance.now()) {
   if (pause || !PAUSABLE.includes(state)) return;
@@ -930,20 +946,20 @@ function resumeNow() {
   show($('pause'), false);
   music.setLevel(MUSIC_LEVEL[state] ?? 0.4);
   if (state === 'run') { world.onResume(motion); sfx.go(); say('קדימה!'); }
-  if (state === 'garden') say('להמשיך, לאט לאט', { rate: 0.85 });
+  if (crewGame()) { say('להמשיך, לאט לאט', { rate: 0.85 }); crewGame().resume?.(); }
 }
 
 // "Continue" (button, Enter or Space): first press starts the countdown, a second press skips it.
 function onResumePressed(now = performance.now()) {
   if (!pause) return;
-  if (gardenRun() && pairOn) magic.goOnWithout(now); // one of the two left: go on alone
+  if (pairOn) crewGame()?.goOnWithout(now); // one of the two left: go on alone
   if (pause.phase === 'count') resumeNow();
   else startResumeCount(pause.reason === 'lost' ? PAUSE.lostResumeSec : PAUSE.manualResumeSec, now);
 }
 
 function updatePause(now) {
   const p = pause;
-  if (cameraOk && (state === 'run' || state === 'garden')) {
+  if (cameraOk && (state === 'run' || crewGame())) {
     if (p.phase === 'waiting' && groupBack(now)) startResumeCount(PAUSE.lostResumeSec, now); // they're back
     else if (p.phase === 'count' && groupLost(now) > 1200) {                         // gone again
       p.reason = 'lost'; p.phase = 'waiting'; p.lastSay = now; say('לחזור לאמצע');
@@ -1031,7 +1047,7 @@ function updateHandHints() {
   const menus = ['home', 'menu', 'settings', 'setup'].includes(state);
   show($('hand-tip'), menus && cameraOk && !handUsed && !hand.active);
   // the X sign filling up (pauses the run, leaves practice)
-  const crossing = (state === 'run' || state === 'practice' || state === 'garden') && !pause && hand.crossFill > 0.15;
+  const crossing = (state === 'run' || state === 'practice' || !!crewGame()) && !pause && hand.crossFill > 0.15;
   show($('cross-sign'), crossing);
   if (crossing) $('cross-sign').style.setProperty('--f', hand.crossFill.toFixed(2));
 }
@@ -1049,17 +1065,18 @@ function frame(now) {
     stateT += ms; runEndAt += ms; runStartAt += ms; if (stopAt) stopAt += ms;
     last = now;
     updatePause(now);
-    (inGarden() ? gardenWorld : world).render();
+    (ownWorld() ?? world).render();
     return;
   }
   last = now;
   frameTimes.push(now); while (frameTimes.length && now - frameTimes[0] > 1000) frameTimes.shift();
 
   S[state].tick(now, dt);
-  if (inGarden()) { // the quiet world: nothing of the run is needed
-    gardenWorld.update(dt, [motion, motion2]);
+  const own = ownWorld();
+  if (own) { // nothing of the run is needed
+    own.update(dt, [motion, motion2]);
     updatePosePanel(); updateMarker(now); show($('speedlines'), false);
-    gardenWorld.render();
+    own.render();
     return;
   }
   world.voiceDelay = voiceDelay();
@@ -1081,7 +1098,7 @@ function frame(now) {
 }
 
 window.kooftzim = { // for debugging in the console
-  hand, go, openGame, players: () => players, motion2, seats, world, gardenWorld, motion, tracker, session, get state() { return state; }, get pause() { return pause; },
+  hand, go, openGame, players: () => players, motion2, seats, world, gardenWorld, giantWorld, sleepy, motion, tracker, session, get state() { return state; }, get pause() { return pause; },
   _test: { setCameraOk(v) { cameraOk = v; } }, // lets a test feed fake poses without a real camera
 }; // for debugging in the console
 

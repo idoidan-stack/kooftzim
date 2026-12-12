@@ -103,6 +103,16 @@ export const sfx = {
   calm(i) { const f = [392, 440, 523, 587, 659, 784][Math.min(5, i)]; tone({ freq: f, dur: 1.6, vol: 0.14, attack: 0.03 }); tone({ freq: f * 2, dur: 1.1, vol: 0.04, attack: 0.03 }); },
   bloom() { [523, 659, 784, 1047].forEach((f, i) => tone({ freq: f, dur: 1.8, vol: 0.11, delay: i * 0.16, attack: 0.04 })); },
   breath(inhale, sec) { whoosh(sec, inhale ? 260 : 620, inhale ? 620 : 240, 0.07); },
+  // the Sleeping Giant: a deep snore, a surprised grunt, eyes popping open, and a huge sneeze
+  snore() { whoosh(1.7, 90, 190, 0.5); tone({ freq: 62, to: 84, dur: 1.6, type: 'triangle', vol: 0.16, attack: 0.5 }); setTimeout(() => whoosh(1.5, 420, 170, 0.1), 2000); },
+  stir() { tone({ freq: 110, to: 170, dur: 0.35, type: 'triangle', vol: 0.4, attack: 0.05 }); tone({ freq: 130, to: 95, dur: 0.4, type: 'triangle', vol: 0.35, delay: 0.4, attack: 0.05 }); },
+  eyes() { tone({ freq: 500, to: 1100, dur: 0.12, vol: 0.2 }); tone({ freq: 620, to: 1300, dur: 0.12, vol: 0.2, delay: 0.1 }); },
+  sneeze(after) {
+    [0, 0.45].forEach((d, i) => tone({ freq: 190 + i * 60, to: 290 + i * 90, dur: 0.32, type: 'triangle', vol: 0.3, delay: d, attack: 0.08 })); // ah … ah …
+    setTimeout(() => { noise({ dur: 0.35, vol: 0.5, freq: 2600, type: 'bandpass' }); tone({ freq: 420, to: 110, dur: 0.35, type: 'sawtooth', vol: 0.14 }); whoosh(1.5, 1500, 300, 0.45); }, after * 1000);
+  },
+  step(left) { tone({ freq: left ? 150 : 175, to: 85, dur: 0.1, vol: 0.2 }); noise({ dur: 0.05, vol: 0.07, freq: 900 }); },
+  fruit() { [784, 988, 1319, 1568].forEach((f, i) => tone({ freq: f, dur: 0.5, vol: 0.14, delay: i * 0.08, attack: 0.02 })); },
   join() { tone({ freq: 440, to: 880, dur: 0.25, type: 'sine', vol: 0.2 }); },
 };
 

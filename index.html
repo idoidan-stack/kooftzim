@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="src/game.css">
   <link rel="stylesheet" href="src/platform.css">
   <link rel="stylesheet" href="src/garden/garden.css">
+  <link rel="stylesheet" href="src/giant/giant.css">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#2f8fe8">
   <link rel="manifest" href="manifest.webmanifest">
@@ -135,6 +136,26 @@
     <nav class="navbar">
       <button class="nav-btn" data-go="menu">🏠 יציאה</button>
       <button id="garden-next" class="big-btn"></button>
+    </nav>
+  </section>
+
+  <!-- the Sleeping Giant: the way to him, what to do now, and the end -->
+  <div id="giant-hud" hidden>
+    <div id="giant-way"><div id="giant-done"></div><div id="giant-fruit"></div><div id="giant-me"></div><div id="giant-him">🗿</div></div>
+    <div id="giant-card">
+      <div id="giant-icon"></div>
+      <div id="giant-word"></div>
+      <div id="giant-hint"></div>
+      <div id="giant-meter" hidden><div id="giant-move"></div></div>
+    </div>
+  </div>
+  <section id="giant-end" class="screen" hidden>
+    <div id="giant-end-title"></div>
+    <div id="giant-end-count"></div>
+    <div id="giant-end-total"></div>
+    <nav class="navbar">
+      <button class="nav-btn" data-go="menu">🏠 יציאה</button>
+      <button id="giant-next" class="big-btn"></button>
     </nav>
   </section>
 

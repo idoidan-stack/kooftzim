@@ -1,0 +1,33 @@
+/* The Sleeping Giant: one big picture of what to do now, and the way to him. */
+#giant-hud { position: fixed; inset: 0; pointer-events: none; z-index: 4; }
+#giant-way { position: absolute; top: 5.5vh; left: 27vw; right: 27vw; height: 2.2vh; border-radius: 2vh; background: rgba(20, 26, 70, 0.55); border: 0.35vh solid rgba(255, 255, 255, 0.75); }
+#giant-done { height: 100%; border-radius: 2vh; background: #ffe27a; }
+#giant-fruit span { position: absolute; top: 50%; transform: translate(50%, -50%) scale(0.95); font-size: 4.6vh; line-height: 1; filter: drop-shadow(0 0 0.6vh rgba(20, 26, 70, 0.9)); transition: opacity 0.4s; }
+#giant-fruit .got { opacity: 0.25; filter: grayscale(1); }
+#giant-me { position: absolute; top: 50%; transform: translate(50%, -50%); display: flex; gap: 0.2vh; }
+#giant-me .avatar { width: 6vh; height: 6vh; font-size: 4.2vh; border-width: 0.35vh; }
+#giant-him { position: absolute; inset-inline-end: -8vh; top: 50%; transform: translateY(-50%); font-size: 6vh; line-height: 1; }
+
+#giant-card { position: absolute; right: 2vw; top: 50%; transform: translateY(-50%); width: 25vw; min-height: 46vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1vh; text-align: center; padding: 2vh 1vw; box-sizing: border-box; border-radius: 4vh; border: 0.7vh solid rgba(255, 255, 255, 0.85); background: rgba(35, 120, 84, 0.82); transition: background 0.25s; }
+#giant-card[data-color="soon"] { background: rgba(214, 120, 20, 0.92); }
+#giant-card[data-color="stop"] { background: rgba(196, 40, 62, 0.94); }
+#giant-card[data-color="wind"] { background: rgba(52, 110, 190, 0.9); }
+#giant-card.pop { animation: giant-pop 0.35s; }
+@keyframes giant-pop { 0% { transform: translateY(-50%) scale(0.8); } 60% { transform: translateY(-50%) scale(1.08); } 100% { transform: translateY(-50%) scale(1); } }
+#giant-icon { font-size: 17vh; line-height: 1.1; }
+#giant-word { font-size: clamp(3.5vh, 3.1vw, 7vh); font-weight: 900; line-height: 1.1; }
+#giant-hint { font-size: 3.2vh; font-weight: 800; min-height: 4.4vh; }
+#giant-meter { width: 80%; height: 2vh; border-radius: 1vh; background: rgba(70, 8, 24, 0.6); overflow: hidden; }
+#giant-move { height: 100%; width: 0; background: #ffe27a; }
+
+#giant-end { justify-content: flex-start; gap: 0.6vh; padding-top: 3vh; background: linear-gradient(180deg, rgba(20, 26, 70, 0.6) 0, rgba(20, 26, 70, 0) 40%, rgba(20, 26, 70, 0) 76%, rgba(20, 26, 70, 0.5) 100%); }
+#giant-end-title { font-size: 8vh; font-weight: 900; text-shadow: 0 0.4vh 1.6vh rgba(20, 26, 70, 0.8); }
+#giant-end-count { display: flex; gap: 2vh; font-size: 4.4vh; font-weight: 900; }
+#giant-end-count span { background: rgba(20, 26, 70, 0.6); border-radius: 3vh; padding: 0.4vh 2.4vh; }
+#giant-end-total { font-size: 3.4vh; font-weight: 800; text-shadow: 0 0.3vh 1.2vh rgba(20, 26, 70, 0.9); }
+#giant-end .navbar { position: absolute; bottom: 3vh; left: 0; right: 0; }
+body[data-game="giant"] #start-btn, #giant-end .big-btn { background: #5a55c9; box-shadow: 0 0.9vh 0 #37348a, 0 1.5vh 2.5vh rgba(0, 0, 0, 0.3); }
+body[data-screen="giantEnd"] #cam { display: none; }
+body[data-game="giant"] #lobby-title { color: #c9c4ff; text-shadow: 0 0.6vh 0 #37348a, 0 1.2vh 2vh rgba(0, 0, 0, 0.3); }
+body[data-game="giant"] .practice-btn { display: none; }
+body[data-game="giant"] .pcard-row { justify-content: center; }

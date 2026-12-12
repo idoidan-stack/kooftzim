@@ -6,6 +6,7 @@
 import { GARDEN, difficulty, holdSeconds } from '../config.js';
 import { drawPoseSilhouette } from '../poses.js';
 import { loadGarden, saveGarden } from '../storage.js';
+import { goOnWithout, missing, present, welcomeBack } from '../platform/crew.js';
 import { CALM_POSES, Stillness, armsUp, breathDrawing, checkCalm, flip } from './poses.js';
 
 const CALM_VOICE = { rate: 0.82, pitch: 1.0 };
@@ -30,7 +31,6 @@ export function gardenScreens(app) {
   // Whose garden: one player's own, or the one a pair shares (the same in any order).
   const gardenKey = (who) => who.map(app.playerName).sort().join(' + ');
   const load = (who) => loadGarden(gardenKey(who), who.length === 1 ? `שחקן ${who[0] + 1}` : null);
-  const present = () => { const on = G.crew.filter((c) => !c.away); return on.length ? on : G.crew; };
 
   // Show a saved garden (also behind the menus). who = [player] or [player, player].
   function showGarden(who) {
@@ -97,7 +97,7 @@ export function gardenScreens(app) {
   function tickPose(s, dt, now) {
     if (G.rest > 0) { G.rest -= dt; if (G.rest <= 0) G.next = true; drawPanel(s.draw, 1, 1, true); return; }
     const P = CALM_POSES[s.id], pretend = now < G.kbUntil || !app.cameraOk(); // testing, or following along without a camera
-    const crew = present();
+    const crew = present(G.crew);
     let growth = 0;
     for (const c of crew) {
       const notLeg = s.other ? c.leg : null, m = c.motion;
@@ -139,11 +139,6 @@ export function gardenScreens(app) {
     drawPoseSilhouette(g, pose, W / 2, W * 0.83, W * 0.56, '#ffffff');
   }
 
-  // Players the camera doesn't see (those who left for good are not waited for).
-  const missing = (now, ms) => present().filter((c) => c.motion.lostFor(now) > ms).map((c) => c.i);
-  // "Continue" was pressed although somebody is missing: the others go on without them.
-  function goOnWithout(now) { const gone = missing(now, 1000); if (gone.length < present().length) for (const c of G.crew) if (gone.includes(c.i)) c.away = true; }
-
   const play = {
     enter() {
       const who = app.group(), saved = load(who), motions = app.motions();
@@ -160,8 +155,8 @@ export function gardenScreens(app) {
     },
     tick(now, dt) {
       if (app.hand.takeCross()) { app.pauseGame('manual', now); return; }
-      for (const c of G.crew) if (c.away && c.motion.presentFor(now) > 1000) c.away = false; // back again
-      if (app.cameraOk() && G.clock > 1.5 && missing(now, 2000).length) { app.pauseGame('lost', now); return; }
+      welcomeBack(G.crew, now);
+      if (app.cameraOk() && G.clock > 1.5 && missing(G.crew, now, 2000).length) { app.pauseGame('lost', now); return; }
       for (const c of G.crew) c.still.push(c.motion.body ? c.motion.lm : null, c.motion.aspect, now);
       G.clock += dt;
       G.t += dt;
@@ -196,5 +191,5 @@ export function gardenScreens(app) {
   };
 
   const debugLine = () => (G ? `GARDEN  step ${G.i} ${G.s.id ?? G.s.type}  grown ${(G.s.grown ?? 0).toFixed(2)}` + G.crew.map((c, k) => `  | ${k + 1}: ${c.away ? 'away' : c.holding ? 'holding' : '-'} move ${c.still.level.toFixed(2)} calm ${c.calm.toFixed(2)}`).join('') : '');
-  return { play, end, showGarden, missing, goOnWithout, count: (who) => load(who).plants.length, debugLine };
+  return { play, end, showGarden, missing: (now, ms) => missing(G.crew, now, ms), goOnWithout: (now) => goOnWithout(G.crew, now), count: (who) => load(who).plants.length, debugLine };
 }

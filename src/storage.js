@@ -5,6 +5,7 @@ const KEY_PLAYERS = 'kooftzim.players';
 const KEY_SETTINGS = 'kooftzim.settings';
 const KEY_BEST = 'kooftzim.best';
 const KEY_GARDENS = 'omeriland.gardens';
+const KEY_FRUIT = 'omeriland.fruit';
 
 export const AVATARS = ['boy', 'girl', 'man', 'woman']; // see PEOPLE in human.js
 const defaultAvatar = (age, i) => (age >= ADULT_AGE ? ['man', 'woman'] : ['boy', 'girl'])[i % 2];
@@ -61,4 +62,12 @@ export function saveGarden(name, garden) {
   const plants = ['tree', 'sun', 'patch'].flatMap((k) => grown.filter((p) => p.k === k).slice(-12)); // as many as are drawn
   all[name] = { visits: garden.visits, plants: plants.map(({ k, g, s }) => ({ k, g: +g.toFixed(2), s })) };
   write(KEY_GARDENS, all);
+}
+
+// The Sleeping Giant: how much glowing fruit each player has collected so far.
+export function loadFruit(name) { return Math.max(0, parseInt(read(KEY_FRUIT, {})[name], 10) || 0); }
+export function addFruit(names, n) { // everybody in the team gets all of it → the new totals
+  const all = read(KEY_FRUIT, {});
+  const totals = names.map((name) => (all[name] = Math.max(0, parseInt(all[name], 10) || 0) + n));
+  write(KEY_FRUIT, all); return totals;
 }
