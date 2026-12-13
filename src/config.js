@@ -277,6 +277,15 @@ export const KEEPER_AGES = {
 };
 export const KEEPER = { introSec: 5, stageIntro: 3.8, shots: 7, duelShots: 5, stormSec: 25, readySec: 1.1, windSec: 1.0, afterSec: 1.5, remindSec: 5, waitSec: 11, early: 0.32, late: 0.14 }; // early, late: the hand may be there this long before / after the ball (camera delay)
 
+// ---- Color hunt: the chameleon lost its colors; find things at home and show them to the camera ---
+export const HUNT_AGES = {
+  need: [0.08, 0.1, 0.12],          // which part of the magnifying glass the color must fill (more than before)
+  hold: [0.7, 0.8, 0.9],            // seconds to hold it there
+  colors: [4, 6, 6],                // how many colors to bring back
+  maxSec: [50, 45, 40],             // after this long another color is asked for
+};
+export const HUNT = { introSec: 8, askSec: 1.6, gotSec: 3.4, huntMax: 200, finalSec: 45, finalIntro: 4.5, size: 0.62, quick: [14, 28] }; // size: how much of the picture's height the glass sees; quick: seconds for 3 / 2 stars
+
 // ---- Light painters: trace a picture, it wakes up; then paint freely --------------------------
 export const PAINT_AGES = {
   near: [0.34, 0.26, 0.2],          // how near the hand must pass (torso lengths)

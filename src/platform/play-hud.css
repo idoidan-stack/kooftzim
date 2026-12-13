@@ -19,11 +19,11 @@
 #play-end-count span { background: rgba(20, 26, 70, 0.6); border-radius: 3vh; padding: 0.4vh 2.6vh; }
 #play-end-total { font-size: 3.4vh; font-weight: 800; text-shadow: 0 0.3vh 1.2vh rgba(20, 26, 70, 0.9); }
 #play-end .navbar { position: absolute; bottom: 3vh; left: 0; right: 0; }
-body:is([data-screen="moon"], [data-screen="moonEnd"], [data-screen="wingsEnd"], [data-screen^="kitchen"], [data-screen^="climb"], [data-screen^="band"], [data-screen^="snow"], [data-screen^="paint"], [data-screen^="rescue"], [data-screen^="keeper"]) #cam { display: none; } /* your character is the mirror */
+body:is([data-screen="moon"], [data-screen="moonEnd"], [data-screen="wingsEnd"], [data-screen^="kitchen"], [data-screen^="climb"], [data-screen^="band"], [data-screen^="snow"], [data-screen^="paint"], [data-screen^="rescue"], [data-screen^="keeper"], [data-screen^="hunt"]) #cam { display: none; } /* your character is the mirror */
 
 /* every game but the Runner: its own color, no practice button */
-body:is([data-game="moon"], [data-game="wings"], [data-game="kitchen"], [data-game="climb"], [data-game="band"], [data-game="snow"], [data-game="paint"], [data-game="rescue"], [data-game="keeper"]) .practice-btn { display: none; }
-body:is([data-game="moon"], [data-game="wings"], [data-game="kitchen"], [data-game="climb"], [data-game="band"], [data-game="snow"], [data-game="paint"], [data-game="rescue"], [data-game="keeper"]) .pcard-row { justify-content: center; }
+body:is([data-game="moon"], [data-game="wings"], [data-game="kitchen"], [data-game="climb"], [data-game="band"], [data-game="snow"], [data-game="paint"], [data-game="rescue"], [data-game="keeper"], [data-game="hunt"]) .practice-btn { display: none; }
+body:is([data-game="moon"], [data-game="wings"], [data-game="kitchen"], [data-game="climb"], [data-game="band"], [data-game="snow"], [data-game="paint"], [data-game="rescue"], [data-game="keeper"], [data-game="hunt"]) .pcard-row { justify-content: center; }
 body[data-game="moon"] :is(#start-btn, #play-next) { background: #c2528b; box-shadow: 0 0.9vh 0 #86305c, 0 1.5vh 2.5vh rgba(0, 0, 0, 0.3); }
 body[data-game="wings"] :is(#start-btn, #play-next) { background: #1f8fc4; box-shadow: 0 0.9vh 0 #136489, 0 1.5vh 2.5vh rgba(0, 0, 0, 0.3); }
 body[data-game="kitchen"] :is(#start-btn, #play-next) { background: #d9483b; box-shadow: 0 0.9vh 0 #98281f, 0 1.5vh 2.5vh rgba(0, 0, 0, 0.3); }
@@ -37,17 +37,19 @@ body[data-game="rescue"] :is(#start-btn, #play-next) { background: #d8452f; box-
 body[data-game="rescue"] #lobby-title { color: #ffe6de; text-shadow: 0 0.6vh 0 #932a1a, 0 1.2vh 2vh rgba(0, 0, 0, 0.3); }
 body[data-game="keeper"] :is(#start-btn, #play-next) { background: #23924a; box-shadow: 0 0.9vh 0 #14612e, 0 1.5vh 2.5vh rgba(0, 0, 0, 0.3); }
 body[data-game="keeper"] #lobby-title { color: #dcffe0; text-shadow: 0 0.6vh 0 #14612e, 0 1.2vh 2vh rgba(0, 0, 0, 0.3); }
+body[data-game="hunt"] :is(#start-btn, #play-next) { background: #d1397f; box-shadow: 0 0.9vh 0 #8c1f51, 0 1.5vh 2.5vh rgba(0, 0, 0, 0.3); }
+body[data-game="hunt"] #lobby-title { color: #ffdcec; text-shadow: 0 0.6vh 0 #8c1f51, 0 1.2vh 2vh rgba(0, 0, 0, 0.3); }
 body[data-game="kitchen"] #lobby-title { color: #fff1c9; text-shadow: 0 0.6vh 0 #98281f, 0 1.2vh 2vh rgba(0, 0, 0, 0.3); }
 body[data-game="climb"] #lobby-title { color: #d9ffd0; text-shadow: 0 0.6vh 0 #1b6b33, 0 1.2vh 2vh rgba(0, 0, 0, 0.3); }
 body[data-game="band"] #lobby-title { color: #ffe27a; text-shadow: 0 0.6vh 0 #5a2f93, 0 1.2vh 2vh rgba(0, 0, 0, 0.3); }
 body[data-game="moon"] #lobby-title { color: #ffd1ec; text-shadow: 0 0.6vh 0 #86305c, 0 1.2vh 2vh rgba(0, 0, 0, 0.3); }
 body[data-game="wings"] #lobby-title { color: #c8f0ff; text-shadow: 0 0.6vh 0 #136489, 0 1.2vh 2vh rgba(0, 0, 0, 0.3); }
 
-/* twelve games on the home screen: three rows; what each one is about stands in its lobby */
-#game-cards { flex-wrap: wrap; gap: 1.8vh; }
-button.game-card { flex: 0 1 23.4%; max-width: none; min-height: 18.6vh; padding: 0.8vh 0.5vh; gap: 0.4vh; justify-content: center; border-radius: 3vh; }
+/* thirteen games on the home screen: three rows of five; what each one is about stands in its lobby */
+#game-cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.8vh 0.9vw; }
+button.game-card { min-width: 0; max-width: none; min-height: 18.6vh; padding: 0.8vh 0.5vh; gap: 0.4vh; justify-content: center; border-radius: 3vh; }
 .game-card .ic { font-size: 9vh; }
-button.game-card b { font-size: clamp(2.4vh, 1.75vw, 3.8vh); }
+button.game-card b { font-size: clamp(2.2vh, 1.45vw, 3.4vh); line-height: 1.1; }
 .game-card small { display: none; }
 #home .logo { font-size: 10.5vh; }
 #home .tagline { font-size: 3vh; }
@@ -78,3 +80,21 @@ button.game-card b { font-size: clamp(2.4vh, 1.75vw, 3.8vh); }
 /* ---- pictures of the characters ---- */
 .avatar { overflow: hidden; } .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .pick-avatar span { display: block; height: 10.5vh; } .pick-avatar img { height: 100%; display: block; background: rgba(255, 255, 255, 0.28); border-radius: 50%; }
+
+/* color hunt: the magnifying glasses with the camera picture in them */
+body:not([data-screen="hunt"]) #hunt-glasses { display: none; }
+#hunt-glasses { position: absolute; inset: 0; direction: rtl; display: flex; align-items: center; justify-content: space-between; padding: 8vh 3vw 0; pointer-events: none; }
+#hunt-glasses.one { justify-content: flex-end; padding-left: 7vw; }
+.glass { display: flex; flex-direction: column; align-items: center; gap: 1.6vh; --c: #ffffff; }
+.glass .want { display: flex; align-items: center; gap: 1.4vh; min-height: 9vh; background: #ffffff; color: #23284a; border-radius: 4.5vh; padding: 0.6vh 2.6vh; font-size: 5.6vh; font-weight: 800; }
+.glass .dot { width: 7vh; height: 7vh; border-radius: 50%; background: var(--c); border: 0.5vh solid rgba(20, 26, 70, 0.25); }
+.glass.rain .dot { background: conic-gradient(#f23b46, #ffcf1f, #3fbf55, #3b82f2, #9a55e0, #ff7fb8, #f23b46); }
+.glass .ideas { font-size: 4.6vh; } .glass .ideas:empty { display: none; }
+.glass.idle .want { visibility: hidden; }
+.glass .lens { position: relative; width: 50vh; height: 50vh; }
+.two .glass .lens { width: 40vh; height: 40vh; } .two .glass .want { font-size: 4.6vh; }
+.glass .lens::after { content: ''; position: absolute; left: 43%; top: 97%; width: 14%; height: 24%; border-radius: 3vh; background: #8a5a3a; border: 0.6vh solid #ffffff; box-sizing: border-box; }
+.glass canvas { width: 100%; height: 100%; border-radius: 50%; background: #dfe8f2; display: block; }
+.glass svg { position: absolute; inset: -2.4vh; width: calc(100% + 4.8vh); height: calc(100% + 4.8vh); transform: rotate(-90deg); z-index: 1; }
+.glass circle { fill: none; stroke-width: 5.6; } .glass .track { stroke: #ffffff; } .glass .fill { stroke: var(--c); stroke-dasharray: 100; stroke-dashoffset: 100; transition: stroke-dashoffset 0.12s linear; }
+.glass.rain .fill { stroke: #ff9d2e; }

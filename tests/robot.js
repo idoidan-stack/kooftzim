@@ -20,6 +20,18 @@ const MOVE = { // p = seconds → pose
 };
 export const robot = { gone: [false, false], still: false, pose: null, timer: null }; // pose: hold this one (a fakeBody pose)
 
+// Color hunt: a drawn living room instead of the camera, with people who bring things closer.
+const THINGS = ['#b8262e', '#e6c02c', '#3a8f4c', '#2f59ac', '#75409f', '#e07aa8'];
+function room(K, n, still) {
+  const c = room.c ??= Object.assign(document.createElement('canvas'), { width: 640, height: 360 }), g = c.getContext('2d'), R = K.worldOf('hunt').rules, box = (col, ...r) => { g.fillStyle = col; g.fillRect(...r); }, disc = (col, x, y, r) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }; K.huntEye.source = c;
+  box(robot.wall ?? '#cfc6b8', 0, 0, 640, 360); box('#8a6a4c', 0, 270, 640, 90); box('#6f7680', 60, 190, 150, 100); box('#7a5638', 470, 90, 120, 180); box('#dfe6ea', 270, 30, 110, 80);
+  for (let i = 0; i < n; i++) {
+    const x = n > 1 ? (i ? 460 : 180) : 320, l = R?.lanes[i]; disc('#c98e68', x, 120, 34); disc('#4a2f22', x, 100, 32); disc('#c98e68', x, 128, 28); box('#59606c', x - 42, 156, 84, 130); if (!R || still) continue;
+    const rain = R.name === 'rainbow', k = rain ? Math.floor(Math.max(0, R.t) / 3) % 6 : l.color, p = rain ? (R.t > 1 ? (R.t % 3) - 0.5 : 0) : l.phase === 'seek' ? (l.p - 4) / 1.5 : 0; if (k == null || p <= 0) continue;
+    const z = Math.min(1, p); disc('#c98e68', x + 20, 210 + 30 * z, 20 + 22 * z); disc(THINGS[k], x, 200, 8 + 62 * z); // the hand and the thing in it
+  }
+}
+
 export function start(n = 1, { speed = 2.6, fps = 12 } = {}) {
   const K = window.kooftzim; robot.timer?.stop(); K._test.setCameraOk(true);
   const me = [0, 1].map(() => ({ hands: [[-0.25, 0.6], [0.25, 0.6]], beat: 0 })), motions = [K.motion, K.motion2];
@@ -83,6 +95,7 @@ export function start(n = 1, { speed = 2.6, fps = 12 } = {}) {
         else { const q = R.balls.filter((b) => !b.over && b.t > 0.45 && (R.keepers.length < 2 || b.who === i)).sort((a, b) => a.dur - a.t - b.dur + b.t)[0], to = q ? Math.max(-1.1, Math.min(1.1, q.x - home)) : 0; M.off = (M.off ?? 0) + Math.max(-1.3 * dt, Math.min(1.3 * dt, to - (M.off ?? 0))); o.x = mid - M.off / gain;
           [-1, 1].forEach((side, k) => { const to = q ? [q.x + side * 0.08, q.y] : [hx + side * 0.3, sh - 0.3], h = M.hands[k], dx = to[0] - h[0], dy = to[1] - h[1], l = Math.hypot(dx, dy), v = Math.min(1, speed * dt / Math.max(l, 1e-3)); h[0] += dx * v; h[1] += dy * v; const a = reach(h[0] - (hx + side * s.sh), h[1] - sh, s.upper, s.fore, side), S = side > 0 ? 'R' : 'L', flip = (d) => [d[0] * side, d[1], d[2]]; pose[`upper${S}`] = flip(a.upper); pose[`fore${S}`] = flip(a.fore); }); }
       }
+      else if (K.state === 'hunt' && i === 0) room(K, n, robot.still);
       else if (K.state === 'run' && !robot.still) { // Runner: one modest step (0.6 torso lengths) when the crates are announced, and slow drifting in between
         const g = K.world.marker, T = 0.48 * 0.3 * 9 / 16; M.run ??= { at: 0, go: 0, home: 0 }; const q = M.run; q.home = 0.45 * sin(now / 4000); const go = g?.kind === 'side' ? (g.go === 'right' ? 1 : -1) : 0; if (go && !q.go) q.from = q.at; q.go = go;
         const want = go ? q.from + 0.6 * go : q.home; q.at += Math.max(-0.14, Math.min(0.14, want - q.at)); o.x = 0.5 - (q.at + 0.08 * sin(now / 1000 * 9)) * T; Object.assign(pose, MOVE.march(now / 1000)); if (g?.now && g.kind === 'jump') o.hipY = 0.53; if (g?.now && g.kind === 'duck') o.hipY = 0.68;
