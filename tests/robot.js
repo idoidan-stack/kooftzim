@@ -77,6 +77,12 @@ export function start(n = 1, { speed = 2.6, fps = 12 } = {}) {
         else if (go && R.name === 'fire') { const aims = R.aimer === i, want = aims && f ? mid + f.x / (n > 1 ? 6.5 : 5) : mid; M.at = (M.at ?? mid) + Math.max(-0.015, Math.min(0.015, want - (M.at ?? mid))); o.x = M.at; pose = R.pumper === i ? arms([0.1, -0.7 + 0.8 * w]) : arms([0.1, -0.2]); }
         else if (go && (R.name === 'path' || R.name === 'home')) { if (R.block) { if (R.block.t > 0.6 && R.block.t < 1.8) o.hipY = 0.68; } if (R.name === 'home') pose = arms([0.1, -0.45 + (i ? 0 : robot.tilt ?? 0)], [0.1, -0.45 - (n > 1 ? 0 : robot.tilt ?? 0)]); if (!R.block) pose = { ...pose, ...MOVE.march(now / 1000) }; }
       }
+      else if (K.state === 'keeper' && W?.rules && !robot.still) {
+        const R = W.rules, p = W.people[i], s = p.s, home = R.home(i), hx = p.root.position.x, sh = s.thigh + s.shin + s.foot + s.torso * 0.95, gain = n > 1 ? 4.6 : 4;
+        if (R.kicker === i) { if (R.phase === 'wait' && R.p > 1 && now - (M.kick ?? -1e9) > 3000) { M.kick = now; M.side = Math.random() * 1.2 - 0.6; M.up = 0.5 + Math.random() * 0.7; } const u = (now - (M.kick ?? -1e9)) / 550; if (u < 1) { const f = sin(u * Math.PI), d = [0.05 + M.side * f, -1, M.up * 1.2 * f]; pose = { thighR: d, shinR: d }; } }
+        else { const q = R.balls.filter((b) => !b.over && b.t > 0.45 && (R.keepers.length < 2 || b.who === i)).sort((a, b) => a.dur - a.t - b.dur + b.t)[0], to = q ? Math.max(-1.1, Math.min(1.1, q.x - home)) : 0; M.off = (M.off ?? 0) + Math.max(-1.3 * dt, Math.min(1.3 * dt, to - (M.off ?? 0))); o.x = mid - M.off / gain;
+          [-1, 1].forEach((side, k) => { const to = q ? [q.x + side * 0.08, q.y] : [hx + side * 0.3, sh - 0.3], h = M.hands[k], dx = to[0] - h[0], dy = to[1] - h[1], l = Math.hypot(dx, dy), v = Math.min(1, speed * dt / Math.max(l, 1e-3)); h[0] += dx * v; h[1] += dy * v; const a = reach(h[0] - (hx + side * s.sh), h[1] - sh, s.upper, s.fore, side), S = side > 0 ? 'R' : 'L', flip = (d) => [d[0] * side, d[1], d[2]]; pose[`upper${S}`] = flip(a.upper); pose[`fore${S}`] = flip(a.fore); }); }
+      }
       else if (K.state === 'run' && !robot.still) { // Runner: one modest step (0.6 torso lengths) when the crates are announced, and slow drifting in between
         const g = K.world.marker, T = 0.48 * 0.3 * 9 / 16; M.run ??= { at: 0, go: 0, home: 0 }; const q = M.run; q.home = 0.45 * sin(now / 4000); const go = g?.kind === 'side' ? (g.go === 'right' ? 1 : -1) : 0; if (go && !q.go) q.from = q.at; q.go = go;
         const want = go ? q.from + 0.6 * go : q.home; q.at += Math.max(-0.14, Math.min(0.14, want - q.at)); o.x = 0.5 - (q.at + 0.08 * sin(now / 1000 * 9)) * T; Object.assign(pose, MOVE.march(now / 1000)); if (g?.now && g.kind === 'jump') o.hipY = 0.53; if (g?.now && g.kind === 'duck') o.hipY = 0.68;
@@ -104,7 +110,7 @@ export const wait = (ms) => new Promise((r) => { const t = every(ms, () => { t.s
 // pretend players; await until(/giant/) waits for the game's state or debug line.
 export const errors = [];
 export async function open(game, n = 1) {
-  const K = window.kooftzim; if (!errors.on) { errors.on = true; addEventListener('error', (e) => errors.push(`${e.message} ${e.filename}:${e.lineno}`)); errors.stop = keepRunning(); }
+  const K = window.kooftzim; if (!errors.on) { errors.on = true; addEventListener('error', (e) => { const m = `${e.message} ${e.filename}:${e.lineno}`; if (!errors.includes(m)) errors.push(m); }); errors.stop = keepRunning(); }
   K.go('home'); await wait(300); stop(); start(n); K.openGame(game); await wait(500); document.querySelector(`#seg-together [data-v="${n - 1}"]`)?.click(); await wait(600); document.getElementById('start-btn').click(); await wait(300); return K.state;
 }
 const line = () => `${window.kooftzim.state} ${window.kooftzim.crewGame()?.debugLine?.() ?? ''}`;

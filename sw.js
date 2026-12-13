@@ -1,6 +1,6 @@
 // Offline support: on the first visit every file of the game is saved on the device,
 // so afterwards it opens and plays without internet. Bump VERSION to ship an update.
-const VERSION = 'omeriland-v10';
+const VERSION = 'omeriland-v11';
 const FILES = [
   './',
   './index.html',
@@ -42,6 +42,9 @@ const FILES = [
   './src/rescue/rescue.js',
   './src/rescue/rules.js',
   './src/rescue/world.js',
+  './src/keeper/keeper.js',
+  './src/keeper/rules.js',
+  './src/keeper/world.js',
   './src/climb/climb.js',
   './src/climb/rules.js',
   './src/climb/world.js',

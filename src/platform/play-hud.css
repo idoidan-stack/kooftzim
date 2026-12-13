@@ -19,11 +19,11 @@
 #play-end-count span { background: rgba(20, 26, 70, 0.6); border-radius: 3vh; padding: 0.4vh 2.6vh; }
 #play-end-total { font-size: 3.4vh; font-weight: 800; text-shadow: 0 0.3vh 1.2vh rgba(20, 26, 70, 0.9); }
 #play-end .navbar { position: absolute; bottom: 3vh; left: 0; right: 0; }
-body:is([data-screen="moon"], [data-screen="moonEnd"], [data-screen="wingsEnd"], [data-screen^="kitchen"], [data-screen^="climb"], [data-screen^="band"], [data-screen^="snow"], [data-screen^="paint"], [data-screen^="rescue"]) #cam { display: none; } /* your character is the mirror */
+body:is([data-screen="moon"], [data-screen="moonEnd"], [data-screen="wingsEnd"], [data-screen^="kitchen"], [data-screen^="climb"], [data-screen^="band"], [data-screen^="snow"], [data-screen^="paint"], [data-screen^="rescue"], [data-screen^="keeper"]) #cam { display: none; } /* your character is the mirror */
 
 /* every game but the Runner: its own color, no practice button */
-body:is([data-game="moon"], [data-game="wings"], [data-game="kitchen"], [data-game="climb"], [data-game="band"], [data-game="snow"], [data-game="paint"], [data-game="rescue"]) .practice-btn { display: none; }
-body:is([data-game="moon"], [data-game="wings"], [data-game="kitchen"], [data-game="climb"], [data-game="band"], [data-game="snow"], [data-game="paint"], [data-game="rescue"]) .pcard-row { justify-content: center; }
+body:is([data-game="moon"], [data-game="wings"], [data-game="kitchen"], [data-game="climb"], [data-game="band"], [data-game="snow"], [data-game="paint"], [data-game="rescue"], [data-game="keeper"]) .practice-btn { display: none; }
+body:is([data-game="moon"], [data-game="wings"], [data-game="kitchen"], [data-game="climb"], [data-game="band"], [data-game="snow"], [data-game="paint"], [data-game="rescue"], [data-game="keeper"]) .pcard-row { justify-content: center; }
 body[data-game="moon"] :is(#start-btn, #play-next) { background: #c2528b; box-shadow: 0 0.9vh 0 #86305c, 0 1.5vh 2.5vh rgba(0, 0, 0, 0.3); }
 body[data-game="wings"] :is(#start-btn, #play-next) { background: #1f8fc4; box-shadow: 0 0.9vh 0 #136489, 0 1.5vh 2.5vh rgba(0, 0, 0, 0.3); }
 body[data-game="kitchen"] :is(#start-btn, #play-next) { background: #d9483b; box-shadow: 0 0.9vh 0 #98281f, 0 1.5vh 2.5vh rgba(0, 0, 0, 0.3); }
@@ -35,13 +35,15 @@ body[data-game="paint"] :is(#start-btn, #play-next) { background: #5b48c8; box-s
 body[data-game="paint"] #lobby-title { color: #e4dcff; text-shadow: 0 0.6vh 0 #392a8c, 0 1.2vh 2vh rgba(0, 0, 0, 0.3); }
 body[data-game="rescue"] :is(#start-btn, #play-next) { background: #d8452f; box-shadow: 0 0.9vh 0 #932a1a, 0 1.5vh 2.5vh rgba(0, 0, 0, 0.3); }
 body[data-game="rescue"] #lobby-title { color: #ffe6de; text-shadow: 0 0.6vh 0 #932a1a, 0 1.2vh 2vh rgba(0, 0, 0, 0.3); }
+body[data-game="keeper"] :is(#start-btn, #play-next) { background: #23924a; box-shadow: 0 0.9vh 0 #14612e, 0 1.5vh 2.5vh rgba(0, 0, 0, 0.3); }
+body[data-game="keeper"] #lobby-title { color: #dcffe0; text-shadow: 0 0.6vh 0 #14612e, 0 1.2vh 2vh rgba(0, 0, 0, 0.3); }
 body[data-game="kitchen"] #lobby-title { color: #fff1c9; text-shadow: 0 0.6vh 0 #98281f, 0 1.2vh 2vh rgba(0, 0, 0, 0.3); }
 body[data-game="climb"] #lobby-title { color: #d9ffd0; text-shadow: 0 0.6vh 0 #1b6b33, 0 1.2vh 2vh rgba(0, 0, 0, 0.3); }
 body[data-game="band"] #lobby-title { color: #ffe27a; text-shadow: 0 0.6vh 0 #5a2f93, 0 1.2vh 2vh rgba(0, 0, 0, 0.3); }
 body[data-game="moon"] #lobby-title { color: #ffd1ec; text-shadow: 0 0.6vh 0 #86305c, 0 1.2vh 2vh rgba(0, 0, 0, 0.3); }
 body[data-game="wings"] #lobby-title { color: #c8f0ff; text-shadow: 0 0.6vh 0 #136489, 0 1.2vh 2vh rgba(0, 0, 0, 0.3); }
 
-/* eleven games on the home screen: three rows; what each one is about stands in its lobby */
+/* twelve games on the home screen: three rows; what each one is about stands in its lobby */
 #game-cards { flex-wrap: wrap; gap: 1.8vh; }
 button.game-card { flex: 0 1 23.4%; max-width: none; min-height: 18.6vh; padding: 0.8vh 0.5vh; gap: 0.4vh; justify-content: center; border-radius: 3vh; }
 .game-card .ic { font-size: 9vh; }

@@ -150,6 +150,12 @@ export const sfx = {
   paint(y) { const f = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568][Math.max(0, Math.min(8, Math.round((y + 1) * 4)))]; tone({ freq: f, dur: 0.7, vol: 0.09, attack: 0.015 }); tone({ freq: f * 2, dur: 0.35, vol: 0.025 }); }, // light: the higher the hand, the higher the note
   siren() { [0, 1, 2, 3].forEach((i) => tone({ freq: i % 2 ? 587 : 784, dur: 0.2, type: 'triangle', vol: 0.1, delay: i * 0.22 })); }, // a soft two-note call, not an alarm
   tap() { tone({ freq: 180, to: 110, dur: 0.07, type: 'triangle', vol: 0.16 }); },
+  // goalkeeper: a referee's whistle, a kick, gloves, the net, a happy crowd
+  whistle() { [0, 0.16].forEach((d, i) => { tone({ freq: 2050, to: 2150, dur: i ? 0.3 : 0.1, type: 'triangle', vol: 0.12, delay: d }); tone({ freq: 2120, dur: i ? 0.3 : 0.1, vol: 0.07, delay: d }); }); },
+  kick(big) { tone({ freq: big ? 130 : 190, to: 60, dur: 0.16, type: 'triangle', vol: 0.5 }); noise({ dur: 0.06, vol: 0.25, freq: 1800 }); whoosh(0.4, 400, 1300, 0.14); },
+  glove() { noise({ dur: 0.09, vol: 0.45, freq: 900 }); tone({ freq: 240, to: 150, dur: 0.1, type: 'triangle', vol: 0.3 }); },
+  net() { whoosh(0.35, 2600, 900, 0.2); tone({ freq: 330, to: 494, dur: 0.3, type: 'triangle', vol: 0.1, delay: 0.06 }); },
+  crowd() { whoosh(1.5, 500, 1100, 0.2); whoosh(1.2, 900, 1500, 0.12); [523, 659, 784].forEach((f, i) => tone({ freq: f, dur: 0.3, type: 'triangle', vol: 0.06, delay: 0.1 + i * 0.12 })); },
   beatHit(onBeat) { tone({ freq: onBeat ? 1320 : 880, dur: 0.07, type: 'triangle', vol: 0.2 }); if (onBeat) tone({ freq: 1980, dur: 0.12, vol: 0.08 }); }, // one move with the band
   join() { tone({ freq: 440, to: 880, dur: 0.25, type: 'sine', vol: 0.2 }); },
 };

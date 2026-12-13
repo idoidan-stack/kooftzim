@@ -266,6 +266,17 @@ export const SNOW_AGES = {
 };
 export const SNOW = { introSec: 4.6, stageIntro: 3.4, fieldSec: 38, duelSec: 34, giantMax: 48, balls: 6, refill: 2.4, shotSec: 0.62 }; // refill: seconds until one ball comes by itself
 
+// ---- Goalkeeper: stop the octopus's balls, or kick with a real leg while the other one keeps ------
+export const KEEPER_AGES = {
+  flight: [2.5, 2.0, 1.6],          // seconds from the kick until the ball is here
+  reach: [0.33, 0.26, 0.2],         // how near a hand must be (m)
+  wide: [0.95, 1.15, 1.3],          // how far from the middle balls come (m)
+  ring: [0, 0.12, 0.3],             // which part of the flight passes before the ring shows where it will come
+  kick: [0.2, 0.24, 0.28],          // how high a foot must rise to count as a kick (torso lengths)
+  stormEvery: [2.1, 1.55, 1.2],     // seconds between balls in the ball storm
+};
+export const KEEPER = { introSec: 5, stageIntro: 3.8, shots: 7, duelShots: 5, stormSec: 25, readySec: 1.1, windSec: 1.0, afterSec: 1.5, remindSec: 5, waitSec: 11, early: 0.32, late: 0.14 }; // early, late: the hand may be there this long before / after the ball (camera delay)
+
 // ---- Light painters: trace a picture, it wakes up; then paint freely --------------------------
 export const PAINT_AGES = {
   near: [0.34, 0.26, 0.2],          // how near the hand must pass (torso lengths)
