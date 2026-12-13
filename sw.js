@@ -1,6 +1,6 @@
 // Offline support: on the first visit every file of the game is saved on the device,
 // so afterwards it opens and plays without internet. Bump VERSION to ship an update.
-const VERSION = 'omeriland-v13';
+const VERSION = 'omeriland-v14';
 const FILES = [
   './',
   './index.html',
@@ -101,8 +101,15 @@ const FILES = [
   './vendor/models/face_landmarker.task',
 ];
 
+// Once the site sent empty files that looked fine (a bad upload). Never keep or use such a file.
+const whole = async (res) => !!res && res.ok && (await res.clone().blob()).size > 0;
+
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then((c) => Promise.all(FILES.map(async (f) => {
+    const res = await fetch(f, { cache: 'reload' }); // from the site itself, not an old copy of the browser
+    if (!(await whole(res))) throw new Error(`${f} did not arrive whole`); // then the version before stays, and the next visit tries again
+    await c.put(f, res);
+  }))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
@@ -122,12 +129,13 @@ self.addEventListener('fetch', (e) => {
     const key = url.pathname === '/' || url.pathname.endsWith('/') ? url.pathname + 'index.html' : url.pathname;
     if (big) {
       const hit = await cache.match(e.request, { ignoreSearch: true });
-      if (hit) return hit;
+      if (await whole(hit)) return hit;
     }
     try {
       const res = await fetch(e.request);
-      if (res.ok && !url.search) cache.put(e.request, res.clone());
-      return res;
+      const good = await whole(res), saved = good ? null : await cache.match(key);
+      if (good && !url.search) cache.put(e.request, res.clone());
+      return (await whole(saved)) ? saved : res;
     } catch {
       return (await cache.match(e.request, { ignoreSearch: true })) || (await cache.match(key)) || Response.error();
     }
