@@ -152,7 +152,7 @@ export class PoseTracker {
     this._camTimes.push(now);
     this.camFrameCount++;
     if (this.busy && now - this.busySince > 15000) this.busy = false; // watchdog (first GPU run can be slow)
-    if (this.busy) return;
+    if (this.busy || this.hold?.()) return;
 
     if (this.mode === 'worker' && this.worker) {
       this._sendToWorker();
@@ -186,7 +186,7 @@ export class PoseTracker {
     this._deliver(m.landmarks, m.world, m.ms, performance.now() - m.sent, m.people);
     // A newer camera frame arrived while we were busy: start on it right away
     // instead of waiting for the next one (saves ~16 ms per cycle on average).
-    if (this.worker && this.camFrameCount > this._sentFrame) this._sendToWorker();
+    if (this.worker && this.camFrameCount > this._sentFrame && !this.hold?.()) this._sendToWorker();
   }
 
   _deliver(landmarks, world, ms, latency, people) {

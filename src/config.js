@@ -286,6 +286,13 @@ export const HUNT_AGES = {
 };
 export const HUNT = { introSec: 8, askSec: 1.6, gotSec: 3.4, huntMax: 200, finalSec: 45, finalIntro: 4.5, size: 0.62, quick: [14, 28] }; // size: how much of the picture's height the glass sees; quick: seconds for 3 / 2 stars
 
+// ---- Who blinked first?: a staring contest with the owl, or between two, then blinking lights up fireflies ---
+export const STARE_AGES = {
+  owl: [6, 9, 12],                  // alone: the owl blinks after about this many seconds (a little later each round)
+  longest: [15, 20, 24],            // no round is longer than this: eyes need a rest
+};
+export const STARE = { introSec: 8, rounds: 3, seenSec: 1.2, readySec: 4.2, grace: 0.5, tie: 0.3, showSec: 4.6, restSec: 5.5, lostSec: 0.9, funnyFrom: 2.6, funnyEvery: 3.4, flySec: 18, flyIntro: 5, maxFlies: 24 }; // tie: two blinks closer than this are together
+
 // ---- Light painters: trace a picture, it wakes up; then paint freely --------------------------
 export const PAINT_AGES = {
   near: [0.34, 0.26, 0.2],          // how near the hand must pass (torso lengths)

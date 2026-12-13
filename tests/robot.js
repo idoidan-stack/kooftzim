@@ -20,6 +20,19 @@ const MOVE = { // p = seconds → pose
 };
 export const robot = { gone: [false, false], still: false, pose: null, timer: null }; // pose: hold this one (a fakeBody pose)
 
+// Who blinked first?: drawn faces instead of the camera. robot.blinkAt = [seconds, seconds]: when
+// each one blinks in a round; robot.faceSize: 1 = about a meter away.
+function faces(K, n) {
+  const C = faces.c ??= Object.assign(document.createElement('canvas'), { width: 640, height: 360 }), g = C.getContext('2d'), R = K.worldOf('blink').rules, now = performance.now() / 1000; K.huntEye.source = C; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#b9c4cf'; g.fillRect(0, 0, 640, 360);
+  for (let i = 0; i < n; i++) {
+    if (robot.gone[i]) continue; const at = robot.blinkAt?.[i] ?? 99, shut = R?.phase === 'stare' ? R.t > at && R.t < at + 0.3 : R?.phase === 'flies' ? (now + i * 0.4) % 1.1 < 0.28 : R?.phase === 'rest' ? R.t > 1 && R.t < 5 : false, k = 0.5 * (robot.faceSize ?? 0.7), x = n > 1 ? (i ? 480 : 160) : 320;
+    const el = (c, ex, ey, a, b) => { g.fillStyle = c; g.beginPath(); g.ellipse(ex, ey, a, b, 0, 0, 7); g.fill(); }; g.setTransform(k, 0, 0, k, x + Math.sin(now * 0.9 + i) * 3, 165 + Math.sin(now * 1.3 + i) * 2);
+    el('#39507a', 0, 310, 220, 130); g.fillStyle = '#c08c6e'; g.fillRect(-40, 110, 80, 90); el('#5a3a28', 0, -30, 125, 150); el('#d9a483', 0, 0, 105, 140);
+    for (const s of [-1, 1]) { el('#c48f70', s * 42, -22, 26, 15); if (shut) { g.strokeStyle = '#3a2418'; g.lineWidth = 4; g.beginPath(); g.arc(s * 42, -30, 20, 0.5, 2.6); g.stroke(); } else { el('#fff', s * 42, -22, 21, 10); el('#3a2a20', s * 42, -22, 9, 9); } g.strokeStyle = '#4a2f20'; g.lineWidth = 8; g.beginPath(); g.arc(s * 42, -20, 36, 3.9, 5.5); g.stroke(); }
+    g.strokeStyle = '#a8745a'; g.lineWidth = 5; g.beginPath(); g.moveTo(0, -20); g.lineTo(-10, 32); g.lineTo(12, 34); g.stroke(); el('#b4544e', 0, 72, 32, 10);
+  }
+}
+
 // Color hunt: a drawn living room instead of the camera, with people who bring things closer.
 const THINGS = ['#b8262e', '#e6c02c', '#3a8f4c', '#2f59ac', '#75409f', '#e07aa8'];
 function room(K, n, still) {
@@ -95,6 +108,7 @@ export function start(n = 1, { speed = 2.6, fps = 12 } = {}) {
         else { const q = R.balls.filter((b) => !b.over && b.t > 0.45 && (R.keepers.length < 2 || b.who === i)).sort((a, b) => a.dur - a.t - b.dur + b.t)[0], to = q ? Math.max(-1.1, Math.min(1.1, q.x - home)) : 0; M.off = (M.off ?? 0) + Math.max(-1.3 * dt, Math.min(1.3 * dt, to - (M.off ?? 0))); o.x = mid - M.off / gain;
           [-1, 1].forEach((side, k) => { const to = q ? [q.x + side * 0.08, q.y] : [hx + side * 0.3, sh - 0.3], h = M.hands[k], dx = to[0] - h[0], dy = to[1] - h[1], l = Math.hypot(dx, dy), v = Math.min(1, speed * dt / Math.max(l, 1e-3)); h[0] += dx * v; h[1] += dy * v; const a = reach(h[0] - (hx + side * s.sh), h[1] - sh, s.upper, s.fore, side), S = side > 0 ? 'R' : 'L', flip = (d) => [d[0] * side, d[1], d[2]]; pose[`upper${S}`] = flip(a.upper); pose[`fore${S}`] = flip(a.fore); }); }
       }
+      else if (K.state === 'blink' && i === 0) faces(K, n);
       else if (K.state === 'hunt' && i === 0) room(K, n, robot.still);
       else if (K.state === 'run' && !robot.still) { // Runner: one modest step (0.6 torso lengths) when the crates are announced, and slow drifting in between
         const g = K.world.marker, T = 0.48 * 0.3 * 9 / 16; M.run ??= { at: 0, go: 0, home: 0 }; const q = M.run; q.home = 0.45 * sin(now / 4000); const go = g?.kind === 'side' ? (g.go === 'right' ? 1 : -1) : 0; if (go && !q.go) q.from = q.at; q.go = go;

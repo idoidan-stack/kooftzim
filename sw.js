@@ -1,6 +1,6 @@
 // Offline support: on the first visit every file of the game is saved on the device,
 // so afterwards it opens and plays without internet. Bump VERSION to ship an update.
-const VERSION = 'omeriland-v12';
+const VERSION = 'omeriland-v13';
 const FILES = [
   './',
   './index.html',
@@ -42,6 +42,11 @@ const FILES = [
   './src/rescue/rescue.js',
   './src/rescue/rules.js',
   './src/rescue/world.js',
+  './src/blink/blink.js',
+  './src/blink/rules.js',
+  './src/blink/sense.js',
+  './src/blink/worker.js',
+  './src/blink/world.js',
   './src/hunt/hunt.js',
   './src/hunt/rules.js',
   './src/hunt/world.js',
@@ -93,6 +98,7 @@ const FILES = [
   './vendor/mediapipe/wasm/vision_wasm_internal.js',
   './vendor/mediapipe/wasm/vision_wasm_internal.wasm',
   './vendor/models/pose_landmarker_lite.task',
+  './vendor/models/face_landmarker.task',
 ];
 
 self.addEventListener('install', (e) => {
