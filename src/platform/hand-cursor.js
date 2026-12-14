@@ -110,7 +110,7 @@ export class HandCursor {
   _buttons(roots) {
     const out = [];
     for (const root of roots) for (const b of root.matches('button') ? [root] : root.querySelectorAll('button')) {
-      if (b.disabled) continue;
+      if (b.disabled || 'nohand' in b.dataset) continue;
       const r = b.getBoundingClientRect();
       if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.top > innerHeight) continue;
       out.push([b, r]);

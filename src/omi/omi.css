@@ -304,3 +304,15 @@ body[data-screen="open"] #full-btn { left: auto; right: 0.3rem; top: 0.14rem; }
   @keyframes omi-blink { 0%, 95%, 100% { transform: none; } 97.5% { transform: scaleY(0.08); } }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition: none !important; } }
+
+/* supporting Omi Land (parents' page only): a page to scan from the television */
+#support-open { text-decoration: none; }
+#support { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(25, 10, 38, 0.82); }
+#support[hidden] { display: none; }
+.support-card { display: flex; align-items: center; gap: 0.5rem; width: min(90vw, 10.6rem); max-height: 94vh; box-sizing: border-box; padding: 0.4rem; border-radius: 0.36rem; background: #fff; color: var(--night); text-align: right; }
+.support-qr { flex: none; width: min(4.4rem, 38vw); height: auto; }
+.support-text h2 { font-size: max(0.56rem, 24px); line-height: 0.95; color: var(--night); }
+.support-text p { margin: 0.16rem 0 0; font-size: max(0.24rem, 14px); line-height: 1.4; }
+.support-text .small { font-size: max(0.18rem, 12px); opacity: 0.8; }
+.support-text nav { display: flex; align-items: center; gap: 0.3rem; margin-top: 0.26rem; }
+.support-link { color: #5a2d78; font-weight: 600; font-size: max(0.2rem, 13px); }

@@ -1,6 +1,7 @@
 // "Welcome, parents": one page that says what Omi Land is, how it works and what children get
 // from it. Opens from the opening and from the library.
 import { omi } from '../omi/omi.js';
+import { supportBox, supportButton } from './support.js';
 
 const HOW = [
   ['stand', 'המצלמה היא השלט', 'המשחק רואה את תנועות הגוף, והדמות על המסך עושה אותן יחד עם הילדים.'],
@@ -29,5 +30,5 @@ export function welcomeHtml() {
       <div><h3>מה זה נותן לילדים?</h3><ul class="good">${GOOD.map(([i, t, d]) => `<li><span>${i}</span><div><b>${t}</b><small>${d}</small></div></li>`).join('')}</ul></div>
       <div><h3>טוב לדעת</h3><ul>${SAFE.map(([i, t]) => `<li><span>${i}</span><div>${t}</div></li>`).join('')}</ul></div>
     </div>
-    <nav class="navbar"><button id="welcome-go" class="big-btn">הבנתי</button><button id="welcome-tv" class="nav-btn">חיבור לטלוויזיה</button></nav>`;
+    <nav class="navbar"><button id="welcome-go" class="big-btn">הבנתי</button><button id="welcome-tv" class="nav-btn">חיבור לטלוויזיה</button>${supportButton()}</nav>${supportBox()}`;
 }

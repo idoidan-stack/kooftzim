@@ -195,7 +195,7 @@ function showStop() {
 function handScope() {
   if (state === 'open') return []; // a hand up is the answer there, not a cursor
   if (state === 'teach') return [$('teach')];
-  if (state === 'welcome') return [$('welcome'), $('full-btn')];
+  if (state === 'welcome') return $('support').hidden ? [$('welcome'), $('full-btn')] : [$('support')];
   if (pause) return [$('pause'), $('full-btn')];
   if (state === 'menu' && sheetOf != null) return [$('sheet')];
   const screens = { home: 'home', menu: 'menu', settings: 'settings', setup: 'setup', nextup: 'turn', calibrate: 'turn', end: 'end', practice: 'practice', gardenEnd: 'garden-end', giantEnd: 'giant-end' };
@@ -453,9 +453,11 @@ S.welcome = {
     $('welcome-box').innerHTML = welcomeHtml(); $('welcome').scrollTop = 0; show($('welcome'));
     $('welcome-go').addEventListener('click', () => this.back());
     $('welcome-tv').addEventListener('click', () => go('setup'));
+    const open = $('support-open'); if (open.tagName === 'BUTTON') open.addEventListener('click', () => { show($('support')); hand.hold(600); });
+    $('support-close').addEventListener('click', () => { show($('support'), false); hand.hold(600); });
   },
-  tick() {}, key(e) { if (e.key === 'Enter') this.back(); },
-  back() { go(welcomeFrom); },
+  tick() {}, key(e) { if (e.key === 'Enter' && !/^(A|BUTTON)$/.test(document.activeElement?.tagName)) this.back(); },
+  back() { if (!$('support').hidden) { show($('support'), false); return; } go(welcomeFrom); },
 };
 
 // ---- parent setup guide (from the parents' page and the settings) -----------------------------
