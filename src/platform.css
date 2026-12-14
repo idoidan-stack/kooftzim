@@ -1,126 +1,14 @@
-/* OmeriLand: home, lobby, settings, navigation and hand control (all games share these). */
-
-/* ---- the player (camera, left) next to their character (3D, right) ---- */
-#cam.side, #me-frame {
-  width: 23vw; height: 64vh; top: 15vh; bottom: auto; aspect-ratio: auto !important; border-radius: 3vh; z-index: 11; box-sizing: border-box;
-}
-#cam.side { left: 1.5vw; }
-#cam.side video, #cam.side canvas { object-fit: cover; }
-#me-frame { position: fixed; right: 1.5vw; border: 0.5vh solid #fff; box-shadow: 0 0.5vh 2vh rgba(0, 0, 0, 0.35); pointer-events: none; }
-#me-frame span { position: absolute; bottom: 1.2vh; left: 50%; transform: translateX(-50%); background: rgba(13, 27, 42, 0.7); border-radius: 2vh; padding: 0.4vh 2vh; font-size: 2.4vh; font-weight: 800; white-space: nowrap; }
-
-/* ---- menu screens: content in the middle, between the two panels ---- */
-.menu-screen {
-  justify-content: space-between; gap: 1.5vh; padding: 2.5vh 25.5vw; box-sizing: border-box; overflow: hidden;
-  background: linear-gradient(90deg, rgba(20, 40, 90, 0.82) 0 72%, rgba(20, 40, 90, 0.5) 75.4%, rgba(20, 40, 90, 0) 75.5% 98.4%, rgba(20, 40, 90, 0.5) 98.5%);
-}
-#menu { background: linear-gradient(90deg, rgba(20, 40, 90, 0.82) 0 72%, rgba(20, 40, 90, 0.5) 75.4%, rgba(20, 40, 90, 0) 75.5% 98.4%, rgba(20, 40, 90, 0.5) 98.5%); justify-content: space-between; padding-top: 2.5vh; overflow: hidden; }
-#turn, #end { padding: 0 25vw; box-sizing: border-box; }
-
-.logo { margin: 0; font-size: 13vh; line-height: 1.05; font-weight: 900; direction: ltr; letter-spacing: -0.3vh; }
-.logo b { color: var(--sun); text-shadow: 0 0.8vh 0 #e05a00, 0 1.4vh 2vh rgba(0, 0, 0, 0.3); }
-.logo i { color: #fff; font-style: normal; text-shadow: 0 0.8vh 0 #2f7fd0, 0 1.4vh 2vh rgba(0, 0, 0, 0.3); }
-.logo.small { font-size: 9vh; }
-.tagline { font-size: 3.6vh; font-weight: 800; margin-top: -1.5vh; }
-.screen-title { margin: 0; font-size: 6.5vh; font-weight: 900; }
-
-#game-cards { display: flex; gap: 2vh; justify-content: center; align-items: stretch; width: 100%; }
-.game-card {
-  flex: 1; max-width: 26vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1vh; min-height: 34vh; padding: 2vh; box-sizing: border-box;
-  border: 0.6vh solid #fff; border-radius: 4vh; background: var(--c); color: #fff; box-shadow: 0 1.2vh 3vh rgba(0, 0, 0, 0.35);
-}
-button.game-card { flex: 1.9; max-width: 52vh; }
-.game-card .ic { font-size: 13vh; line-height: 1; }
-.game-card b { font-size: 6vh; font-weight: 900; }
-.game-card small { font-size: 2.5vh; font-weight: 700; }
-.game-card.soon { background: rgba(255, 255, 255, 0.12); border-style: dashed; border-color: rgba(255, 255, 255, 0.5); color: rgba(255, 255, 255, 0.85); }
-.game-card.soon .ic { font-size: 7vh; opacity: 0.8; }
-.game-card.soon b { font-size: 3.4vh; }
-.more-soon { font-size: 3vh; font-weight: 800; color: var(--sun); }
-
-/* ---- navigation: the same place and size on every screen ---- */
-.navbar { display: flex; gap: 2.5vh; align-items: center; justify-content: center; flex-wrap: nowrap; }
-.nav-btn {
-  font-size: 3vh; font-weight: 800; color: #fff; background: rgba(255, 255, 255, 0.16); border: 0.4vh solid #fff; border-radius: 4vh;
-  padding: 1.5vh 3vh; min-height: 8vh; white-space: nowrap;
-}
-.navbar .big-btn { font-size: 4.2vh; padding: 1.6vh 4vh; min-height: 9vh; white-space: nowrap; }
-#turn .navbar, #end .navbar, #sync .navbar { position: absolute; bottom: 3vh; left: 0; right: 0; }
-#full-btn {
-  position: fixed; top: 2vh; left: 1.5vw; z-index: 40; width: 8vh; height: 8vh; border-radius: 2vh; border: 0.35vh solid #fff;
-  background: rgba(13, 27, 42, 0.6); color: #fff; font-size: 4.6vh; line-height: 1; padding: 0;
-}
-#timer { left: calc(1.5vw + 11vh); }
+/* What the games' own displays share with the platform (the screens of Omi Land: omi/omi.css). */
+#timer { left: 1.9rem; } /* beside the "stop" sign */
 #debug { top: 12vh; z-index: 60; }
 
-/* ---- lobby ---- */
-#player-cards { display: flex; flex-wrap: nowrap; gap: 1.4vh; justify-content: center; width: 100%; }
-.pcard { width: 25vh; min-width: 0; flex: 0 1 25vh; padding: 1.5vh 1vh 0.8vh; gap: 1vh; box-sizing: border-box; }
-.pcard.focus { box-shadow: 0 0 0 0.7vh #fff, 0 1vh 3vh rgba(0, 0, 0, 0.4); }
-.pcard.add { flex-basis: 17vh; }
-.pick-avatar { width: 100%; background: var(--c); color: #fff; border: none; border-radius: 2.2vh; padding: 0.8vh 0 0.6vh; display: flex; flex-direction: column; align-items: center; }
-.pick-avatar span { font-size: 9vh; line-height: 1.1; }
-.pick-avatar small { font-size: 2.3vh; font-weight: 800; }
-.pcard .name { font-size: 2.8vh; padding: 0.5vh; }
-.pcard .ages { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; width: 100%; gap: 0; }
-.age-step { width: 7vh; height: 7vh; flex: none; font-size: 4.4vh; padding: 0; }
-.age-val { min-width: 0; font-size: 3.4vh; line-height: 1.05; display: flex; flex-direction: column; align-items: center; }
-.age-val small { font-size: 1.8vh; opacity: 0.65; }
-.pcard-row { display: flex; gap: 0.8vh; width: 100%; }
-.practice-btn { flex: 1; min-height: 6.4vh; font-size: 2.4vh; padding: 0.4vh; white-space: nowrap; }
-.remove { position: static; width: 6.4vh; min-height: 6.4vh; background: #eef1f6; border-radius: 1.5vh; color: #6b7690; font-weight: 900; }
-.best { font-size: 2.1vh; font-weight: 800; }
-#player-cards.full .practice-btn { font-size: 0; } #player-cards.full .practice-btn::first-letter { font-size: 3.4vh; }
-#menu-together { font-size: 2.8vh; font-weight: 800; min-height: 3.4vh; } #menu-together b { color: var(--sun); }
-
-/* ---- settings ---- */
-#settings .settings { display: grid; grid-template-columns: 1fr; gap: 1.1vh; width: 100%; }
-#settings .setting { justify-content: space-between; padding: 0.7vh 0.8vh 0.7vh 2vh; padding-inline: 2vh 0.8vh; font-size: 2.8vh; white-space: nowrap; }
-#settings .seg { border: none; gap: 0.8vh; overflow: visible; }
-#settings .seg button { min-height: 6.6vh; min-width: 12vh; border-radius: 1.8vh; background: rgba(255, 255, 255, 0.14); font-size: 2.5vh; padding: 0.5vh 1.6vh; white-space: nowrap; }
-#settings .seg button.on { background: var(--sun); color: var(--ink); }
-#cam-status { font-size: 2.3vh; font-weight: 700; opacity: 0.9; }
-#settings .keys-help { font-size: 1.7vh; margin: 0; }
-
-/* ---- turn / end between the panels ---- */
-#turn .turn-title { font-size: 9vh; } #turn .turn-step { font-size: 4.6vh; }
 #end { gap: 1.4vh; padding-bottom: 14vh; }
-#end .end-title { font-size: 6.4vh; gap: 1.4vh; white-space: nowrap; } #end .end-title .avatar { width: 9vh; height: 9vh; font-size: 6vh; }
-#end .end-distance { font-size: 14vh; } #end .end-stats { font-size: 4vh; }
-#end table.scores { font-size: 2.6vh; border-spacing: 0 0.5vh; } #end .together { font-size: 3.4vh; margin: 0; }
+#end .end-title { font-size: 8vh; gap: 1.4vh; white-space: nowrap; }
+#end .end-title .avatar { width: 9vh; height: 9vh; }
+#end .end-distance { font-size: 15vh; }
+#end .end-stats { font-size: 4vh; }
+#end table.scores { font-size: 2.6vh; border-spacing: 0 0.5vh; }
+#end .together { font-size: 3.4vh; margin: 0; }
 
-/* ---- TV guide: its buttons are always in view ---- */
-#setup { padding: 1.5vh 0; }
-#setup-box { min-height: 97vh; box-sizing: border-box; }
-#setup .setup-nav { position: sticky; bottom: 0; margin-top: auto; padding: 1.2vh 3vh; background: rgba(20, 40, 90, 0.85); border-radius: 4vh; z-index: 2; }
-#setup .setup-nav .big-btn { font-size: 4vh; padding: 1.5vh 4vh; }
-#setup h2 { font-size: 5vh; }
-
-/* ---- practice ---- */
-#practice-exit { font-size: 4vh; padding: 1.6vh 5vh; }
-
-/* ---- hand cursor ---- */
-#hand-cursor { position: fixed; left: 0; top: 0; width: 12vh; height: 12vh; z-index: 70; pointer-events: none; filter: drop-shadow(0 0.6vh 1vh rgba(0, 0, 0, 0.45)); }
-#hand-cursor svg { position: absolute; inset: 0; transform: rotate(-90deg); }
-#hand-cursor circle { fill: rgba(13, 27, 42, 0.35); stroke: rgba(255, 255, 255, 0.75); stroke-width: 7; }
-#hand-cursor .arc { fill: none; stroke: #39ff88; stroke-width: 11; stroke-linecap: round; stroke-dasharray: 264; stroke-dashoffset: 264; }
-#hand-cursor span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 6.6vh; }
-#hand-cursor.left span { transform: scaleX(-1); }
-.hand-hover { outline: 0.8vh solid #39ff88 !important; outline-offset: 0.5vh; filter: brightness(1.12); }
-.hand-press { transform: scale(0.94); }
-#hand-tip, #toast {
-  position: fixed; left: 50%; transform: translateX(-50%); z-index: 45; background: #39ff88; color: #0b3d24; font-weight: 900; border-radius: 4vh;
-  padding: 0.9vh 3vh; font-size: 2.7vh; white-space: nowrap; box-shadow: 0 0.8vh 2vh rgba(0, 0, 0, 0.35); pointer-events: none;
-}
-#hand-tip { left: 1.5vw; transform: none; width: 23vw; box-sizing: border-box; white-space: normal; text-align: center; padding: 1vh 1vw; font-size: 2.4vh; bottom: 6vh; animation: tip 1.4s ease-in-out infinite alternate; }
-@keyframes tip { from { transform: translateY(0); } to { transform: translateY(-0.8vh); } }
-#toast { top: 3vh; background: var(--sun); color: var(--ink); z-index: 80; }
-#cross-sign { --f: 0; position: fixed; left: 50%; top: 34vh; transform: translateX(-50%); z-index: 12; width: 24vh; height: 24vh; border-radius: 50%; display: grid; place-items: center;
-  background: conic-gradient(#39ff88 calc(var(--f) * 360deg), rgba(13, 27, 42, 0.6) 0); }
-#cross-sign span { width: 19vh; height: 19vh; border-radius: 50%; background: #1d3557; display: grid; place-items: center; font-size: 12vh; }
-
-.age-val.adult { font-size: 2.6vh; }
-#player-cards.full .age-step { width: 5.6vh; height: 6.4vh; border-radius: 1.6vh; }
-#player-cards.full .age-val.adult { font-size: 2.1vh; }
-body[data-screen="practice"] #speedbar { top: 3.2vh; right: auto; left: calc(1.5vw + 10vh); }
-.big-btn.skip-btn { background: #ff7a00; border: none; border-radius: 5vh; font-weight: 900; }
+#practice-exit { position: absolute; }
+body[data-screen="practice"] #speedbar { top: 3.2vh; right: auto; left: 4vw; }

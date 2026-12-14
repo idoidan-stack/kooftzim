@@ -1,5 +1,5 @@
 @echo off
-rem OmeriLand launcher: starts the local server and opens the browser full screen.
+rem Omi Land launcher: starts the local server and opens the browser full screen.
 rem Usage: start.bat            -> opens the game
 rem        start.bat perf.html  -> opens a specific page (e.g. the performance test)
 setlocal

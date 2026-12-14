@@ -1,5 +1,5 @@
-// OmeriLand — the platform (home, settings, TV setup, hand control) and its first game, Runner:
-// home → Runner lobby → (next up → calibrate → countdown → run → well done) × players.
+// Omi Land — the platform (library, players, settings, TV setup, hand control) and its first game, Runner:
+// opening → (learning to stop, once) → library → who is playing → (next up → calibrate → countdown → run → well done) × players.
 import { RunWorld } from './game.js';
 import { Motion } from './motion.js';
 import { PoseTracker } from './pose-client.js';
@@ -15,6 +15,9 @@ import { HandCursor } from './platform/hand-cursor.js';
 import { Seats, HandPicker } from './platform/seats.js';
 import { initDisplay, toggleFullscreen, onFirstTouch } from './platform/display.js';
 import { showSetup } from './setup.js';
+import { drawPage, ic } from './omi/omi.js';
+import { library, posterPicture } from './omi/library.js';
+import { opening } from './omi/opening.js';
 import { welcomeHtml } from './platform/welcome.js';
 import { LightWatch, brightnessOf } from './platform/light.js';
 import { TAG_STYLE, tagTexture } from './obstacles.js';
@@ -48,6 +51,7 @@ import { OwlWorld } from './blink/world.js';
 import { blinkScreens } from './blink/blink.js';
 
 const $ = (id) => document.getElementById(id);
+drawPage(); // Omi, the icons and the logo
 const show = (el, on = true) => { el.hidden = !on; };
 
 // ---------------- core objects ----------------
@@ -55,7 +59,7 @@ const settings = loadSettings();
 setSoundEnabled(settings.sound);
 music.setEnabled(settings.music);
 // Music volume on each screen (1 = full, during the run).
-const MUSIC_LEVEL = { home: 0.5, menu: 0.45, settings: 0.4, nextup: 0.45, calibrate: 0.3, countdown: 0.6, run: 1, end: 0.35, practice: 0.7, garden: 0.9, gardenEnd: 0.9, giant: 0.75, giantEnd: 0.9, moon: 0.8, moonEnd: 0.9, wings: 0.9, wingsEnd: 0.8, kitchen: 0.6, kitchenEnd: 0.8, climb: 0.7, climbEnd: 0.8, band: 0, bandEnd: 0.8, snow: 0.75, snowEnd: 0.8, paint: 0.9, paintEnd: 0.8, rescue: 0.75, rescueEnd: 0.8, keeper: 0.7, keeperEnd: 0.8, hunt: 0.75, huntEnd: 0.9, blink: 0.45, blinkEnd: 0.8 };
+const MUSIC_LEVEL = { open: 0.5, teach: 0.3, home: 0.5, menu: 0.45, settings: 0.4, nextup: 0.45, calibrate: 0.3, countdown: 0.6, run: 1, end: 0.35, practice: 0.7, garden: 0.9, gardenEnd: 0.9, giant: 0.75, giantEnd: 0.9, moon: 0.8, moonEnd: 0.9, wings: 0.9, wingsEnd: 0.8, kitchen: 0.6, kitchenEnd: 0.8, climb: 0.7, climbEnd: 0.8, band: 0, bandEnd: 0.8, snow: 0.75, snowEnd: 0.8, paint: 0.9, paintEnd: 0.8, rescue: 0.75, rescueEnd: 0.8, keeper: 0.7, keeperEnd: 0.8, hunt: 0.75, huntEnd: 0.9, blink: 0.45, blinkEnd: 0.8 };
 const PRAISE = ['יופי!', 'מצוין!', 'וואו!', 'כל הכבוד!', 'איזה יופי!', 'יש!', 'נהדר!'];
 const OOPS = ['אופס! לא נורא', 'כמעט!', 'לא נורא, קדימה!'];
 const pick = (a) => a[(Math.random() * a.length) | 0];
@@ -77,11 +81,14 @@ const tracker = new PoseTracker($('video'));
 const motion = new Motion(), motion2 = new Motion(); // motion2: the second player, when two play together
 const seats = new Seats(), handPicker = new HandPicker();
 let pairOn = false;
+let sheetOf = null; // the player whose page is open in the lobby
 const skelCtx = $('skel').getContext('2d');
 let cameraOk = false, cameraError = null;
+let bodySeen = false; // the body detection gave its first answer
 let debug = false;
 
 tracker.onResult = (lm, r) => {
+  bodySeen = true;
   if (pairOn) {
     const people = seats.assign(r.people);
     [motion, motion2].forEach((m, k) => m.update(people[k]?.landmarks ?? null, r.now - r.latency, people[k]?.world ?? null));
@@ -134,19 +141,20 @@ const faceOf = (i) => { const url = portrait(world.renderer, players[i].avatar, 
 const avatarHtml = (i) => `<span class="avatar" style="background:${COLORS[i]}">${faceOf(i)}</span>`;
 
 // ---------------- state machine ----------------
-let state = null, stateT = 0, phase = null;
+let state = null, stateT = 0, phase = null, coveredFrames = 0;
 let game = 'runner'; // the game whose lobby is open (see GAMES)
 // The other games have their own 3D world, also behind their lobby (null = the Runner's street).
 const ownWorld = () => (WORLDS[game] && ['menu', 'nextup', game, `${game}End`].includes(state) ? worldOf(game) : null);
 const S = {};
-const MUSIC_BTN = ['home', 'menu', 'settings']; // the screens with the music button
-const SCREENS = ['home', 'menu', 'settings', 'turn', 'end', 'sync', 'practice', 'setup', 'garden-end', 'garden-hud', 'giant-end', 'giant-hud', 'play-end', 'play-hud', 'welcome'];
+const MUSIC_BTN = ['home']; // the screens with the music button
+const COVERED = ['open', 'teach', 'home', 'menu', 'settings', 'welcome', 'setup']; // nothing of the 3D world is seen behind these
+const SCREENS = ['open', 'teach', 'sheet', 'home', 'menu', 'settings', 'turn', 'end', 'sync', 'practice', 'setup', 'garden-end', 'garden-hud', 'giant-end', 'giant-hud', 'play-end', 'play-hud', 'welcome'];
 // Screens with the player on the left (camera) and their character on the right, copying them.
-const SIDE_BY_SIDE = ['home', 'menu', 'settings', 'nextup', 'calibrate', 'end'];
+const SIDE_BY_SIDE = ['nextup', 'calibrate', 'end'];
 
 function go(next, data = {}) {
   state = next; stateT = performance.now(); phase = null;
-  pause = null; show($('pause'), false);
+  pause = null; show($('pause'), false); coveredFrames = 0; sheetOf = null;
   music.setLevel(MUSIC_LEVEL[next] ?? 0.4);
   for (const id of SCREENS) show($(id), false);
   const side = SIDE_BY_SIDE.includes(next);
@@ -165,17 +173,29 @@ function go(next, data = {}) {
   if (pair !== pairOn) { pairOn = pair; seats.reset(); hand.side = null; motion2.update(null, stateT, null); tracker.setPoses(pair ? 2 : 1); }
   document.body.classList.toggle('pair', pair);
   document.body.dataset.screen = next;
+  document.body.classList.toggle('covered', COVERED.includes(next));
+  showStop();
   show($('music-btn'), MUSIC_BTN.includes(next));
   hand.hold(900); // one gesture must not press a button on the next screen too
   S[next].enter(data);
+}
+
+// In a game: the small TV in the corner, and the sign that shows how to stop.
+function showStop() {
+  const playing = PAUSABLE.includes(state) && !pause;
+  document.body.classList.toggle('playing', playing); document.body.classList.toggle('paused', !!pause);
+  show($('stop-btn'), playing);
 }
 
 // ---- hands-free control ----------------------------------------------------------------
 // Which buttons can be pressed by hand right now. During the run hands are part of the game,
 // so there the X sign (crossed arms) pauses instead.
 function handScope() {
+  if (state === 'open') return []; // a hand up is the answer there, not a cursor
+  if (state === 'teach') return [$('teach')];
   if (state === 'welcome') return [$('welcome'), $('full-btn')];
   if (pause) return [$('pause'), $('full-btn')];
+  if (state === 'menu' && sheetOf != null) return [$('sheet')];
   const screens = { home: 'home', menu: 'menu', settings: 'settings', setup: 'setup', nextup: 'turn', calibrate: 'turn', end: 'end', practice: 'practice', gardenEnd: 'garden-end', giantEnd: 'giant-end' };
   if (state === 'sync') return sync?.phase === 'test' ? [] : [$('sync')];
   if (state === 'practice') return [$('practice')];
@@ -184,7 +204,7 @@ function handScope() {
 }
 const hand = new HandCursor({
   scope: handScope,
-  onHover: () => sfx.hover(),
+  onHover: (el) => { sfx.hover(); if (state === 'home') shelf.hover(el); },
   onPress: () => { sfx.press(); show($('hand-tip'), false); handUsed = true; },
 });
 let handUsed = false;
@@ -195,7 +215,7 @@ function setMusic(on) {
   $('music-btn').classList.toggle('off', !on); $('music-btn').title = on ? 'להפסיק את המוזיקה' : 'להפעיל מוזיקה';
 }
 setMusic(settings.music);
-$('music-btn').addEventListener('click', () => { $('music-btn').blur(); setMusic(!settings.music); toast(settings.music ? '🎵 המוזיקה פועלת' : '🔇 המוזיקה כבויה'); });
+$('music-btn').addEventListener('click', () => { $('music-btn').blur(); setMusic(!settings.music); toast(settings.music ? 'המוזיקה פועלת' : 'המוזיקה כבויה'); });
 hand.dwellMs = settings.dwellMs;
 
 function toast(text) {
@@ -206,15 +226,12 @@ function toast(text) {
 const fullBtn = $('full-btn');
 async function onFullscreen() { const msg = await toggleFullscreen(); if (msg) toast(msg); }
 fullBtn.addEventListener('click', (e) => { e.stopPropagation(); fullBtn.blur(); onFullscreen(); });
-initDisplay((on) => { fullBtn.textContent = on ? '🗗' : '⛶'; fullBtn.title = on ? 'יציאה ממסך מלא (F)' : 'מסך מלא (F)'; });
+initDisplay((on) => { fullBtn.innerHTML = ic(on ? 'small' : 'full'); fullBtn.title = on ? 'יציאה ממסך מלא (F)' : 'מסך מלא (F)'; });
 
 // Every button with data-go opens that screen.
 document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => {
-  leaveMenu();
-  const to = b.dataset.go;
-  if (to === 'settings' && state !== 'sync') go('settings', { from: state }); else go(to);
+  sfx.unlock(); go(b.dataset.go, { from: state });
 }));
-function leaveMenu() { if (state === 'menu') { readMenuInputs(); savePlayers(players); } }
 
 function enterMenuWorld() {
   motion.cancelCalibration();
@@ -223,61 +240,49 @@ function enterMenuWorld() {
   if ('speechSynthesis' in window) speechSynthesis.cancel();
 }
 
-// ---- OmeriLand home ----
-let greeted = false;
+// ---- the opening, and learning to stop ----
+const hello = opening({ $, show, say, sfx, hand, go, seen: () => cameraOk && !!motion.body,
+  camera: () => (bodySeen ? 'ready' : cameraError ? 'none' : 'wait') });
+S.open = hello.open;
+S.teach = hello.teach;
+
+// ---- the library ----
+const shelf = library({ $, show, say, sfx, hand, open: (id) => { sfx.unlock(); openGame(id); } });
+let invited = false;
 S.home = {
-  enter() {
-    enterMenuWorld();
-    world.setRunnerLook(COLORS[0], players[0].avatar, 1);
-    $('game-cards').innerHTML = GAMES.map((g) => (g.soon
-      ? `<div class="game-card soon"><span class="ic">${g.icon}</span><b>${g.name}</b></div>`
-      : `<button class="game-card" data-game="${g.id}" style="--c:${g.color}"><span class="ic">${g.icon}</span><b>${g.short ?? g.name}</b><small>${g.about}</small></button>`)).join('');
-    $('game-cards').querySelectorAll('[data-game]').forEach((b) => b.addEventListener('click', () => {
-      sfx.unlock(); openGame(b.dataset.game);
-    }));
-    show($('home'));
-  },
-  tick() { if (!greeted && cameraOk && motion.body) { greeted = true; say('שלום מאומרילנד! כדי לבחור: יד למעלה, ולהחזיק על כפתור'); } },
-  key(e) { if (e.key === 'Enter') openGame(GAMES[0].id); },
+  enter() { enterMenuWorld(); shelf.enter(); if (!invited) { invited = true; say('איזה משחק בא לכם? יד למעלה, ולהחזיק על משחק'); } },
+  tick() {},
+  key(e) { shelf.key(e); },
   back() {},
 };
 
 function openGame(id) { game = id; document.body.dataset.game = id; go(GAMES.find((g) => g.id === id).start); }
 
 // ---- the lobby (shared by the games): who is playing ----
-let focusPlayer = 0; // whose character is shown on the right
 S.menu = {
   enter() {
     enterMenuWorld();
-    focusPlayer = Math.min(focusPlayer, players.length - 1);
-    $('lobby-title').textContent = GAMES.find((g) => g.id === game).name;
-    $('start-btn').textContent = GAMES.find((g) => g.id === game).go;
     if (WORLDS[game] && game !== 'garden') worldOf(game).reset();
+    $('menu-about').textContent = GAMES.find((g) => g.id === game).how;
     renderMenu();
     show($('menu'));
+    say('מי משחק?');
   },
   tick() {},
-  key(e) { if (e.key === 'Enter') startGame(); },
-  back() { leaveMenu(); go('home'); },
+  key(e) { if (e.key !== 'Enter') return; if (sheetOf != null) closeSheet(); else startGame(); },
+  back() { if (sheetOf != null) closeSheet(); else go('home'); },
 };
 
-// ---- settings (opened from home or from a game; goes back to where it was opened) ----
-let settingsFrom = 'home';
+// ---- settings ----
 S.settings = {
-  enter({ from } = {}) {
-    if (from === 'home' || from === 'menu') settingsFrom = from;
-    enterMenuWorld();
-    renderSettings();
-    show($('settings'));
-  },
+  enter() { enterMenuWorld(); renderSettings(); show($('settings')); },
   tick() {},
   key(e) { if (e.key === 'Enter') this.back(); },
-  back() { go(settingsFrom); },
+  back() { go('home'); },
 };
 $('settings-back').addEventListener('click', () => S.settings.back());
 
 function startGame() {
-  readMenuInputs();
   savePlayers(players);
   if (session.results.length !== players.length) resetSession();
   session.current = 0;
@@ -360,6 +365,7 @@ S.countdown = {
     phase = -1;
   },
   tick(now) {
+    if (hand.takeCross()) { pauseGame('manual', now); return; }
     const n = Math.floor((now - stateT) / 1000);
     if (n !== phase && n < 3) {
       phase = n;
@@ -437,25 +443,24 @@ function onWorldEvent(ev) {
   else if (ev.type === 'land') sfx.land();
 }
 
-// ---- welcome, parents (once before everything else, and from home) ----
-const WELCOMED = 'omeriland.welcomed';
-const seen = (key) => { try { return !!localStorage.getItem(key); } catch { return false; } };
+// ---- welcome, parents (from the opening and from the library) ----
+let welcomeFrom = 'home';
 S.welcome = {
-  enter() {
-    const first = !seen(WELCOMED);
-    $('welcome-box').innerHTML = welcomeHtml(first); $('welcome').scrollTop = 0; show($('welcome'));
+  enter({ from } = {}) {
+    welcomeFrom = from === 'open' ? 'open' : 'home';
+    $('welcome-box').innerHTML = welcomeHtml(); $('welcome').scrollTop = 0; show($('welcome'));
     $('welcome-go').addEventListener('click', () => this.back());
+    $('welcome-tv').addEventListener('click', () => go('setup'));
   },
   tick() {}, key(e) { if (e.key === 'Enter') this.back(); },
-  back() { try { localStorage.setItem(WELCOMED, '1'); } catch { /* ignore */ } go(seen('kooftzim.setupDone') ? 'home' : 'setup'); },
+  back() { go(welcomeFrom); },
 };
 
-// ---- parent setup guide (first visit, and from the menu) -----------------------------
+// ---- parent setup guide (from the parents' page and the settings) -----------------------------
 S.setup = {
   enter() {
     show($('setup'));
     showSetup($('setup-box'), (r) => {
-      try { localStorage.setItem('kooftzim.setupDone', '1'); } catch { /* ignore */ }
       if (r) {
         settings.device = r.device; settings.connection = r.connection;
         settings.display = r.display; saveSettings(settings);
@@ -699,7 +704,7 @@ S.end = {
     show($('end-record'), isBest);
     $('end-scores').innerHTML = scoresHtml(i);
     const next = (i + 1) % players.length;
-    $('end-next').innerHTML = players.length > 1 ? `▶ הבא בתור: ${escapeHtml(playerName(next))}` : '▶ עוד סיבוב!';
+    $('end-next').innerHTML = ic('play') + (players.length > 1 ? `הבא בתור: ${escapeHtml(playerName(next))}` : 'עוד סיבוב!');
     show($('end'));
     sfx.fanfare();
     say(`כל הכבוד${voiceIsLocal() ? ' ' + playerName(i) : ''}! ${meters} מטר${isBest ? '. שיא חדש!' : ''}`);
@@ -817,68 +822,71 @@ function showCharacters(who) {
 
 // ---- lobby and settings rendering ----
 const otherAge = { boy: 'man', girl: 'woman', man: 'boy', woman: 'girl', boy2: 'grandpa', girl2: 'grandma', grandpa: 'boy2', grandma: 'girl2' };
+const label = (i) => escapeHtml(players[i].name.trim() || String(i + 1));
+function segment(id, options, value, pick) {
+  $(id).innerHTML = options.map(([v, html]) => `<button class="${v === value ? 'on' : ''}" data-v="${v}">${html}</button>`).join('');
+  $(id).querySelectorAll('button').forEach((b, k) => b.addEventListener('click', () => { pick(options[k][0]); saveSettings(settings); renderMenu(); }));
+}
 function renderMenu() {
   savePlayers(players);
-  world.setRunnerLook(COLORS[focusPlayer], players[focusPlayer].avatar, focusPlayer + 1);
-  ownWorld()?.setPartner(null);
-  const duo = together() ? groupFrom(focusPlayer - (focusPlayer % 2)) : [focusPlayer]; // this player's pair
-  if (game === 'garden') magic.showGarden(duo);
-  const best = loadBest(), wrap = $('player-cards');
-  wrap.innerHTML = '';
-  wrap.classList.toggle('full', players.length >= 4);
-  players.forEach((p, i) => {
-    const card = document.createElement('div');
-    card.className = `pcard${i === focusPlayer ? ' focus' : ''}`;
-    card.style.setProperty('--c', COLORS[i]);
-    const rec = best[playerName(i)];
-    card.innerHTML = `
-      <button class="pick-avatar" title="החלפת דמות"><span>${faceOf(i)}</span><small>🔄 ${PEOPLE[p.avatar].name}</small></button>
-      <input class="name" maxlength="14" placeholder="שחקן ${i + 1}" value="${escapeHtml(p.name)}">
-      <div class="ages"><button class="age-step" data-d="-1">−</button><span class="age-val${p.age >= ADULT_AGE ? ' adult' : ''}"><small>גיל</small>${ageLabel(p.age)}</span><button class="age-step" data-d="1">+</button></div>
-      <div class="pcard-row"><button class="practice-btn">🤸 אימון</button>${players.length > 1 ? '<button class="remove" title="הסרה">✕</button>' : ''}</div>
-      <div class="best">${game === 'garden' ? `🌱 ${magic.count([i])} צמחים` : game === 'giant' ? `🍎 ${sleepy.count(playerName(i))} פירות` : WORLDS[game] ? `⭐ ${loadTotal(game, playerName(i))} כוכבים` : rec ? `🏆 ${rec} מ'` : '&nbsp;'}</div>`;
-    const change = (fn) => () => { readMenuInputs(); fn(); renderMenu(); };
-    card.querySelector('.name').addEventListener('input', () => { readMenuInputs(); savePlayers(players); });
-    card.querySelector('.name').addEventListener('focus', () => { focusPlayer = i; world.setRunnerLook(COLORS[i], players[i].avatar, i + 1); });
-    card.querySelector('.practice-btn').addEventListener('click', () => { readMenuInputs(); savePlayers(players); focusPlayer = i; go('practice', { player: i }); });
-    card.querySelector('.pick-avatar').addEventListener('click', change(() => {
-      // the first press shows this player's character; the next ones change it
-      if (focusPlayer === i) players[i].avatar = AVATARS[(AVATARS.indexOf(players[i].avatar) + 1) % AVATARS.length];
-      focusPlayer = i;
-    }));
-    card.querySelectorAll('.age-step').forEach((b) => b.addEventListener('click', change(() => {
-      const was = players[i].age >= ADULT_AGE;
-      players[i].age = Math.max(MIN_AGE, Math.min(MAX_AGE, players[i].age + +b.dataset.d));
-      const grown = players[i].age >= ADULT_AGE, drawnGrown = !!PEOPLE[players[i].avatar].grown;
-      if (was !== grown && drawnGrown !== grown) players[i].avatar = otherAge[players[i].avatar]; // child ↔ adult
-      focusPlayer = i;
-    })));
-    card.querySelector('.remove')?.addEventListener('click', change(() => {
-      players.splice(i, 1); resetSession(); focusPlayer = Math.min(focusPlayer, players.length - 1);
-    }));
-    wrap.appendChild(card);
-  });
-  if (players.length < 4) {
-    const add = document.createElement('button');
-    add.className = 'pcard add';
-    add.innerHTML = '<span>＋</span><div>שחקן</div>';
-    add.addEventListener('click', () => {
-      readMenuInputs();
-      const used = new Set(players.map((q) => q.avatar));
-      const avatar = AVATARS.find((a) => !used.has(a)) ?? 'boy';
-      players.push({ name: '', age: PEOPLE[avatar].grown ? ADULT_AGE : 6, avatar });
-      resetSession(); focusPlayer = players.length - 1; renderMenu();
-    });
-    wrap.appendChild(add);
-  }
+  const wrap = $('player-cards');
+  wrap.classList.toggle('many', players.length > 2);
+  wrap.innerHTML = players.map((p, i) => `<div class="pcard" style="--c:${COLORS[i]}">
+      <button class="pick-avatar" data-i="${i}" aria-label="להחליף דמות" title="להחליף דמות">${faceOf(i)}</button>
+      <div class="pcard-name"><b>${label(i)}</b><button class="edit-btn round-btn" data-i="${i}" aria-label="שם, גיל ודמות" title="שם, גיל ודמות">${ic('pencil')}</button></div>
+    </div>`).join('');
+  wrap.querySelectorAll('.pick-avatar').forEach((b) => b.addEventListener('click', () => {
+    const p = players[+b.dataset.i]; p.avatar = AVATARS[(AVATARS.indexOf(p.avatar) + 1) % AVATARS.length]; renderMenu();
+  }));
+  wrap.querySelectorAll('.edit-btn').forEach((b) => b.addEventListener('click', () => openSheet(+b.dataset.i)));
+  show($('add-player'), players.length < 4);
   show($('seg-together'), TOGETHER_GAMES.includes(game) && players.length > 1);
-  $('seg-together').innerHTML = [[1, '👥 שניים ביחד'], [0, '👤 בתורות']].map(([v, t]) => `<button class="${v === +settings.together ? 'on' : ''}" data-v="${v}">${t}</button>`).join('');
-  $('seg-together').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { readMenuInputs(); settings.together = !!+b.dataset.v; saveSettings(settings); renderMenu(); }));
+  segment('seg-together', [[true, `${ic('people')}ביחד`], [false, `${ic('one')}בתורות`]], !!settings.together, (v) => { settings.together = v; });
   show($('seg-garden'), game === 'garden');
-  $('seg-garden').innerHTML = [['plants', '🌳 צמחים'], ['animals', '🦩 חיות']].map(([v, t]) => `<button class="${v === settings.gardenPath ? 'on' : ''}" data-v="${v}">${t}</button>`).join('');
-  $('seg-garden').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { readMenuInputs(); settings.gardenPath = b.dataset.v; saveSettings(settings); renderMenu(); }));
-  const about = GAMES.find((g) => g.id === game).how;
-  $('menu-together').innerHTML = about ? about : duo.length > 1 ? `🌱 הגן המשותף של ${escapeHtml(names(duo))}: <b>${magic.count(duo)}</b> צמחים` : session.together && game === 'runner' ? `🤝 ביחד עד עכשיו: <b>${session.together}</b> מטר` : '';
+  segment('seg-garden', [['plants', 'צמחים'], ['animals', 'חיות']], settings.gardenPath, (v) => { settings.gardenPath = v; });
+}
+$('add-player').addEventListener('click', () => {
+  const used = new Set(players.map((q) => q.avatar)), avatar = AVATARS.find((a) => !used.has(a)) ?? 'boy';
+  players.push({ name: '', age: PEOPLE[avatar].grown ? ADULT_AGE : 6, avatar });
+  resetSession(); sfx.join(); renderMenu();
+});
+
+// One player's page: name, age and character (everything that only a parent needs is here).
+function closeSheet() { sheetOf = null; show($('sheet'), false); hand.hold(600); renderMenu(); }
+function openSheet(i) { sheetOf = i; hand.hold(600); renderSheet(); show($('sheet')); }
+function scoreOf(i) {
+  if (game === 'garden') return `${magic.count([i])} צמחים בגן`;
+  if (game === 'giant') return `${sleepy.count(playerName(i))} פירות`;
+  if (WORLDS[game]) return `${loadTotal(game, playerName(i))} כוכבים`;
+  const best = loadBest()[playerName(i)]; return best ? `שיא: ${best} מטר` : '';
+}
+function renderSheet() {
+  const i = sheetOf, p = players[i], box = $('sheet-box');
+  box.style.setProperty('--c', COLORS[i]);
+  box.innerHTML = `<div id="sheet-face">${faceOf(i)}</div>
+    <div class="sheet-fields">
+      <input id="sheet-name" maxlength="14" aria-label="שם" placeholder="איך קוראים לשחקן ${i + 1}?" value="${escapeHtml(p.name)}">
+      <div class="ages"><button class="age-step" data-d="-1" aria-label="פחות">−</button><span id="sheet-age">${p.age >= ADULT_AGE ? '' : 'גיל '}${ageLabel(p.age)}</span><button class="age-step" data-d="1" aria-label="יותר">+</button></div>
+      <div id="sheet-score">${scoreOf(i)}</div>
+    </div>
+    <div id="sheet-looks">${AVATARS.map((a) => `<button data-a="${a}" class="${a === p.avatar ? 'on' : ''}" aria-label="${PEOPLE[a].name}" title="${PEOPLE[a].name}"><img src="${portrait(world.renderer, a, COLORS[i])}" alt=""></button>`).join('')}</div>
+    <nav class="navbar">
+      <button id="sheet-ok" class="big-btn">${ic('check')}מוכן</button>
+      ${game === 'runner' ? '<button id="sheet-practice" class="line-btn">אימון</button>' : ''}
+      ${players.length > 1 ? `<button id="sheet-remove" class="line-btn">${ic('bin')}להסיר</button>` : ''}
+    </nav>`;
+  const redo = (fn) => () => { fn(); savePlayers(players); renderSheet(); };
+  $('sheet-name').addEventListener('input', () => { p.name = $('sheet-name').value.trim(); savePlayers(players); });
+  box.querySelectorAll('.age-step').forEach((b) => b.addEventListener('click', redo(() => {
+    const was = p.age >= ADULT_AGE;
+    p.age = Math.max(MIN_AGE, Math.min(MAX_AGE, p.age + +b.dataset.d));
+    const grown = p.age >= ADULT_AGE, drawnGrown = !!PEOPLE[p.avatar].grown;
+    if (was !== grown && drawnGrown !== grown) p.avatar = otherAge[p.avatar]; // child ↔ adult
+  })));
+  box.querySelectorAll('[data-a]').forEach((b) => b.addEventListener('click', redo(() => { p.avatar = b.dataset.a; })));
+  $('sheet-ok').addEventListener('click', closeSheet);
+  $('sheet-practice')?.addEventListener('click', () => go('practice', { player: i }));
+  $('sheet-remove')?.addEventListener('click', () => { players.splice(i, 1); resetSession(); closeSheet(); });
 }
 
 function renderSettings() {
@@ -908,18 +916,15 @@ function renderSeg(id, options, current, onPick) {
   }));
 }
 
+// In "your TV" itself: what is missing, until the picture is there.
+let cameraSeen = false;
+$('video').addEventListener('playing', () => { cameraSeen = true; renderCamStatus(); });
 function renderCamStatus() {
-  const el = $('cam-status');
-  if (!el) return;
-  el.innerHTML = cameraOk
-    ? '📷 המצלמה מוכנה ✔'
-    : tracker.status === 'loading' || (!cameraError && !cameraOk)
-      ? '📷 מפעילים מצלמה…'
-      : '📷 המצלמה לא פועלת – אשרו גישה למצלמה בדפדפן וטענו מחדש';
-}
-
-function readMenuInputs() {
-  $('player-cards').querySelectorAll('.name').forEach((inp, i) => { if (players[i]) players[i].name = inp.value.trim(); });
+  const failed = !!cameraError && !cameraSeen;
+  show($('cam-msg'), !cameraSeen);
+  $('cam-msg').innerHTML = failed ? '<b>אין תמונה מהמצלמה</b><span>מאשרים גישה למצלמה בשורת הכתובת, וטוענים מחדש. התמונה נשארת במכשיר.</span>'
+    : '<b>כאן תראו את עצמכם</b><span>מאשרים את המצלמה. התמונה נשארת במכשיר.</span>';
+  $('cam-status').textContent = cameraOk ? 'המצלמה מוכנה' : cameraError ? 'המצלמה לא פועלת' : 'מפעילים מצלמה…';
 }
 
 $('start-btn').addEventListener('click', startGame);
@@ -1026,8 +1031,9 @@ function pauseGame(reason, now = performance.now()) {
   pause = { reason, phase: reason === 'lost' ? 'waiting' : 'paused', countEnd: 0, lastNum: null, lastSay: now };
   sfx.pause();
   music.setLevel(0.15);
-  say(reason === 'lost' ? (voiceIsLocal() ? `איפה ${names(whoIsMissing())}? לחזור לאמצע` : 'לחזור לאמצע') : 'הפסקה');
-  show($('pause'));
+  say(reason === 'lost' ? (voiceIsLocal() ? `איפה ${names(whoIsMissing())}? לחזור לאמצע` : 'לחזור לאמצע') : 'עצרנו. ממשיכים, או חוזרים לספרייה?');
+  $('pause-fan').innerHTML = GAMES.filter((g) => g.id !== game).slice(-3).map((g) => `<img src="${posterPicture(g.id)}" alt="">`).join('');
+  show($('pause')); showStop(); hand.hold(900); // opening the arms must not press anything
   renderPause(now);
 }
 
@@ -1036,7 +1042,7 @@ function startResumeCount(seconds, now) {
 }
 
 function resumeNow() {
-  pause = null;
+  pause = null; showStop();
   show($('pause'), false);
   music.setLevel(MUSIC_LEVEL[state] ?? 0.4);
   if (state === 'run') { world.onResume(motion); sfx.go(); say('קדימה!'); }
@@ -1075,28 +1081,19 @@ function updatePause(now) {
 }
 
 function renderPause() {
-  const p = pause, who = p.phase === 'waiting' ? whoIsMissing() : [];
-  const counting = p.phase === 'count';
-  show($('pause-count'), counting);
-  show($('pause-icon'), !counting);
-  if (counting) {
-    $('pause-title').textContent = 'עוד רגע…';
-    $('pause-step').textContent = '';
-  } else if (p.phase === 'waiting') {
-    $('pause-icon').innerHTML = who.map(avatarHtml).join(' ');
-    $('pause-title').textContent = `איפה ${names(who)}?`;
-    $('pause-step').innerHTML = motion.tooClose
-      ? '<span class="big-ico">🔙</span> צעד אחורה'
-      : '<span class="big-ico">🧍</span> לחזור לאמצע';
-  } else {
-    $('pause-icon').innerHTML = '<span class="emoji">⏸️</span>';
-    $('pause-title').textContent = 'הפסקה';
-    $('pause-step').textContent = '';
-  }
+  const p = pause, who = p.phase === 'waiting' ? whoIsMissing() : [], counting = p.phase === 'count';
+  const key = [p.phase, ...who, motion.tooClose].join(); if (p.drawn === key) return; p.drawn = key;
+  $('pause').classList.toggle('small', p.phase !== 'paused');
+  show($('pause-count'), counting); show($('pause-icon'), !counting);
+  $('pause-icon').innerHTML = who.map(avatarHtml).join(' ');
+  $('pause-title').textContent = counting ? 'עוד רגע…' : p.phase === 'waiting' ? `איפה ${names(who)}?` : 'עצרנו. מה עכשיו?';
+  $('pause-step').textContent = p.phase !== 'waiting' ? '' : motion.tooClose ? 'צעד אחורה' : 'לחזור לאמצע';
 }
 
 $('pause-resume').addEventListener('click', () => onResumePressed());
-$('pause-menu').addEventListener('click', () => go('menu'));
+$('pause-home').addEventListener('click', () => go('home'));
+$('pause-again').addEventListener('click', () => go('nextup', { needClear: false }));
+$('stop-btn').addEventListener('click', () => pauseGame('manual')); // by keyboard; a press anywhere stops too (below)
 window.addEventListener('pointerdown', (e) => {
   sfx.unlock();
   if (e.target.closest?.('#full-btn')) return; // its own click handler decides
@@ -1119,7 +1116,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (pause) {
     e.preventDefault();
-    if (k === 'Escape') go('menu');
+    if (k === 'Escape') go('home');
     else if ((k === 'Enter' || k === ' ') && !e.repeat) onResumePressed();
     return;
   }
@@ -1136,14 +1133,16 @@ window.addEventListener('keydown', (e) => {
 });
 
 // ---------------- hand control hints ----------------
+let crossShown = false;
 function updateHandHints() {
   // "raise a hand" tip on the menus, until someone has used it
-  const menus = ['home', 'menu', 'settings', 'setup'].includes(state);
+  const menus = ['home', 'menu', 'settings'].includes(state) && sheetOf == null;
   show($('hand-tip'), menus && cameraOk && !handUsed && !hand.active);
   // the X sign filling up (pauses the run, leaves practice)
-  const crossing = (state === 'run' || state === 'practice' || !!crewGame()) && !pause && hand.crossFill > 0.15;
+  const crossing = (PAUSABLE.includes(state) || state === 'practice') && !pause && hand.crossFill > 0.15;
   show($('cross-sign'), crossing);
-  if (crossing) $('cross-sign').style.setProperty('--f', hand.crossFill.toFixed(2));
+  if (crossing || crossShown) for (const id of ['cross-sign', 'stop-btn']) $(id).style.setProperty('--f', crossing ? hand.crossFill.toFixed(2) : '0');
+  crossShown = crossing;
 }
 
 // ---------------- main loop ----------------
@@ -1152,7 +1151,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   if (settings.fpsCap && now - last < 1000 / settings.fpsCap - 4) return;
   const dt = Math.min(0.05, (now - last) / 1000);
-  hand.frame(dt, now);
+  hand.frame(Math.min(0.2, (now - last) / 1000), now); // real time: the ring takes as long on a slow computer
   updateHandHints(now);
   if (pause) { // freeze the game clock: the turn timer and countdowns don't run
     const ms = now - last;
@@ -1166,6 +1165,9 @@ function frame(now) {
   frameTimes.push(now); while (frameTimes.length && now - frameTimes[0] > 1000) frameTimes.shift();
 
   S[state].tick(now, dt);
+  // Behind a full screen the 3D world rests, so the body detection gets the whole graphics chip.
+  // Two pictures are still drawn, to have the next world ready.
+  if (COVERED.includes(state) && coveredFrames++ > 1) return;
   const own = ownWorld();
   if (own) { // nothing of the run is needed
     own.update(dt, [motion, motion2]);
@@ -1193,7 +1195,7 @@ function frame(now) {
 
 window.kooftzim = { // for debugging in the console
   huntEye, hand, go, openGame, players: () => players, motion2, seats, world, gardenWorld, worldOf, settings, crewGame, motion, tracker, session, get state() { return state; }, get pause() { return pause; },
-  _test: { setCameraOk(v) { cameraOk = v; } }, // lets a test feed fake poses without a real camera
+  _test: { setCameraOk(v) { cameraOk = v; renderCamStatus(); } }, // lets a test feed fake poses without a real camera
 }; // for debugging in the console
 
 resetSession();
@@ -1201,7 +1203,7 @@ resetSession();
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('./sw.js').catch((err) => console.warn('offline mode unavailable', err));
 }
-// First visit: show the parent setup guide (device + TV connection).
-go(!seen(WELCOMED) ? 'welcome' : seen('kooftzim.setupDone') ? 'home' : 'setup');
+renderCamStatus();
+go('open');
 requestAnimationFrame(frame);
 startCamera();

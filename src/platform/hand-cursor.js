@@ -1,4 +1,4 @@
-// Hands-free control for every OmeriLand screen.
+// Hands-free control for every screen of Omi Land.
 //
 // Raise a hand → a hand cursor appears. Hold it over a button → a ring fills → the button
 // is pressed. Works with either hand, from across the room; no remote, mouse or touch.
@@ -7,6 +7,7 @@
 // Also detects the "X" sign (forearms crossed in front of the chest), used to pause a game,
 // where a raised hand is already part of the play.
 import { HAND } from '../config.js';
+import { oneHand } from '../omi/omi.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -36,7 +37,8 @@ export class HandCursor {
     this.crossSince = null; this.crossFill = 0;
     const el = this.el = document.createElement('div');
     el.id = 'hand-cursor'; el.hidden = true;
-    el.innerHTML = '<svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="42"/><circle class="arc" cx="50" cy="50" r="42"/></svg><span>✋</span>';
+    el.innerHTML = '<svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="42"/><circle class="arc" cx="50" cy="50" r="42"/></svg><span></span>';
+    el.querySelector('span').innerHTML = oneHand(); // Omi's hand
     this.arc = el.querySelector('.arc');
     document.body.appendChild(el);
   }

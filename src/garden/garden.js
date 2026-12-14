@@ -188,7 +188,7 @@ export function gardenScreens(app) {
       $('garden-end-title').textContent = `הגן של ${who.map(app.playerName).join(' ו')}`;
       $('garden-end-count').textContent = saved.visits > 1 ? `כבר ${saved.visits} ביקורים בגן 🌱` : 'הגן מתחיל לצמוח 🌱';
       const next = app.nextNames(), n = next ? 2 : 1;
-      $('garden-next').textContent = next ? `▶ עכשיו: ${next}` : '🌱 עוד פעם';
+      $('garden-next').textContent = next ? `עכשיו: ${next}` : 'עוד פעם';
       show($('garden-end'));
       speak('כל הכבוד. איזה גן יפה צמח כאן');
       autoAt = n > 1 ? performance.now() + 15000 : Infinity; // alone: stay and enjoy the garden

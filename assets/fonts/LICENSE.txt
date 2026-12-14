@@ -1,0 +1,6 @@
+The fonts in this folder are not part of Omi Land's own work.
+Karantina, Rubik and Fredoka are by their respective project authors, from Google Fonts,
+under the SIL Open Font License, Version 1.1: https://openfontlicense.org
+  https://fonts.google.com/specimen/Karantina
+  https://fonts.google.com/specimen/Rubik
+  https://fonts.google.com/specimen/Fredoka

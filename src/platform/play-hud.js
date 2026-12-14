@@ -36,7 +36,7 @@ export function scoreEnd(app, game, result) {
       $('play-end-title').textContent = r.title;
       $('play-end-count').innerHTML = `${free ? '' : `<span>⭐ × ${r.stars}</span>`}${r.extra ? `<span>${r.extra}</span>` : ''}`;
       $('play-end-total').textContent = r.who.length > 1 ? `${r.who.map(app.playerName).join(' ו')} ביחד` : free ? '' : `עד עכשיו: ${totals[0]} כוכבים`;
-      $('play-next').textContent = next ? `▶ עכשיו: ${next}` : '▶ עוד פעם';
+      $('play-next').textContent = next ? `עכשיו: ${next}` : 'עוד פעם';
       show($('play-end')); say(r.say);
       autoAt = next ? performance.now() + 12000 : Infinity;
     },

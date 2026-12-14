@@ -128,7 +128,7 @@ export function giantScreens(app) {
       $('giant-end-count').innerHTML = `<span>${R.fruits.map((f, i) => (f.taken ? FRUIT[i % 3] : '')).join('') || '🌙'}</span>${R.statues ? `<span>🗿 × ${R.statues}</span>` : ''}${R.sneezes ? `<span>🤧 × ${R.sneezes}</span>` : all ? '<span>🤫 בלי אף עיטוש!</span>' : ''}`;
       $('giant-end-total').textContent = who.length > 1 ? `${who.map(app.playerName).join(' ו')} ביחד` : `🍎 עד עכשיו: ${total[0]} פירות`;
       const next = app.nextNames();
-      $('giant-next').textContent = next ? `▶ עכשיו: ${next}` : '▶ עוד פעם';
+      $('giant-next').textContent = next ? `עכשיו: ${next}` : 'עוד פעם';
       show($('giant-end'));
       say(all && !R.sneezes ? 'כל הכבוד! בלי אף עיטוש!' : 'כל הכבוד!');
       autoAt = next ? performance.now() + 12000 : Infinity;

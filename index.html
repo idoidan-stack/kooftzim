@@ -2,20 +2,26 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <title>OmeriLand</title>
+  <title>Omi Land</title>
+  <link rel="preload" href="assets/fonts/karantina-hebrew.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/karantina-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/rubik-hebrew.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/rubik-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/fredoka-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="src/style.css">
   <link rel="stylesheet" href="src/game.css">
   <link rel="stylesheet" href="src/platform.css">
   <link rel="stylesheet" href="src/garden/garden.css">
   <link rel="stylesheet" href="src/giant/giant.css">
   <link rel="stylesheet" href="src/platform/play-hud.css">
+  <link rel="stylesheet" href="src/omi/omi.css">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#2f8fe8">
+  <meta name="theme-color" content="#23102f">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="48x48" href="icons/favicon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <meta name="apple-mobile-web-app-title" content="OmeriLand">
+  <meta name="apple-mobile-web-app-title" content="Omi Land">
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -35,7 +41,8 @@
     </div>
   </div>
 
-  <div id="cam"><video id="video" playsinline muted></video><canvas id="skel" width="320" height="180"></canvas></div>
+  <!-- "your TV": the live picture, in the same frame on every screen -->
+  <div id="cam"><div id="cam-in"><video id="video" playsinline muted></video><canvas id="skel" width="320" height="180"></canvas><div id="cam-msg" hidden></div></div></div>
   <div id="pose-panel" hidden>
     <canvas id="pose-target" width="240" height="210"></canvas>
     <div class="pose-meter"><div id="pose-fill"></div></div>
@@ -51,50 +58,86 @@
   <!-- menus: your character, copying you, on the right (the 3D picture shows through the frame) -->
   <div id="me-frame" hidden><span>הדמות שלך</span></div>
 
-  <!-- OmeriLand home: choose a game -->
-  <section id="home" class="screen menu-screen" hidden>
-    <h1 class="logo"><b>Omeri</b><i>Land</i></h1>
-    <div class="tagline">משחקים עם כל הגוף!</div>
-    <div id="game-cards"></div>
-    <nav class="navbar">
-      <button class="nav-btn" data-go="settings">⚙️ הגדרות</button>
-      <button class="nav-btn" data-go="setup">📺 חיבור לטלוויזיה</button>
-      <button class="nav-btn" data-go="welcome">👋 להורים</button>
-    </nav>
+  <!-- opening: Omi climbs out of the TV and says hello -->
+  <section id="open" class="omi-screen" hidden>
+    <div class="tv-legs"></div>
+    <div class="open-omi"><div class="hop" data-omi="wave" data-sticker="9"></div></div>
+    <div class="open-text"><h1>היי!<br>אני Omi</h1><p>וזה אתם, בתוך הטלוויזיה! משחקים עם כל הגוף.</p></div>
+    <button id="open-go">
+      <span class="ring-hand"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle class="arc" id="open-arc" cx="50" cy="50" r="44" stroke-width="7"/></svg><span id="open-hand"></span></span>
+      <span id="open-ask">עוד רגע<br>מתחילים</span>
+    </button>
+    <ul class="beats">
+      <li class="on"><span data-omi="wave" data-crop="40 40 420 400"></span>מנופפים לשלום</li>
+      <li><span data-omi="cross" data-crop="40 40 320 400"></span>לומדים לעצור</li>
+      <li><span data-ic="play"></span>בוחרים משחק</li>
+      <li class="parents"><button class="link-btn" data-go="welcome">להורים: פרטיות ובטיחות</button></li>
+    </ul>
   </section>
 
-  <!-- the lobby of the chosen game: players -->
-  <section id="menu" class="screen menu-screen" hidden>
-    <h1 class="logo small"><b id="lobby-title">Runner</b></h1>
-    <div id="player-cards"></div>
-    <div class="lobby-choices"><div class="seg" id="seg-garden" hidden></div><div class="seg" id="seg-together" hidden></div></div>
-    <div id="menu-together"></div>
-    <nav class="navbar">
-      <button class="nav-btn" data-go="home">🏠 ראשי</button>
-      <button id="start-btn" class="big-btn">▶ קדימה, לדרך!</button>
-      <button class="nav-btn" data-go="settings">⚙️ הגדרות</button>
-    </nav>
+  <!-- learning to stop a game: once, before the first one -->
+  <section id="teach" class="omi-screen" hidden>
+    <div class="teach-ring">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><circle class="arc" id="teach-arc" cx="50" cy="50" r="46" stroke-width="4.6"/></svg>
+      <div id="teach-omi"></div>
+    </div>
+    <div class="teach-text"><h1 id="teach-title"></h1><p id="teach-how"></p></div>
+    <button id="teach-skip" class="line-btn">דילוג</button>
   </section>
+
+  <!-- the library: choose a game -->
+  <section id="home" class="omi-screen" hidden>
+    <div id="hero"><img alt=""><img alt=""></div>
+    <h1 class="logo" data-logo aria-label="Omi Land"></h1>
+    <div class="tools">
+      <button class="round-btn" data-go="settings" aria-label="הגדרות" title="הגדרות"><i data-ic="gear"></i></button>
+      <button class="round-btn" data-go="welcome" aria-label="להורים" title="להורים"><i data-ic="heart"></i></button>
+    </div>
+    <div class="hero-text"><h2 id="hero-name"></h2><p id="hero-about"></p><button id="hero-play" class="big-btn"><i data-ic="play"></i>לשחק</button></div>
+    <div id="peek"></div>
+    <div id="shelf"></div>
+    <div id="peek-hands"></div>
+    <button id="shelf-more" class="round-btn white" aria-label="עוד משחקים" title="עוד משחקים"><i data-ic="left"></i></button>
+  </section>
+
+  <!-- the lobby of the chosen game: who is playing -->
+  <section id="menu" class="omi-screen" hidden>
+    <div class="who-omi" data-omi="cheer" data-sticker="9"></div>
+    <div class="who-side">
+      <h1>מי משחק?</h1>
+      <p id="menu-about"></p>
+      <div id="player-cards"></div>
+      <div class="lobby-choices"><div class="seg" id="seg-together" hidden></div><div class="seg" id="seg-garden" hidden></div></div>
+    </div>
+    <nav class="who-nav">
+      <button class="white-btn" data-go="home"><i data-ic="shelf"></i>לספרייה</button>
+      <button id="add-player" class="line-btn"><i data-ic="people"></i>להוסיף</button>
+    </nav>
+    <button id="start-btn" class="big-btn"><i data-ic="play"></i>לשחק</button>
+  </section>
+
+  <!-- one player: name, age, character -->
+  <section id="sheet" class="screen" hidden><div class="sheet-box" id="sheet-box"></div></section>
 
   <!-- settings -->
-  <section id="settings" class="screen menu-screen" hidden>
-    <h2 class="screen-title">⚙️ הגדרות</h2>
+  <section id="settings" class="omi-screen" hidden>
+    <h1 class="side-title">הגדרות</h1>
     <div class="settings">
-      <div class="setting"><span>⏱️ אורך תור</span><div class="seg" id="seg-turn"></div></div>
-      <div class="setting"><span>📺 חיבור למסך</span><div class="seg" id="seg-display"></div></div>
-      <div class="setting"><span>✋ בחירה ביד</span><div class="seg" id="seg-dwell"></div></div>
-      <div class="setting"><span>🎥 מבט בריצה</span><div class="seg" id="seg-view"></div></div>
-      <div class="setting"><span>🎨 גרפיקה</span><div class="seg" id="seg-quality"></div></div>
-      <div class="setting"><span>🔊 צלילים</span><div class="seg" id="seg-sound"></div></div>
-      <div class="setting"><span>🎵 מוזיקה</span><div class="seg" id="seg-music"></div></div>
+      <div class="setting"><span>אורך תור</span><div class="seg" id="seg-turn"></div></div>
+      <div class="setting"><span>חיבור למסך</span><div class="seg" id="seg-display"></div></div>
+      <div class="setting"><span>בחירה ביד</span><div class="seg" id="seg-dwell"></div></div>
+      <div class="setting"><span>מבט בריצה</span><div class="seg" id="seg-view"></div></div>
+      <div class="setting"><span>גרפיקה</span><div class="seg" id="seg-quality"></div></div>
+      <div class="setting"><span>צלילים</span><div class="seg" id="seg-sound"></div></div>
+      <div class="setting"><span>מוזיקה</span><div class="seg" id="seg-music"></div></div>
     </div>
     <div id="cam-status"></div>
     <nav class="navbar">
-      <button id="settings-back" class="big-btn">✔ סיום</button>
-      <button id="sync-btn" class="nav-btn">⏱️ בדיקת סנכרון</button>
-      <button class="nav-btn" data-go="setup">📺 מדריך חיבור</button>
+      <button id="settings-back" class="big-btn"><i data-ic="shelf"></i>לספרייה</button>
+      <button id="sync-btn" class="nav-btn"><i data-ic="clock"></i>בדיקת סנכרון</button>
+      <button class="nav-btn" data-go="setup"><i data-ic="tv"></i>מדריך חיבור</button>
     </nav>
-    <div class="keys-help">מקלדת: F מסך מלא · Enter דילוג · Esc חזרה · D דיבאג (ואז רווח/↑ ↓ ← → 1-4 משחקים)</div>
+    <div class="keys-help" dir="rtl">מקלדת: F מסך מלא · Enter דילוג · Esc חזרה · D דיבאג (ואז רווח/↑ ↓ ← → 1-4 משחקים)</div>
   </section>
 
   <!-- next up / calibration / countdown -->
@@ -108,8 +151,8 @@
     </div>
     <div id="countdown" hidden></div>
     <nav class="navbar">
-      <button class="nav-btn" data-go="menu">🏠 יציאה</button>
-      <button class="nav-btn skip-btn">⏭ דילוג</button>
+      <button class="nav-btn" data-go="home"><i data-ic="shelf"></i>לספרייה</button>
+      <button class="nav-btn skip-btn">דילוג<i data-ic="skip"></i></button>
     </nav>
   </section>
 
@@ -120,7 +163,7 @@
     <div class="end-stats"><span id="end-stars"></span><span id="end-record" hidden>🏆 שיא חדש!</span></div>
     <div id="end-scores"></div>
     <nav class="navbar">
-      <button class="nav-btn" data-go="menu">🏠 יציאה</button>
+      <button class="nav-btn" data-go="home"><i data-ic="shelf"></i>לספרייה</button>
       <button class="big-btn skip-btn" id="end-next"></button>
     </nav>
   </section>
@@ -138,7 +181,7 @@
     <div id="garden-end-title"></div>
     <div id="garden-end-count"></div>
     <nav class="navbar">
-      <button class="nav-btn" data-go="menu">🏠 יציאה</button>
+      <button class="nav-btn" data-go="home"><i data-ic="shelf"></i>לספרייה</button>
       <button id="garden-next" class="big-btn"></button>
     </nav>
   </section>
@@ -158,7 +201,7 @@
     <div id="giant-end-count"></div>
     <div id="giant-end-total"></div>
     <nav class="navbar">
-      <button class="nav-btn" data-go="menu">🏠 יציאה</button>
+      <button class="nav-btn" data-go="home"><i data-ic="shelf"></i>לספרייה</button>
       <button id="giant-next" class="big-btn"></button>
     </nav>
   </section>
@@ -175,21 +218,25 @@
     <div id="play-end-count"></div>
     <div id="play-end-total"></div>
     <nav class="navbar">
-      <button class="nav-btn" data-go="menu">🏠 יציאה</button>
+      <button class="nav-btn" data-go="home"><i data-ic="shelf"></i>לספרייה</button>
       <button id="play-next" class="big-btn"></button>
     </nav>
   </section>
 
-  <!-- pause: any key / click, or the player left the camera -->
+  <!-- the sign that is always on the screen in a game: this is how you stop -->
+  <button id="stop-btn" hidden aria-label="לעצור"><span><i data-omi="cross" data-crop="30 10 340 350"></i></span><b>לעצור</b></button>
+
+  <!-- stopped: crossed arms, any key or click, or the player left the camera -->
   <section id="pause" class="screen" hidden>
-    <div id="pause-icon" class="huge"></div>
-    <div id="pause-title" class="turn-title"></div>
+    <div id="pause-icon"></div>
+    <div id="pause-title"></div>
     <div id="pause-step" class="turn-step"></div>
     <div id="pause-count" hidden></div>
-    <div class="pause-btns">
-      <button id="pause-resume" class="big-btn">▶ להמשיך</button>
-      <button id="pause-menu" class="big-btn secondary">🏠 יציאה</button>
+    <div class="pause-cards">
+      <button id="pause-resume" class="pause-card go"><span data-omi="cheer" data-sticker="8"></span><b>ממשיכים</b></button>
+      <button id="pause-home" class="pause-card"><span id="pause-fan"></span><b>לספרייה</b></button>
     </div>
+    <button id="pause-again" class="line-btn"><i data-ic="again"></i>מתחילים מחדש</button>
   </section>
 
   <!-- welcome, parents: what it is, how it works, what children get from it -->
@@ -206,7 +253,7 @@
     <div id="practice-title">🤸 אימון – כל התנועות!</div>
     <div id="practice-tiles"></div>
     <div id="practice-hint"></div>
-    <button id="practice-exit" class="big-btn secondary" data-slow="1.6">🏁 סיום</button>
+    <button id="practice-exit" class="big-btn" data-slow="1.6">סיום</button>
   </section>
 
   <!-- sync test: measures how late the TV shows the picture -->
@@ -219,17 +266,17 @@
     </div>
     <div id="sync-dots"></div>
     <nav class="navbar">
-      <button class="nav-btn" data-go="settings">→ חזרה</button>
-      <button id="sync-save" class="big-btn" hidden>✔ שמירה</button>
-      <button id="sync-again" class="nav-btn" hidden>↻ שוב</button>
+      <button class="nav-btn" data-go="settings">חזרה</button>
+      <button id="sync-save" class="big-btn" hidden><i data-ic="check"></i>שמירה</button>
+      <button id="sync-again" class="nav-btn" hidden><i data-ic="again"></i>שוב</button>
     </nav>
   </section>
 
   <!-- on every screen -->
-  <button id="full-btn" title="מסך מלא (F)"></button>
-  <button id="music-btn" hidden>🎵</button>
-  <div id="cross-sign" hidden><span>🙅</span><i></i></div>
-  <div id="hand-tip" hidden>✋ יד למעלה, ולהחזיק על כפתור עד שהעיגול מתמלא</div>
+  <button id="full-btn" class="round-btn" title="מסך מלא (F)" aria-label="מסך מלא"></button>
+  <button id="music-btn" class="round-btn" hidden aria-label="מוזיקה"><i data-ic="note"></i></button>
+  <div id="cross-sign" hidden><div data-omi="cross" data-crop="30 10 340 350"></div></div>
+  <div id="hand-tip" hidden>יד למעלה, ולהחזיק עד שהעיגול מתמלא</div>
   <div id="toast" hidden></div>
 
   <pre id="debug" dir="ltr" hidden></pre>

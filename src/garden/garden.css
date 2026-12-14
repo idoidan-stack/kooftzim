@@ -4,7 +4,7 @@
 #garden-steps span { font-size: 4vh; line-height: 1.3; opacity: 0.35; filter: grayscale(0.8); transition: opacity 0.8s, transform 0.8s, filter 0.8s; }
 #garden-steps .done { opacity: 0.9; filter: none; }
 #garden-steps .on { opacity: 1; filter: none; transform: scale(1.35); }
-#calm-panel { position: absolute; right: 2vw; top: 50%; transform: translateY(-50%); width: 25vw; display: flex; flex-direction: column; align-items: center; gap: 0.6vh; text-align: center; padding: 2vh 1vw 1vh; box-sizing: border-box; border-radius: 4vh; background: rgba(35, 45, 90, 0.42); }
+#calm-panel { position: absolute; right: 2vw; top: 42%; transform: translateY(-50%); width: 25vw; display: flex; flex-direction: column; align-items: center; gap: 0.6vh; text-align: center; padding: 2vh 1vw 1vh; box-sizing: border-box; border-radius: 4vh; background: rgba(35, 45, 90, 0.42); }
 #calm-pose { width: min(22vw, 40vh); height: min(22vw, 40vh); }
 #calm-name { font-size: 6vh; font-weight: 900; line-height: 1.1; text-shadow: 0 0.3vh 1.2vh rgba(25, 35, 75, 0.75), 0 0 0.6vh rgba(25, 35, 75, 0.8); }
 #calm-hint { font-size: 3.6vh; font-weight: 800; min-height: 9vh; text-shadow: 0 0.2vh 1vh rgba(25, 35, 75, 0.85), 0 0 0.5vh rgba(25, 35, 75, 0.9); }
@@ -13,17 +13,3 @@
 #garden-end-title { font-size: 9vh; font-weight: 900; text-shadow: 0 0.4vh 1.6vh rgba(25, 45, 75, 0.7); }
 #garden-end-count { font-size: 4vh; font-weight: 800; text-shadow: 0 0.3vh 1.2vh rgba(25, 45, 75, 0.8); }
 #garden-end .navbar { position: absolute; bottom: 3vh; left: 0; right: 0; }
-#garden-end .big-btn, body[data-game="garden"] #start-btn { background: #2f9e63; box-shadow: 0 0.9vh 0 #1d6e43, 0 1.5vh 2.5vh rgba(0, 0, 0, 0.3); }
-body[data-screen="gardenEnd"] #cam { display: none; } /* nothing but the garden */
-
-body[data-game="garden"] #lobby-title { color: #b9f2b0; text-shadow: 0 0.6vh 0 #2a7a4b, 0 1.2vh 2vh rgba(0, 0, 0, 0.3); }
-body[data-game="garden"] .practice-btn { display: none; }
-body[data-game="garden"] .pcard-row { justify-content: center; }
-button.game-card b { white-space: nowrap; font-size: clamp(2.5vh, 2.7vw, 6vh); }
-
-/* two players together / one after the other */
-:is(#seg-together, #seg-garden) { border: none; gap: 1.2vh; overflow: visible; }
-:is(#seg-together, #seg-garden) button { font-size: 2.8vh; padding: 1vh 2.6vh; min-height: 7vh; border-radius: 2vh; background: rgba(255, 255, 255, 0.16); }
-:is(#seg-together, #seg-garden) button.on { background: #b9f2b0; color: #174a2d; }
-#turn .turn-title { max-width: 50vw; }
-body.pair #cam.side video, body.pair #cam.side canvas { object-fit: contain; } /* both players in the picture */

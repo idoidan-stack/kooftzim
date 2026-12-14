@@ -100,7 +100,7 @@ export function showSetup(root, onDone, current = {}) {
           <span class="ic">${d.icon}</span><b>${d.name}</b><small>${d.sub}</small>
           ${d.id === guessDevice() ? '<em>המכשיר הזה</em>' : ''}
         </button>`).join('')}</div>
-      <div class="setup-nav"><button class="big-btn" data-next>הבא ←</button><button class="nav-btn" data-skip>🏠 דילוג לאומרילנד</button></div>`;
+      <div class="setup-nav"><button class="big-btn" data-next>הבא</button><button class="nav-btn" data-skip>דילוג</button></div>`;
     root.querySelectorAll('[data-d]').forEach((b) => b.addEventListener('click', () => { device = b.dataset.d; step1(); }));
     root.querySelector('[data-next]').addEventListener('click', step2);
     root.querySelector('[data-skip]').addEventListener('click', () => onDone(null));
@@ -116,7 +116,7 @@ export function showSetup(root, onDone, current = {}) {
         <button class="setup-card wide ${c.id === conn ? 'on' : ''}" data-c="${c.id}">
           <span class="ic">${c.icon}</span><b>${c.name}</b>${c.best ? '<em>⭐ מומלץ</em>' : ''}<small>${esc(c.why)}</small>
         </button>`).join('')}</div>
-      <div class="setup-nav"><button class="big-btn" data-next>הבא ←</button><button class="nav-btn" data-back>→ חזרה</button></div>`;
+      <div class="setup-nav"><button class="big-btn" data-next>הבא</button><button class="nav-btn" data-back>חזרה</button></div>`;
     root.querySelectorAll('[data-c]').forEach((b) => b.addEventListener('click', () => { conn = b.dataset.c; step2(); }));
     root.querySelector('[data-next]').addEventListener('click', step3);
     root.querySelector('[data-back]').addEventListener('click', step1);
@@ -132,9 +132,9 @@ export function showSetup(root, onDone, current = {}) {
         <div><h3>לחוויה הכי טובה</h3><ul class="tips">${TIPS.map(([i, t]) => `<li><span>${i}</span>${esc(t)}</li>`).join('')}</ul></div>
       </div>
       <div class="setup-nav">
-        ${c.display === 'wireless' ? '<button class="big-btn" data-sync>⏱️ בדיקת סנכרון</button>' : ''}
-        <button class="big-btn ${c.display === 'wireless' ? 'secondary' : ''}" data-done>✔ מוכנים!</button>
-        <button class="nav-btn" data-back>→ חזרה</button>
+        ${c.display === 'wireless' ? '<button class="big-btn" data-sync>בדיקת סנכרון</button>' : ''}
+        <button class="big-btn ${c.display === 'wireless' ? 'secondary' : ''}" data-done>מוכנים!</button>
+        <button class="nav-btn" data-back>חזרה</button>
       </div>`;
     const finish = (syncNow) => onDone({ device, connection: conn, display: c.display, syncNow });
     root.querySelector('[data-done]').addEventListener('click', () => finish(false));
