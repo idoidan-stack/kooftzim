@@ -311,4 +311,18 @@ export const RESCUE_AGES = {
 };
 export const RESCUE = { introSec: 4.8, stageIntro: 4.2, happySec: 4.2, maxSec: [30, 38, 40, 38], flames: 5, branches: [0.24, 0.5, 0.76], waitSec: 5 };
 
+// ---- The shy friend: read his ears, come slowly, wait, be small, and in the end a hug ------------------
+export const SHY_AGES = {
+  steps: [5, 7, 9],                 // small steps each time he lets you come closer
+  waits: [3, 3, 4],                 // how many times he asks to wait
+  calmSec: [2, 2.8, 3.6],           // how long to wait quietly
+  warnSec: [1.7, 1.3, 1],           // from ears down until it counts
+  moveLimit: [0.5, 0.38, 0.3],      // how much one may move while waiting (torso lengths); larger = easier
+  fast: [5, 4.4, 3.8],              // more steps a second than this is running, and too much for him
+  low: [0.2, 0.24, 0.28],           // how deep to crouch (torso lengths)
+  lowSec: [1, 1.5, 2],              // ...and for how long
+  remind: [1, 0.4, 0],              // how often a sign comes with a picture and a voice, after its first time
+};
+export const SHY = { introSec: 6, gapSec: 1.5, hideSec: 2.6, helpSec: 13, mirrorSec: 9, hugSec: 7.5, mercy: 0.8 }; // helpSec: after this long he helps by himself; mercy: after every fright he needs less
+
 export const BAND = { rounds: 8, introBars: 2, finaleBars: 8, again: 1 }; // again: how many times a missed move comes back

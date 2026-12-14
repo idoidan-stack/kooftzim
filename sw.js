@@ -1,6 +1,6 @@
 // Offline support: on the first visit every file of the game is saved on the device,
 // so afterwards it opens and plays without internet. Bump VERSION to ship an update.
-const VERSION = 'omiland-v15';
+const VERSION = 'omiland-v16';
 const FILES = [
   './',
   './index.html',
@@ -43,6 +43,8 @@ const FILES = [
   './assets/games/rescue.webp',
   './assets/games/runner-poster.webp',
   './assets/games/runner.webp',
+  './assets/games/shy-poster.webp',
+  './assets/games/shy.webp',
   './assets/games/snow-poster.webp',
   './assets/games/snow.webp',
   './assets/games/wings-poster.webp',
@@ -84,6 +86,10 @@ const FILES = [
   './src/blink/sense.js',
   './src/blink/worker.js',
   './src/blink/world.js',
+  './src/shy/friend.js',
+  './src/shy/rules.js',
+  './src/shy/shy.js',
+  './src/shy/world.js',
   './src/hunt/hunt.js',
   './src/hunt/rules.js',
   './src/hunt/world.js',

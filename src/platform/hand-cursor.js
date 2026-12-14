@@ -92,6 +92,7 @@ export class HandCursor {
     if (on) { this.crossSince ??= t; this.crossFill = clamp((t - this.crossSince) / HAND.crossMs, 0, 1); }
     else { this.crossSince = null; this.crossFill = 0; }
   }
+  rest() { this._cross(false); } // the X sign does not count now (a hug looks just like it)
   // True once, when the X sign has been held long enough.
   takeCross() {
     if (this.crossFill < 1) return false;

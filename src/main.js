@@ -49,6 +49,8 @@ import { HuntWorld } from './hunt/world.js';
 import { huntScreens } from './hunt/hunt.js';
 import { OwlWorld } from './blink/world.js';
 import { blinkScreens } from './blink/blink.js';
+import { ShyWorld } from './shy/world.js';
+import { shyScreens } from './shy/shy.js';
 
 const $ = (id) => document.getElementById(id);
 drawPage(); // Omi, the icons and the logo
@@ -59,7 +61,7 @@ const settings = loadSettings();
 setSoundEnabled(settings.sound);
 music.setEnabled(settings.music);
 // Music volume on each screen (1 = full, during the run).
-const MUSIC_LEVEL = { open: 0.5, teach: 0.3, home: 0.5, menu: 0.45, settings: 0.4, nextup: 0.45, calibrate: 0.3, countdown: 0.6, run: 1, end: 0.35, practice: 0.7, garden: 0.9, gardenEnd: 0.9, giant: 0.75, giantEnd: 0.9, moon: 0.8, moonEnd: 0.9, wings: 0.9, wingsEnd: 0.8, kitchen: 0.6, kitchenEnd: 0.8, climb: 0.7, climbEnd: 0.8, band: 0, bandEnd: 0.8, snow: 0.75, snowEnd: 0.8, paint: 0.9, paintEnd: 0.8, rescue: 0.75, rescueEnd: 0.8, keeper: 0.7, keeperEnd: 0.8, hunt: 0.75, huntEnd: 0.9, blink: 0.45, blinkEnd: 0.8 };
+const MUSIC_LEVEL = { open: 0.5, teach: 0.3, home: 0.5, menu: 0.45, settings: 0.4, nextup: 0.45, calibrate: 0.3, countdown: 0.6, run: 1, end: 0.35, practice: 0.7, garden: 0.9, gardenEnd: 0.9, giant: 0.75, giantEnd: 0.9, moon: 0.8, moonEnd: 0.9, wings: 0.9, wingsEnd: 0.8, kitchen: 0.6, kitchenEnd: 0.8, climb: 0.7, climbEnd: 0.8, band: 0, bandEnd: 0.8, snow: 0.75, snowEnd: 0.8, paint: 0.9, paintEnd: 0.8, rescue: 0.75, rescueEnd: 0.8, keeper: 0.7, keeperEnd: 0.8, hunt: 0.75, huntEnd: 0.9, blink: 0.45, blinkEnd: 0.8, shy: 0.4, shyEnd: 0.8 };
 const PRAISE = ['יופי!', 'מצוין!', 'וואו!', 'כל הכבוד!', 'איזה יופי!', 'יש!', 'נהדר!'];
 const OOPS = ['אופס! לא נורא', 'כמעט!', 'לא נורא, קדימה!'];
 const pick = (a) => a[(Math.random() * a.length) | 0];
@@ -72,7 +74,7 @@ const screenDelay = () => settings.delays?.[settings.display] ?? DISPLAY_LATENCY
 world.setDisplayLatency(screenDelay());
 world.setRunnerLook(COLORS[0], players[0].avatar, 1);
 // The games with a 3D world of their own; each world is built when its game is first opened.
-const WORLDS = { garden: GardenWorld, giant: GiantWorld, moon: MoonWorld, wings: WingsWorld, kitchen: KitchenWorld, climb: ClimbWorld, band: BandWorld, snow: SnowWorld, paint: PaintWorld, rescue: RescueWorld, keeper: KeeperWorld, hunt: HuntWorld, blink: OwlWorld }, made = {};
+const WORLDS = { garden: GardenWorld, giant: GiantWorld, moon: MoonWorld, wings: WingsWorld, kitchen: KitchenWorld, climb: ClimbWorld, band: BandWorld, snow: SnowWorld, paint: PaintWorld, rescue: RescueWorld, keeper: KeeperWorld, hunt: HuntWorld, blink: OwlWorld, shy: ShyWorld }, made = {};
 const worldOf = (id) => (made[id] ??= new WORLDS[id](world));
 const gardenWorld = worldOf('garden');
 window.addEventListener('resize', () => world.resize());
@@ -165,7 +167,7 @@ function go(next, data = {}) {
   const own = ownWorld();
   for (const w of Object.values(made)) if (w !== own) w.leave();
   if (own) { own.enter(); own.view = 'stage'; }
-  music.setMood(own && ['garden', 'giant', 'moon', 'paint'].includes(game) ? 'calm' : 'beat');
+  music.setMood(own && ['garden', 'giant', 'moon', 'paint', 'shy'].includes(game) ? 'calm' : 'beat');
   show($('hud'), false);
   show($('hint'), false);
   hand.shy = next === 'practice'; // raised hands are part of the practice
@@ -769,7 +771,10 @@ S.hunt = hunting.play; S.huntEnd = hunting.end;
 const staring = blinkScreens({ ...platform, eye: huntEye, paused: () => state !== 'blink' || !!pause, world: () => worldOf('blink') });
 S.blink = staring.play; S.blinkEnd = staring.end;
 tracker.hold = () => state === 'blink' && !pause && staring.staring; // only the eyes count then: the body detection rests, so the eyes are seen more often
-const CREW = { garden: magic, giant: sleepy, moon: guards, wings: flying, kitchen: cooking, climb: climbing, band: concert, snow: snowfight, paint: painting, rescue: saving, keeper: goalie, hunt: hunting, blink: staring }; // the games that can be played together
+// ---- src/shy ----
+const befriending = shyScreens({ ...platform, world: () => worldOf('shy') });
+S.shy = befriending.play; S.shyEnd = befriending.end;
+const CREW = { garden: magic, giant: sleepy, moon: guards, wings: flying, kitchen: cooking, climb: climbing, band: concert, snow: snowfight, paint: painting, rescue: saving, keeper: goalie, hunt: hunting, blink: staring, shy: befriending }; // the games that can be played together
 $('play-next').addEventListener('click', () => nextPlayer());
 
 function nextPlayer() {

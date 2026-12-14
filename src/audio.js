@@ -157,6 +157,15 @@ export const sfx = {
   net() { whoosh(0.35, 2600, 900, 0.2); tone({ freq: 330, to: 494, dur: 0.3, type: 'triangle', vol: 0.1, delay: 0.06 }); },
   crowd() { whoosh(1.5, 500, 1100, 0.2); whoosh(1.2, 900, 1500, 0.12); [523, 659, 784].forEach((f, i) => tone({ freq: f, dur: 0.3, type: 'triangle', vol: 0.06, delay: 0.1 + i * 0.12 })); },
   beatHit(onBeat) { tone({ freq: onBeat ? 1320 : 880, dur: 0.07, type: 'triangle', vol: 0.2 }); if (onBeat) tone({ freq: 1980, dur: 0.12, vol: 0.08 }); }, // one move with the band
+  // the shy friend's small voice
+  shy(mood) {
+    const hum = (f, to, dur, delay = 0, vol = 0.14) => { tone({ freq: f, to, dur, type: 'triangle', vol, delay, attack: 0.04 }); tone({ freq: f * 2, to: to * 2, dur, vol: vol * 0.25, delay, attack: 0.04 }); };
+    if (mood === 'come') { hum(392, 523, 0.22); hum(523, 659, 0.26, 0.26); } // a little question
+    else if (mood === 'wait') hum(440, 294, 0.5, 0, 0.12);
+    else if (mood === 'eek') { hum(880, 1175, 0.1); hum(700, 420, 0.28, 0.12, 0.1); }
+    else if (mood === 'hug') [523, 659, 784, 1047].forEach((f, i) => hum(f, f * 1.04, 0.5, i * 0.2, 0.13));
+    else { hum(587, 740, 0.12); hum(659, 830, 0.12, 0.16); hum(740, 988, 0.2, 0.32); } // a giggle
+  },
   join() { tone({ freq: 440, to: 880, dur: 0.25, type: 'sine', vol: 0.2 }); },
 };
 
