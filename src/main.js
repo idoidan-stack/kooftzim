@@ -20,6 +20,7 @@ import { library, posterPicture } from './omi/library.js';
 import { opening } from './omi/opening.js';
 import { welcomeHtml } from './platform/welcome.js';
 import { LightWatch, brightnessOf } from './platform/light.js';
+import { stanceOf, worst, ADVICE, STANCE, StanceCoach } from './platform/stance.js';
 import { TAG_STYLE, tagTexture } from './obstacles.js';
 import { POSES, drawPoseSilhouette } from './poses.js';
 import { POSE_KEYS, checkPose, featureLine } from './pose-match.js';
@@ -89,6 +90,33 @@ let cameraOk = false, cameraError = null;
 let bodySeen = false; // the body detection gave its first answer
 let debug = false;
 
+// "Where do I stand?" over the live picture, on the screens before a game (not during one).
+const WRIST = { L: 15, R: 16 }, coach = new StanceCoach();
+const STANCE_SCREENS = ['open', 'home', 'menu', 'turn', 'practice'], TALK_SCREENS = ['home', 'menu'];
+let stanceKey = null;
+function coachStance(list, t) {
+  const key = coach.update(worst(list), t), on = cameraOk && STANCE_SCREENS.includes(state) && !pause;
+  document.body.classList.toggle('stance', on);
+  document.body.classList.toggle('stance-good', on && key === 'good');
+  if (on && key !== stanceKey) { stanceKey = key; $('cam-tip').innerHTML = `<span>${ADVICE[key].icon}</span>${ADVICE[key].text}`; }
+  show($('cam-tip'), on);
+  if (on) placeZone();
+  const line = coach.speak(t, on && TALK_SCREENS.includes(state) && !isSpeaking());
+  if (line) say(line, { interrupt: false });
+}
+
+// The good spot on the picture, where the picture really is (the frame may cut its sides).
+let zoneFor = '';
+function placeZone() {
+  const box = $('cam-in'), v = $('video'), key = `${state}|${box.clientWidth}x${box.clientHeight}|${v.videoWidth}`;
+  if (key === zoneFor || !v.videoWidth) return; zoneFor = key;
+  const w = box.clientWidth, h = box.clientHeight, k = Math.max(w / v.videoWidth, h / v.videoHeight);
+  const pw = v.videoWidth * k, ph = v.videoHeight * k, ox = (w - pw) / 2, oy = (h - ph) / 2;
+  const [lo, hi] = STANCE.side, z = $('cam-zone').style;
+  z.left = `${Math.max(2, ox + lo * pw)}px`; z.right = `${Math.max(2, w - ox - hi * pw)}px`;
+  z.top = `${Math.max(2, oy + 0.03 * ph)}px`; z.bottom = `${Math.max(2, h - oy - 0.98 * ph)}px`;
+}
+
 tracker.onResult = (lm, r) => {
   bodySeen = true;
   if (pairOn) {
@@ -97,13 +125,16 @@ tracker.onResult = (lm, r) => {
     const h = handPicker.pick(people);
     if (h.changed) hand.side = null;
     hand.detect(h.person?.landmarks ?? null, motion.aspect, r.now);
-    drawSkeleton(skelCtx, people[0]?.landmarks ?? null);
-    drawSkeleton(skelCtx, people[1]?.landmarks ?? null, { clear: false, color: '#6fc3ff' });
+    const wrist = (k) => (hand.side && h.person && h.person === people[k] ? WRIST[hand.side] : null);
+    drawSkeleton(skelCtx, people[0]?.landmarks ?? null, { hand: wrist(0) });
+    drawSkeleton(skelCtx, people[1]?.landmarks ?? null, { clear: false, color: '#6fc3ff', hand: wrist(1) });
+    coachStance([0, 1].map((k) => stanceOf(people[k]?.landmarks ?? null, true)), r.now);
     return;
   }
   motion.update(lm, r.now - r.latency, r.world); // time the frame was captured
   hand.detect(lm, motion.aspect, r.now);
-  drawSkeleton(skelCtx, lm);
+  drawSkeleton(skelCtx, lm, { hand: hand.side ? WRIST[hand.side] : null });
+  coachStance([stanceOf(lm)], r.now);
   if (debug) drawDebugLines();
 };
 

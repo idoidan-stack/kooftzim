@@ -316,3 +316,17 @@ body[data-screen="open"] #full-btn { left: auto; right: 0.3rem; top: 0.14rem; }
 .support-text .small { font-size: max(0.18rem, 12px); opacity: 0.8; }
 .support-text nav { display: flex; align-items: center; gap: 0.3rem; margin-top: 0.26rem; }
 .support-link { color: #5a2d78; font-weight: 600; font-size: max(0.2rem, 13px); }
+
+/* "where do I stand?" on the live picture: the body as the game sees it, the good spot, one advice */
+body:is([data-screen="open"], [data-screen="home"], [data-screen="menu"], [data-screen="turn"], [data-screen="practice"], .paused) #cam canvas { visibility: visible; }
+#cam-zone { position: absolute; border: 0.03rem dashed rgba(255, 255, 255, 0.75); border-radius: 0.3rem; display: none; pointer-events: none; }
+body.stance:not(.pair) #cam-zone { display: block; }
+body.stance-good #cam-zone { border-style: solid; border-color: #39ff88; box-shadow: inset 0 0 0.3rem rgba(57, 255, 136, 0.35); }
+#cam-tip { position: absolute; left: 50%; bottom: 6%; transform: translateX(-50%); display: flex; align-items: center; gap: 0.08em; white-space: nowrap; padding: 0.15em 0.6em 0.15em 0.5em; border-radius: 99rem; background: var(--hand); color: var(--night); font-weight: 700; font-size: max(0.2rem, 12px); box-shadow: 0 0.04rem 0.12rem rgba(0, 0, 0, 0.4); }
+#cam-tip[hidden] { display: none; }
+#cam-tip span { font-size: 1.3em; }
+body.stance-good #cam-tip { background: #39ff88; }
+body:is([data-screen="open"], [data-screen="menu"]) #cam-tip { font-size: 0.34rem; }
+body:is([data-screen="turn"], [data-screen="practice"]) #cam-tip { font-size: 0.24rem; }
+#cam-tip svg { display: block; width: 1.1em; height: 1.1em; }
+body[data-screen="home"] #cam-tip { font-size: 0.24rem; bottom: 4%; }
