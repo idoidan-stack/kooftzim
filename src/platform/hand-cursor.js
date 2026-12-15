@@ -26,8 +26,8 @@ class Smooth {
 
 export class HandCursor {
   // scope(): the element(s) whose buttons can be pressed right now (empty = cursor off).
-  constructor({ scope, onHover, onPress }) {
-    this.scope = scope; this.onHover = onHover; this.onPress = onPress;
+  constructor({ scope, onHover, onPress, onStart }) {
+    this.scope = scope; this.onHover = onHover; this.onPress = onPress; this.onStart = onStart;
     this.side = null;            // 'L' | 'R' = which hand is in use
     this.sx = new Smooth(); this.sy = new Smooth();
     this.tx = 0.5; this.ty = 0.5; this.x = 0.5; this.y = 0.5; // 0..1 of the screen
@@ -38,6 +38,7 @@ export class HandCursor {
     this.steady = true;          // false = the old way (only for the hand check)
     this.handAt = 0; this.downSince = null; this.otherSince = null; this.anchor = null; this.fw = { L: 0, R: 0 };
     this.events = { lost: 0, switched: 0 }; // counted for the hand check
+    this.lock = 0; this.lockAt = null;
     const el = this.el = document.createElement('div');
     el.id = 'hand-cursor'; el.hidden = true;
     el.innerHTML = '<svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="42"/><circle class="arc" cx="50" cy="50" r="42"/></svg><span></span>';
@@ -165,17 +166,25 @@ export class HandCursor {
     this.speed += (Math.hypot(mx * innerWidth / innerHeight, my) / Math.max(dt, 0.01) - this.speed) * Math.min(1, dt * 8);
     const px = this.x * innerWidth, py = this.y * innerHeight, unit = innerHeight / 100;
     const gap = (r) => Math.hypot(Math.max(r.left - px, 0, px - r.right), Math.max(r.top - py, 0, py - r.bottom));
-    let best = null, bestD = HAND.snap * unit;
+    let best = null, bestD = HAND.snap * unit, cur = null, curD = Infinity, curR = null, bestR = null;
     for (const [b, r] of this._buttons(roots)) {
-      const d = gap(r) - (b === this.target ? 2.5 * unit : 0); // stay on the current button unless clearly off it
-      if (d < bestD) { best = b; bestD = d; }
+      const d = gap(r);
+      if (b === this.target) { cur = b; curD = d; curR = r; }
+      if (d < bestD) { best = b; bestD = d; bestR = r; }
     }
-    if (now < this.holdUntil) best = null;
+    // A caught button is kept while the cursor stays near it: a shaky hand doesn't lose it.
+    // It goes to another one only when the cursor is inside that one and off this one.
+    if (cur && curD < HAND.keep * unit && !(best && best !== cur && bestD === 0 && curD > 1.5 * unit)) { best = cur; bestR = curR; }
+    if (now < this.holdUntil) { best = null; bestR = null; }
     this._aim(best);
     if (best) {
       // Only a hand that came to rest on the button presses it; moving on empties the ring.
       const step = (dt * 1000) / (this.dwellMs * (+best.dataset.slow || 1));
-      if (now - this.targetAt > HAND.settleMs) this.fill = this.speed < HAND.steady ? this.fill + step : Math.max(0, this.fill - step * 1.5);
+      if (now - this.targetAt > HAND.settleMs) {
+        const s = this.speed / HAND.steady;
+        if (s < 1) { if (this.fill === 0) this.onStart?.(best); this.fill += step; }
+        else if (s > HAND.wobble) this.fill = Math.max(0, this.fill - step * 1.5); // moving on: the ring empties
+      }
       if (this.fill >= 1) {
         this.fill = 0; this.holdUntil = now + HAND.againMs;
         best.classList.add('hand-press'); setTimeout(() => best.classList.remove('hand-press'), 200);
@@ -183,7 +192,11 @@ export class HandCursor {
         this.onPress?.(best); best.click();
       }
     }
-    this.el.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px) translate(-50%, -50%)`;
+    // Drawn a little onto the caught button, so it looks caught; the button is chosen by the hand itself.
+    this.lock += ((bestR ? 1 : 0) - this.lock) * Math.min(1, dt * 14);
+    if (bestR) this.lockAt = [clamp(px, bestR.left + bestR.width * 0.3, bestR.right - bestR.width * 0.3), clamp(py, bestR.top + bestR.height * 0.3, bestR.bottom - bestR.height * 0.3)];
+    const pl = this.lockAt ? HAND.pull * this.lock : 0, dx = this.lockAt ? (this.lockAt[0] - px) * pl : 0, dy = this.lockAt ? (this.lockAt[1] - py) * pl : 0;
+    this.el.style.transform = `translate(${(px + dx).toFixed(1)}px, ${(py + dy).toFixed(1)}px) translate(-50%, -50%)`;
     this.el.style.opacity = this.shy && !best ? '0' : '1'; // practice: only near a button
     this.el.classList.toggle('left', this.side === 'L');
     this.arc.style.strokeDashoffset = String(264 * (1 - clamp(this.fill, 0, 1)));

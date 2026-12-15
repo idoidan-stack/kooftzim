@@ -241,6 +241,7 @@ function handScope() {
 const hand = new HandCursor({
   scope: handScope,
   onHover: (el) => { sfx.hover(); if (state === 'home') shelf.hover(el); },
+  onStart: () => sfx.fill(),
   onPress: () => { sfx.press(); show($('hand-tip'), false); handUsed = true; },
 });
 let handUsed = false;

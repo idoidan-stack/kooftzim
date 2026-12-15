@@ -67,6 +67,7 @@ function whoosh(dur, f0, f1, vol) {
 export const sfx = {
   unlock() { ac(); },
   hover() { tone({ freq: 520, dur: 0.05, type: 'triangle', vol: 0.1 }); },
+  fill() { tone({ freq: 440, to: 660, dur: 0.16, type: 'triangle', vol: 0.07 }); },
   press() { tone({ freq: 620, to: 1240, dur: 0.14, type: 'triangle', vol: 0.25 }); },
   tick() { tone({ freq: 660, dur: 0.12, type: 'square', vol: 0.12 }); },
   go() { tone({ freq: 880, to: 1320, dur: 0.35, type: 'square', vol: 0.15 }); },

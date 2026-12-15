@@ -146,7 +146,10 @@ export const HAND = {
   settleMs: 350,   // a hand passing over a button does nothing: the ring starts only after this
   steady: 0.55,    // ...and fills only while the hand rests (max speed, screen heights per second)
   againMs: 700,    // rest after a press
-  snap: 3,         // the cursor catches buttons this close (% of the screen height)
+  snap: 5,         // the cursor catches buttons this close (% of the screen height)
+  keep: 8,         // ...and keeps the button it has until this far, or until it is clearly inside another one
+  pull: 0.6,       // the drawn cursor moves this much onto the button it has (it looks caught)
+  wobble: 2.2,     // a hand moving a little (up to this many times 'steady') holds the ring, it doesn't empty it
   crossMs: 900,    // hold the arms crossed (X) this long to pause
   // A steady cursor (the hand check in the settings compares it with the old way):
   graceMs: 500,    // a hand not seen for a moment keeps the cursor where it is (no jump, no new start)
