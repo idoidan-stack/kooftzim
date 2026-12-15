@@ -30,5 +30,6 @@ export function welcomeHtml() {
       <div><h3>מה זה נותן לילדים?</h3><ul class="good">${GOOD.map(([i, t, d]) => `<li><span>${i}</span><div><b>${t}</b><small>${d}</small></div></li>`).join('')}</ul></div>
       <div><h3>טוב לדעת</h3><ul>${SAFE.map(([i, t]) => `<li><span>${i}</span><div>${t}</div></li>`).join('')}</ul></div>
     </div>
+    <p class="rights">© 2026 Omi Land. כל הזכויות שמורות: אין להעתיק, לשנות או לפרסם מחדש את המשחקים, הדמויות או הקוד.</p>
     <nav class="navbar"><button id="welcome-go" class="big-btn">הבנתי</button><button id="welcome-tv" class="nav-btn">חיבור לטלוויזיה</button>${supportButton()}</nav>${supportBox()}`;
 }
