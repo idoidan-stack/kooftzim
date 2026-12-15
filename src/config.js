@@ -148,6 +148,12 @@ export const HAND = {
   againMs: 700,    // rest after a press
   snap: 3,         // the cursor catches buttons this close (% of the screen height)
   crossMs: 900,    // hold the arms crossed (X) this long to pause
+  // A steady cursor (the hand check in the settings compares it with the old way):
+  graceMs: 500,    // a hand not seen for a moment keeps the cursor where it is (no jump, no new start)
+  lowerMs: 250,    // the hand has to stay down this long to let go of the cursor
+  switchMs: 450,   // the other hand takes over only when clearly higher for this long, or once this one goes down
+  anchor: 0.25,    // the shoulders, as the middle the hand is measured from, move this smoothly (per detection)
+  restCut: 0.7,    // smoothing of a hand at rest (lower = steadier, a bit slower to start moving)
 };
 
 // ---- The Magic Garden: calm poses that make a garden grow -----------------------------

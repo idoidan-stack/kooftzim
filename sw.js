@@ -1,6 +1,6 @@
 // Offline support: on the first visit every file of the game is saved on the device,
 // so afterwards it opens and plays without internet. Bump VERSION to ship an update.
-const VERSION = 'omiland-v18';
+const VERSION = 'omiland-v19';
 const FILES = [
   './',
   './index.html',
@@ -119,6 +119,7 @@ const FILES = [
   './src/platform/play-hud.css',
   './src/platform/play-hud.js',
   './src/platform/play-world.js',
+  './src/platform/hand-check.js',
   './src/platform/hand-cursor.js',
   './src/platform/seats.js',
   './src/platform/games.js',

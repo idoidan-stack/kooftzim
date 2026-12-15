@@ -135,6 +135,7 @@
     <nav class="navbar">
       <button id="settings-back" class="big-btn"><i data-ic="shelf"></i>לספרייה</button>
       <button id="sync-btn" class="nav-btn"><i data-ic="clock"></i>בדיקת סנכרון</button>
+      <button class="nav-btn" data-go="handcheck">✋ בדיקת יד</button>
       <button class="nav-btn" data-go="setup"><i data-ic="tv"></i>מדריך חיבור</button>
     </nav>
     <div class="keys-help" dir="rtl">מקלדת: F מסך מלא · Enter דילוג · Esc חזרה · D דיבאג (ואז רווח/↑ ↓ ← → 1-4 משחקים)</div>
@@ -269,6 +270,18 @@
       <button class="nav-btn" data-go="settings">חזרה</button>
       <button id="sync-save" class="big-btn" hidden><i data-ic="check"></i>שמירה</button>
       <button id="sync-again" class="nav-btn" hidden><i data-ic="again"></i>שוב</button>
+    </nav>
+  </section>
+
+  <!-- hand check: how steady the hand cursor is in this room, the old way and the steady way -->
+  <section id="handcheck" class="screen" hidden>
+    <div class="turn-title">✋ בדיקת יד</div>
+    <div id="hc-step" class="turn-step"></div>
+    <div id="hc-stage" hidden><div id="hc-target"></div><div id="hc-time"><div id="hc-fill"></div></div></div>
+    <div id="hc-result"></div>
+    <nav class="navbar">
+      <button class="nav-btn" data-go="settings">חזרה</button>
+      <button id="hc-again" class="big-btn" hidden><i data-ic="again"></i>שוב</button>
     </nav>
   </section>
 

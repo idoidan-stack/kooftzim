@@ -20,6 +20,7 @@ import { library, posterPicture } from './omi/library.js';
 import { opening } from './omi/opening.js';
 import { welcomeHtml } from './platform/welcome.js';
 import { LightWatch, brightnessOf } from './platform/light.js';
+import { HandMeter, CHECK, resultTable } from './platform/hand-check.js';
 import { stanceOf, worst, ADVICE, STANCE, StanceCoach } from './platform/stance.js';
 import { TAG_STYLE, tagTexture } from './obstacles.js';
 import { POSES, drawPoseSilhouette } from './poses.js';
@@ -181,11 +182,12 @@ const ownWorld = () => (WORLDS[game] && ['menu', 'nextup', game, `${game}End`].i
 const S = {};
 const MUSIC_BTN = ['home']; // the screens with the music button
 const COVERED = ['open', 'teach', 'home', 'menu', 'settings', 'welcome', 'setup']; // nothing of the 3D world is seen behind these
-const SCREENS = ['open', 'teach', 'sheet', 'home', 'menu', 'settings', 'turn', 'end', 'sync', 'practice', 'setup', 'garden-end', 'garden-hud', 'giant-end', 'giant-hud', 'play-end', 'play-hud', 'welcome'];
+const SCREENS = ['open', 'teach', 'sheet', 'home', 'menu', 'settings', 'turn', 'end', 'sync', 'practice', 'setup', 'garden-end', 'garden-hud', 'giant-end', 'giant-hud', 'play-end', 'play-hud', 'welcome', 'handcheck'];
 // Screens with the player on the left (camera) and their character on the right, copying them.
 const SIDE_BY_SIDE = ['nextup', 'calibrate', 'end'];
 
 function go(next, data = {}) {
+  if (state === 'handcheck') S.handcheck.leave(); // the old cursor only lives inside the check
   state = next; stateT = performance.now(); phase = null;
   pause = null; show($('pause'), false); coveredFrames = 0; sheetOf = null;
   music.setLevel(MUSIC_LEVEL[next] ?? 0.4);
@@ -231,6 +233,7 @@ function handScope() {
   if (state === 'menu' && sheetOf != null) return [$('sheet')];
   const screens = { home: 'home', menu: 'menu', settings: 'settings', setup: 'setup', nextup: 'turn', calibrate: 'turn', end: 'end', practice: 'practice', gardenEnd: 'garden-end', giantEnd: 'giant-end' };
   if (state === 'sync') return sync?.phase === 'test' ? [] : [$('sync')];
+  if (state === 'handcheck') return check?.meter ? [$('hc-stage')] : [$('handcheck')]; // the stage has no buttons: the cursor only
   if (state === 'practice') return [$('practice')];
   const screen = screens[state] ?? (state.endsWith('End') ? 'play-end' : null);
   return screen ? [$(screen), $('full-btn'), ...(MUSIC_BTN.includes(state) ? [$('music-btn')] : [])] : [];
@@ -719,6 +722,47 @@ function saveSync() {
 }
 $('sync-btn').addEventListener('click', () => go('sync'));
 S.sync.back = () => go('settings');
+
+// ---- hand check (from the settings): the old cursor against the steady one, in this room ----
+let check = null;
+S.handcheck = {
+  enter() {
+    show($('handcheck')); world.setIdle();
+    show($('hc-again'), false); show($('hc-stage'), false); $('hc-result').innerHTML = '';
+    check = { round: 0, results: [], meter: null, at: 0 };
+    if (!cameraOk) { check.waitCam = true; $('hc-step').innerHTML = `<span class="big-ico">📷</span> ${cameraError ? 'הבדיקה צריכה מצלמה' : 'מחכים למצלמה…'}`; return; }
+    this.next(performance.now());
+  },
+  next(now) {
+    const k = check.round;
+    hand.steady = k === 1; hand.side = null;
+    check.meter = new HandMeter(); check.at = null; check.wait = now;
+    show($('hc-stage'));
+    $('hc-step').innerHTML = `<span class="big-ico">✋</span> ${k ? 'עוד פעם' : 'מרימים יד ומכוונים לעיגול'}. מחזיקים בלי לזוז (${k + 1} מתוך 2)`;
+    say(k ? 'עוד פעם. יד למעלה, על העיגול, ובלי לזוז' : 'מרימים יד, מכוונים לעיגול, ומחזיקים בלי לזוז');
+  },
+  tick(now) {
+    const c = check; if (!c?.meter) return;
+    if (c.at == null) { if (hand.visible && now - c.wait > 1200) { c.at = now; c.switched = hand.events.switched; } else return; } // starts once the hand is up
+    c.meter.add({ visible: hand.visible, x: hand.tx, y: hand.ty, aspect: innerWidth / innerHeight, detT: hand.lastT });
+    const f = (now - c.at) / CHECK.roundMs;
+    $('hc-fill').style.width = `${Math.min(100, f * 100).toFixed(1)}%`;
+    if (f < 1) return;
+    c.results.push(c.meter.result(CHECK.roundMs / 1000, hand.events.switched - c.switched)); c.meter = null; c.round++;
+    if (c.round < 2) { $('hc-step').innerHTML = '<span class="big-ico">👍</span> להוריד יד, ושוב'; show($('hc-stage'), false); c.breakUntil = now + CHECK.breakMs; return; }
+    hand.steady = true; show($('hc-stage'), false); show($('hc-again'));
+    $('hc-step').innerHTML = '<span class="big-ico">📋</span> התוצאות';
+    $('hc-result').innerHTML = resultTable(c.results[0], c.results[1]);
+    sfx.fanfare?.();
+  },
+  key(e) { if (e.key === 'Enter' && !check?.meter) go('settings'); },
+  back() { go('settings'); },
+  leave() { hand.steady = true; check = null; },
+};
+// the break between the rounds
+const hcTick = S.handcheck.tick;
+S.handcheck.tick = function (now) { if (check?.waitCam) { if (cameraOk) { check.waitCam = false; this.next(now); } return; } if (check?.breakUntil) { if (now < check.breakUntil) return; check.breakUntil = 0; this.next(now); return; } hcTick.call(this, now); };
+$('hc-again').addEventListener('click', () => go('handcheck'));
 $('sync-save').addEventListener('click', saveSync);
 $('sync-again').addEventListener('click', () => go('sync'));
 

@@ -35,6 +35,9 @@ export class HandCursor {
     this.lastT = 0; this.seenAt = -1e9; this.torso = null;
     this.target = null; this.fill = 0; this.holdUntil = 0; this.visible = false;
     this.crossSince = null; this.crossFill = 0;
+    this.steady = true;          // false = the old way (only for the hand check)
+    this.handAt = 0; this.downSince = null; this.otherSince = null; this.anchor = null; this.fw = { L: 0, R: 0 };
+    this.events = { lost: 0, switched: 0 }; // counted for the hand check
     const el = this.el = document.createElement('div');
     el.id = 'hand-cursor'; el.hidden = true;
     el.innerHTML = '<svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="42"/><circle class="arc" cx="50" cy="50" r="42"/></svg><span></span>';
@@ -54,14 +57,22 @@ export class HandCursor {
     if (!lm || V(11) < 0.5 || V(12) < 0.5 || V(23) < 0.4 || V(24) < 0.4) { this._cross(false, t); return; }
     const shX = (X(11) + X(12)) / 2, shY = (Y(11) + Y(12)) / 2, torsoNow = Math.max(0.03, (Y(23) + Y(24)) / 2 - shY);
     this.torso = this.torso == null ? torsoNow : this.torso + (torsoNow - this.torso) * 0.15;
-    const T = this.torso;
-    // hand position in torso lengths: dx + = the player's right, dy + = above the shoulders
-    const hand = (wrist, finger, shoulder) => {
+    const T = this.torso, S = this.steady;
+    // The shoulders move slowly: smoothed, their own shaking doesn't shake the cursor.
+    const a = this.anchor ??= { 11: X(11), 12: X(12), y: shY };
+    if (S) { const k = HAND.anchor; a[11] += (X(11) - a[11]) * k; a[12] += (X(12) - a[12]) * k; a.y += (shY - a.y) * k; }
+    const sx = (i) => (S ? a[i] : X(i)), sy = S ? a.y : shY;
+    // hand position in torso lengths: dx + = the player's right, dy + = above the shoulders.
+    // The fingers count half, when seen; the old way switched at once, and the cursor jumped.
+    const hand = (side, wrist, finger, shoulder) => {
       if (V(wrist) < 0.45) return null;
-      const f = V(finger) > 0.4 ? 0.5 : 0, x = X(wrist) * (1 - f) + X(finger) * f, y = Y(wrist) * (1 - f) + Y(finger) * f;
-      return { dx: -((x - X(shoulder)) * aspect) / T, dy: (shY - y) / T };
+      let f;
+      if (S) { this.fw[side] += (clamp((V(finger) - 0.25) / 0.35, 0, 1) * 0.5 - this.fw[side]) * 0.3; f = this.fw[side]; }
+      else f = V(finger) > 0.4 ? 0.5 : 0;
+      const x = X(wrist) * (1 - f) + X(finger) * f, y = Y(wrist) * (1 - f) + Y(finger) * f;
+      return { dx: -((x - sx(shoulder)) * aspect) / T, dy: (sy - y) / T };
     };
-    const h = { L: hand(15, 19, 11), R: hand(16, 20, 12) };
+    const h = { L: hand('L', 15, 19, 11), R: hand('R', 16, 20, 12) };
 
     // X sign: the left wrist is on the right side and the right wrist is on the left side
     const mid = (w) => -((X(w) - shX) * aspect) / T, low = (w) => (shY - Y(w)) / T;
@@ -69,17 +80,19 @@ export class HandCursor {
     this._cross(crossed, t);
 
     const raised = (s, lim) => h[s] && h[s].dy > lim;
-    if (crossed) this.side = null;
+    if (crossed) this._drop();
+    else if (S) this._pickSteady(h, raised, t);
     else {
-      if (this.side && !raised(this.side, HAND.lower)) this.side = null;
+      if (this.side && !raised(this.side, HAND.lower)) this._drop();
       const other = this.side === 'L' ? 'R' : 'L';
-      if (this.side && raised(other, HAND.raise) && h[other].dy > h[this.side].dy + 0.45) this._use(other);
+      if (this.side && raised(other, HAND.raise) && h[other].dy > h[this.side].dy + 0.45) this._use(other, t);
       if (!this.side) {
         const up = ['R', 'L'].filter((s) => raised(s, HAND.raise)).sort((a, b) => h[b].dy - h[a].dy)[0];
-        if (up) this._use(up);
+        if (up) this._use(up, t);
       }
     }
-    if (!this.side) return;
+    if (!this.side || !h[this.side]) return; // a hand not seen for a moment: the cursor waits
+    this.handAt = t;
     const p = h[this.side], centre = this.side === 'R' ? HAND.centre : -HAND.centre;
     this.tx = clamp(this.sx.push(0.5 + (p.dx - centre) / HAND.width, dt), 0, 1);
     this.ty = clamp(this.sy.push((HAND.top - p.dy) / HAND.height, dt), 0, 1);
@@ -87,7 +100,30 @@ export class HandCursor {
     this.seenAt = t;
   }
 
-  _use(side) { this.side = side; this.sx.reset(); this.sy.reset(); this.fresh = !this.visible; }
+  // The steady way: a hand lost for a moment, or down for a moment, is still the hand in use;
+  // the other hand takes over only when this one goes down, or when it is clearly higher for a while.
+  _pickSteady(h, raised, t) {
+    if (this.side) {
+      const s = this.side, other = s === 'L' ? 'R' : 'L';
+      if (!h[s]) { if (t - this.handAt > HAND.graceMs) this._drop(); }
+      else if (!raised(s, HAND.lower)) { this.downSince ??= t; if (t - this.downSince > HAND.lowerMs) this._drop(); }
+      else this.downSince = null;
+      if (this.side && raised(other, HAND.raise)) {
+        const lowered = !!h[s] && !raised(s, HAND.raise), higher = h[s] && h[other].dy > h[s].dy + 0.45;
+        if (lowered || higher) { this.otherSince ??= t; if (lowered || t - this.otherSince > HAND.switchMs) this._use(other, t); } else this.otherSince = null;
+      } else this.otherSince = null;
+    }
+    if (!this.side) {
+      const up = ['R', 'L'].filter((s) => raised(s, HAND.raise)).sort((a, b) => h[b].dy - h[a].dy)[0];
+      if (up) this._use(up, t);
+    }
+  }
+  _drop() { if (this.side) this.events.lost++; this.side = null; this.downSince = null; this.otherSince = null; }
+  _use(side, t) {
+    if (this.side && this.side !== side) this.events.switched++;
+    this.side = side; this.downSince = null; this.otherSince = null; this.handAt = t;
+    this.sx.reset(); this.sy.reset(); this.sx.minCut = this.sy.minCut = this.steady ? HAND.restCut : 1.1; this.fresh = !this.visible;
+  }
   _cross(on, t) {
     if (on) { this.crossSince ??= t; this.crossFill = clamp((t - this.crossSince) / HAND.crossMs, 0, 1); }
     else { this.crossSince = null; this.crossFill = 0; }

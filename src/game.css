@@ -154,3 +154,15 @@ table.scores .nm { min-width: 14vh; text-align: right; }
 /* ---- touch devices ---- */
 #rotate { position: fixed; inset: 0; z-index: 50; background: #1d3557; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh; font-size: 5vw; font-weight: 900; }
 #rotate span { font-size: 25vw; animation: wiggle 1.2s ease-in-out infinite; }
+
+/* hand check */
+#hc-stage { position: relative; width: 26vh; height: 30vh; display: flex; flex-direction: column; align-items: center; gap: 2vh; }
+#hc-stage[hidden] { display: none; }
+#hc-target { width: 22vh; height: 22vh; border-radius: 50%; border: 1vh dashed rgba(255, 255, 255, 0.85); box-sizing: border-box; }
+#hc-time { width: 26vh; height: 1.4vh; border-radius: 1vh; background: rgba(255, 255, 255, 0.25); overflow: hidden; }
+#hc-fill { height: 100%; width: 0; background: #39ff88; }
+.hc-table { border-collapse: collapse; font-size: max(2.6vh, 13px); background: rgba(18, 6, 26, 0.55); border-radius: 1.5vh; overflow: hidden; }
+.hc-table th, .hc-table td { padding: 0.8vh 2.4vh; text-align: center; }
+.hc-table th:first-child { text-align: right; font-weight: 500; }
+.hc-table tr:first-child th { color: var(--hand, #ffc928); font-weight: 700; }
+.hc-table td.better { color: #39ff88; font-weight: 700; }
