@@ -66,7 +66,7 @@ const KB = {
   climbL: { arms: [2.85, 1.75] }, climbR: { arms: [1.75, 2.85] },
   rest: { arms: [0.16, 0.16] }, hug: { arms: [0.62, 0.62] }, wave: { arms: [0.2, 2.7] },
   handsUp: { arms: [2.95, 2.95] }, star: { arms: [1.85, 1.85], legs: 0.38 },
-  oneHandUp: { arms: [0.2, 2.95] }, bendForward: { arms: [0.15, 0.15], bend: 1.15 },
+  oneHandUp: { arms: [0.2, 2.95] }, tee: { arms: [1.6, 1.6] }, bendForward: { arms: [0.15, 0.15], bend: 1.15 },
 };
 
 export class Person {

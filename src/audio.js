@@ -177,6 +177,14 @@ export const sfx = {
     else if (kind === 'giant') { tone({ freq: 70, to: 45, dur: 0.9, type: 'triangle', vol: 0.5 }); [196, 262, 330].forEach((f, i) => tone({ freq: f, dur: 0.6, type: 'triangle', vol: 0.12, delay: 0.2 + i * 0.14 })); }
     else if (kind === 'sync') { tone({ freq: 988, dur: 0.12, vol: 0.12 }); tone({ freq: 1319, dur: 0.22, vol: 0.12, delay: 0.08 }); }
   },
+  // Laser thieves: a wall of beams on its way, passing it, touching it (soft), the safe
+  laser(kind) {
+    if (kind === 'hum') { tone({ freq: 110, to: 118, dur: 0.6, type: 'sawtooth', vol: 0.05, attack: 0.15 }); tone({ freq: 880, to: 940, dur: 0.5, vol: 0.03, attack: 0.1 }); }
+    else if (kind === 'pass') { whoosh(0.3, 700, 2200, 0.12); tone({ freq: 1047, dur: 0.18, vol: 0.1, delay: 0.08 }); }
+    else if (kind === 'zap') { tone({ freq: 300, to: 220, dur: 0.22, type: 'square', vol: 0.07 }); noise({ dur: 0.12, vol: 0.08, freq: 3000, type: 'highpass' }); }
+    else if (kind === 'safe') { for (let i = 0; i < 3; i++) setTimeout(() => noise({ dur: 0.04, vol: 0.2, freq: 2400 }), i * 120); tone({ freq: 150, to: 90, dur: 0.35, type: 'triangle', vol: 0.3, delay: 0.42 }); [523, 784, 1047].forEach((f, i) => tone({ freq: f, dur: 0.4, vol: 0.1, delay: 0.6 + i * 0.1 })); }
+    else if (kind === 'gem') [1319, 1568, 1976, 2637].forEach((f, i) => tone({ freq: f, dur: 0.7, vol: 0.08, delay: i * 0.12, attack: 0.02 }));
+  },
   join() { tone({ freq: 440, to: 880, dur: 0.25, type: 'sine', vol: 0.2 }); },
 };
 

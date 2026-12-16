@@ -27,3 +27,12 @@ export function fakeBody(pose = {}, { x = 0.5, scale = 1, hipY = 0.6, lean = 0 }
   }
   return { lm, world: w };
 }
+
+// A body that stands on the floor: crouch 0..1 bends the knees and the back (the feet stay where
+// they are), lift = a jump (in standing heights).
+export function groundBody(pose = {}, { x = 0.5, scale = 1, lift = 0, crouch = 0 } = {}) {
+  const k = crouch, legs = k ? { thighL: [0.1, -(1 - 0.85 * k), k], thighR: [0.1, -(1 - 0.85 * k), k], shinL: [0, -1, -0.25 * k], shinR: [0, -1, -0.25 * k] } : {};
+  const b = fakeBody({ ...legs, ...pose }, { x, scale, hipY: 0.6, lean: 0.8 * k }), ground = 0.6 + 0.8 * 0.3 * scale, low = Math.max(b.lm[27 * 4 + 1], b.lm[28 * 4 + 1]), dy = ground - low - lift * 1.575 * 0.3 * scale;
+  for (let j = 0; j < 33; j++) if (b.lm[j * 4 + 3]) b.lm[j * 4 + 1] += dy;
+  return b;
+}

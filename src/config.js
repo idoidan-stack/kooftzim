@@ -342,4 +342,18 @@ export const DUET_AGES = {
 };
 export const DUET = { introSec: 5.5, readySec: 3.4, magicSec: 7, canonSec: 1.1, bowSec: 3.5, syncSec: 0.6, moveFull: 6, moveStar: 1.4, minSeen: 0.35, lags: [-0.35, -0.18, 0, 0.18, 0.35] };
 
+// ---- Laser thieves: rooms of beams to pass, a safe with a secret pose, and the diamond ------------
+export const LASER_AGES = {
+  rooms: [3, 4, 4],                 // how many rooms
+  walls: [5, 6, 7],                 // walls of beams in the first room (one more in the next ones)
+  gap: [4.2, 3.2, 2.5],             // seconds between walls
+  lead: [3.8, 3.1, 2.6],            // seconds a wall is seen before it passes
+  low: [0.05, 0.08, 0.11],          // the low beam, in standing heights: jump over it
+  high: [0.84, 0.78, 0.73],         // the high beam: duck under it
+  side: [-0.03, 0.02, 0.06],        // half a wall: how far past the middle to step
+  tol: [0.5, 0.38, 0.3],            // ± seconds around the moment a wall passes: the best moment counts
+  sweep: [0, 1, 1], combo: [0, 0, 1], // a beam that moves up and down (room 3), two at once (room 4)
+};
+export const LASER = { introSec: 6, teachSec: 1.8, afterSec: 1.4, lag: 0.15, penalty: 2, holdSec: 1, vaultHelp: 9, escapeSec: 6 };
+
 export const BAND = { rounds: 8, introBars: 2, finaleBars: 8, again: 1 }; // again: how many times a missed move comes back

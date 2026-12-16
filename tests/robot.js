@@ -2,7 +2,8 @@
 //   const { start } = await import('/tests/robot.js'); start(2);
 // They see the game's own state and move like people would; the pose is fed in as if it came
 // from the camera, 12 times a second, with a little noise.
-import { fakeBody } from './fake-body.js';
+import { fakeBody, groundBody } from './fake-body.js';
+import { answer } from '../src/laser/rules.js';
 import { dance } from '../src/duet/dance.js';
 
 const reach = (dx, dy, u, f, out) => { // two-bone arm: directions of the upper and lower arm
@@ -115,6 +116,12 @@ export function start(n = 1, { speed = 2.6, fps = 12 } = {}) {
       }
       else if (K.state === 'duet' && W?.rules && !robot.still) { // dances its own dance, and in the duet the partner's, in time with the echo
         const R = W.rules, duet = R.phase === 'duet', b = dance(duet || R.phase === 'record' ? R.t : now / 1000, duet ? R.partner(i) : i, { x: mid, scale: o.scale }); motions[i].update(b.lm, now, b.world); continue;
+      }
+      else if (K.state === 'laser' && W?.rules && !robot.still) { // jumps, ducks and steps aside just in time (robot.late: seconds late), and shows the safe its pose
+        const R = W.rules, q = { x: mid, scale: o.scale }; let p = {};
+        if (R.phase === 'room') { const w = R.walls.find((c) => !c.over && R.t > c.at - 1.6), u = w ? R.t - w.at - (robot.late ?? 0.05) : -9, a = w ? answer(w) : {}; if (a.jump && Math.abs(u) < 0.25) q.lift = 0.22 * Math.cos(u / 0.25 * Math.PI / 2); if (a.duck && u > -0.6 && u < 0.6) q.crouch = 1; if (a.step && u > -1.3 && u < 0.7) q.x -= a.step * 0.1 * q.scale * Math.min(1, (u + 1.3) / 0.5); }
+        if (R.phase === 'vault' && R.t > 1.5) p = { handsUp: arms([0.15, 1.05]), tee: arms([1.05, 0]), star: { ...arms([0.8, 0.65]), thighL: [0.35, -1, 0], thighR: [0.35, -1, 0] }, oneHandUp: arms([0.2, -0.9], [0.15, 1.05]) }[R.pose];
+        const b = groundBody(p, q); motions[i].update(b.lm, now, b.world); continue;
       }
       else if (K.state === 'blink' && i === 0) faces(K, n);
       else if (K.state === 'hunt' && i === 0) room(K, n, robot.still);
