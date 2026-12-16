@@ -1,6 +1,6 @@
 // Offline support: on the first visit every file of the game is saved on the device,
 // so afterwards it opens and plays without internet. Bump VERSION to ship an update.
-const VERSION = 'omiland-v21';
+const VERSION = 'omiland-v22';
 const FILES = [
   './',
   './index.html',

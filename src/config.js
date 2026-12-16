@@ -139,8 +139,9 @@ export const CALIBRATION_SEC = 3;
 export const HAND = {
   raise: -0.6,     // the cursor appears when the hand is above this height (0 = shoulder, -1 = hip)
   lower: -0.8,     // ...and disappears below this
-  centre: 0.4,     // how far out to the side the hand is when the cursor is in the middle
-  width: 2.0,      // hand travel for the whole screen width (smaller = less arm movement)
+  centre: 0.3,     // how far out to the side the hand is when the cursor is in the middle
+  width: 1.8,      // hand travel for the whole screen width, before the edge boost (smaller = less arm movement)
+  edge: 0.5,       // near the sides each hand movement goes further (0 = even): the edges without a fully straight arm
   top: 0.75,       // hand height for the top of the screen
   height: 1.3,     // hand travel for the whole screen height
   settleMs: 350,   // a hand passing over a button does nothing: the ring starts only after this

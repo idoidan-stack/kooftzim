@@ -95,7 +95,8 @@ export class HandCursor {
     if (!this.side || !h[this.side]) return; // a hand not seen for a moment: the cursor waits
     this.handAt = t;
     const p = h[this.side], centre = this.side === 'R' ? HAND.centre : -HAND.centre;
-    this.tx = clamp(this.sx.push(0.5 + (p.dx - centre) / HAND.width, dt), 0, 1);
+    const u = (p.dx - centre) / HAND.width; // 0 = the middle; the middle moves as before, the sides more
+    this.tx = clamp(this.sx.push(0.5 + u + 4 * HAND.edge * u ** 3, dt), 0, 1);
     this.ty = clamp(this.sy.push((HAND.top - p.dy) / HAND.height, dt), 0, 1);
     if (this.fresh) { this.x = this.tx; this.y = this.ty; this.fresh = false; }
     this.seenAt = t;
