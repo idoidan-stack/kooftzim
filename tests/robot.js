@@ -3,6 +3,7 @@
 // They see the game's own state and move like people would; the pose is fed in as if it came
 // from the camera, 12 times a second, with a little noise.
 import { fakeBody } from './fake-body.js';
+import { dance } from '../src/duet/dance.js';
 
 const reach = (dx, dy, u, f, out) => { // two-bone arm: directions of the upper and lower arm
   const d = Math.max(0.12, Math.min(Math.hypot(dx, dy), (u + f) * 0.985)), a = Math.atan2(dy, dx), A = Math.acos(Math.max(-1, Math.min(1, (u * u + d * d - f * f) / (2 * u * d))));
@@ -111,6 +112,9 @@ export function start(n = 1, { speed = 2.6, fps = 12 } = {}) {
       else if (K.state === 'shy' && W?.rules && !robot.still) { // robot.rude: runs, and moves while he asks to wait
         const R = W.rules, k = R.kind, t = now / 1000, go = R.phase === 'do' && R.t > 0.5, q = 0.5 + 0.5 * sin(t * 4); M.low = (M.low ?? 0) + ((go && k === 'low' ? 1 : 0) - (M.low ?? 0)) * 0.3; o.hipY = 0.6 + 0.09 * M.low;
         if (k === 'come' && (go || robot.rude)) pose = MOVE.march(robot.rude ? t * 3.2 : t); else if (robot.rude && k === 'wait' && R.frights < 3) pose = arms([0.2, -0.8 + 1.3 * q]); else if (go && k === 'wave') pose = arms([0.2, -0.8], [0.5 + 0.35 * sin(t * 8), 0.7]); else if (go && k === 'up') pose = arms([0.25, -0.7 + 1.6 * q]); else if (go && k === 'sway') o.x = mid + 0.05 * sin(t * 3); else if (go && k === 'shake') pose = MOVE.shake(t); else if (k === 'mirror') pose = arms([0.6, sin(t * 1.5)], [0.6, -sin(t * 1.5)]); else if (k === 'open' && go) pose = arms([1, 0.05]); else if (k === 'hug') pose = R.t < 1 ? arms([1, 0.05]) : arms([-0.55, -0.35], [-0.55, -0.2]);
+      }
+      else if (K.state === 'duet' && W?.rules && !robot.still) { // dances its own dance, and in the duet the partner's, in time with the echo
+        const R = W.rules, duet = R.phase === 'duet', b = dance(duet || R.phase === 'record' ? R.t : now / 1000, duet ? R.partner(i) : i, { x: mid, scale: o.scale }); motions[i].update(b.lm, now, b.world); continue;
       }
       else if (K.state === 'blink' && i === 0) faces(K, n);
       else if (K.state === 'hunt' && i === 0) room(K, n, robot.still);

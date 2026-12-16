@@ -335,4 +335,11 @@ export const SHY_AGES = {
 };
 export const SHY = { introSec: 6, gapSec: 1.5, hideSec: 2.6, helpSec: 13, mirrorSec: 9, hugSec: 7.5, mercy: 0.8 }; // helpSec: after this long he helps by himself; mercy: after every fright he needs less
 
+// ---- Me and me: record a dance, meet your echo, dance with it, magic, and the band -----------------
+export const DUET_AGES = {
+  recSec: [6, 8, 10],               // how long the recorded dance is
+  matchAt: [0.72, 0.78, 0.84],      // how alike the body has to be to the echo in the duet (0..1)
+};
+export const DUET = { introSec: 5.5, readySec: 3.4, magicSec: 7, canonSec: 1.1, bowSec: 3.5, syncSec: 0.6, moveFull: 6, moveStar: 1.4, minSeen: 0.35, lags: [-0.35, -0.18, 0, 0.18, 0.35] };
+
 export const BAND = { rounds: 8, introBars: 2, finaleBars: 8, again: 1 }; // again: how many times a missed move comes back

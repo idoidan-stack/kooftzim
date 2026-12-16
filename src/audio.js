@@ -167,6 +167,16 @@ export const sfx = {
     else if (mood === 'hug') [523, 659, 784, 1047].forEach((f, i) => hum(f, f * 1.04, 0.5, i * 0.2, 0.13));
     else { hum(587, 740, 0.12); hum(659, 830, 0.12, 0.16); hum(740, 988, 0.2, 0.32); } // a giggle
   },
+  // Me and me: the recording lamp, an echo that appears, and the sound of each magic
+  duet(kind) {
+    if (kind === 'rec') { tone({ freq: 880, dur: 0.12, type: 'square', vol: 0.1 }); tone({ freq: 1320, dur: 0.3, type: 'square', vol: 0.1, delay: 0.14 }); }
+    else if (kind === 'appear') { whoosh(0.9, 400, 3200, 0.12); [784, 988, 1175, 1568].forEach((f, i) => tone({ freq: f, dur: 0.6, vol: 0.09, delay: 0.25 + i * 0.09, attack: 0.02 })); }
+    else if (kind === 'slow') { tone({ freq: 520, to: 180, dur: 1.4, type: 'triangle', vol: 0.18, attack: 0.1 }); tone({ freq: 780, to: 270, dur: 1.4, vol: 0.07, attack: 0.1 }); }
+    else if (kind === 'back') { for (let i = 0; i < 6; i++) tone({ freq: 1400 - i * 150, to: 1700 - i * 150, dur: 0.07, type: 'triangle', vol: 0.12, delay: i * 0.07 }); whoosh(0.5, 2600, 500, 0.12); }
+    else if (kind === 'fast') [0, 0.09, 0.18, 0.27].forEach((d, i) => tone({ freq: 1200 + i * 180, to: 1900 + i * 180, dur: 0.07, vol: 0.12, delay: d }));
+    else if (kind === 'giant') { tone({ freq: 70, to: 45, dur: 0.9, type: 'triangle', vol: 0.5 }); [196, 262, 330].forEach((f, i) => tone({ freq: f, dur: 0.6, type: 'triangle', vol: 0.12, delay: 0.2 + i * 0.14 })); }
+    else if (kind === 'sync') { tone({ freq: 988, dur: 0.12, vol: 0.12 }); tone({ freq: 1319, dur: 0.22, vol: 0.12, delay: 0.08 }); }
+  },
   join() { tone({ freq: 440, to: 880, dur: 0.25, type: 'sine', vol: 0.2 }); },
 };
 
