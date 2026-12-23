@@ -5,7 +5,7 @@ const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), h
 const pages = ['legal.html', 'legal-en.html'], index = read('index.html'), idsOf = (f) => new Set([...read(f).matchAll(/id="([^"]+)"/g)].map((m) => m[1])), ids = idsOf(pages[0]);
 for (const p of pages) {
   assert.deepEqual([...idsOf(p)], [...ids], `${p}: the same parts`); assert.equal(read(p).match(/<(li|p|h3)[ >]/g).length - (p === 'legal-en.html' ? 1 : 0), read(pages[0]).match(/<(li|p|h3)[ >]/g).length, `${p}: the same number of paragraphs (and one line about which text applies)`);
-  for (const [, href] of read(p).matchAll(/href="([^"]+)"/g)) assert.ok(/^https:/.test(href) || (href[0] === '#' ? ids.has(href.slice(1)) : has(href)), href);
+  for (const [, href] of read(p).matchAll(/href="([^"]+)"/g)) assert.ok(/^(https|mailto):/.test(href) || (href[0] === '#' ? ids.has(href.slice(1)) : has(href)), href);
 }
 const js = []; (function walk(d) { for (const n of readdirSync(new URL(`../${d}`, import.meta.url))) { const p = `${d}/${n}`; if (statSync(new URL(`../${p}`, import.meta.url)).isDirectory()) walk(p); else if (/\.js$/.test(n)) js.push(p); } })('src');
 for (const f of js) for (const [, id] of read(f).matchAll(/legal(?:-en)?\.html#(\w+)/g)) assert.ok(ids.has(id), `${f}: ${id}`);
