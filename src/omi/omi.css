@@ -76,7 +76,7 @@ body[data-screen="practice"] #cam, body.playing #cam.big { width: 4rem; height: 
 body.paused #cam, body[data-screen$="End"] #cam { --b: 0.08rem; left: 0.32rem; right: auto; top: auto; bottom: 0.18rem; width: 1.76rem; height: 1.06rem; border-radius: 0.2rem; }
 body.paused #cam { z-index: 21; }
 body:is(.paused, .playing) #cam-msg { font-size: 0.14rem; }
-body:is([data-screen="welcome"], [data-screen="setup"], [data-screen="hunt"], [data-screen="blink"]) #cam { display: none; } /* hunt and blink show the live picture themselves, large */
+body:is([data-screen="welcome"], [data-screen="setup"], [data-screen="hunt"], [data-screen="blink"], [data-screen="guest"], [data-screen="guestEnd"]) #cam { display: none; } /* hunt, blink and guest show the live picture themselves, large */
 
 /* ---- the logo: the O is Omi ---- */
 .logo { direction: ltr; display: flex; align-items: center; gap: 0.06em; font: 700 0.46rem/1 Fredoka, var(--text); color: #fff; }

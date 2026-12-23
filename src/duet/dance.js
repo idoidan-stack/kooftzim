@@ -29,7 +29,7 @@ function arm(out, up) {
   const t = a - Math.acos(Math.max(-1, Math.min(1, (u * u + d * d - f * f) / (2 * u * d)))), ex = cos(t) * u, ey = sin(t) * u;
   return [[cos(t), sin(t), 0], [(cos(a) * d - ex) / f, (sin(a) * d - ey) / f, 0.001]];
 }
-const arms = (L, R = L) => { const a = arm(...L), b = arm(...R); return { upperL: a[0], foreL: a[1], upperR: b[0], foreR: b[1] }; };
+export const arms = (L, R = L) => { const a = arm(...L), b = arm(...R); return { upperL: a[0], foreL: a[1], upperR: b[0], foreR: b[1] }; };
 
 // A dance of four moves, two seconds each, again and again. style 0 / 1: two different dances.
 const MOVES = [

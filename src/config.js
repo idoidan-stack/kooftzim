@@ -356,4 +356,15 @@ export const LASER_AGES = {
 };
 export const LASER = { introSec: 6, teachSec: 1.8, afterSec: 1.4, lag: 0.15, penalty: 2, holdSec: 1, vaultHelp: 9, escapeSec: 6 };
 
+// ---- A guest in the living room: Poof visits, on the live picture ----------------------------------
+export const GUEST_AGES = {
+  warmSec: [3, 3.5, 4],             // seconds to warm the egg with both hands
+  tilt: [0.95, 0.75, 0.55],         // how far the hand may be below the shoulder before he slides back (torso lengths)
+  fruits: [3, 4, 5], escape: [0, 0.3, 0.6], // how many fruits, and how often one dodges the first hand
+  petSec: [4, 5, 6], startle: [7, 5.5, 4.5], // seconds of petting, and the hand speed that scares him (torso lengths/s)
+  hides: [2, 3, 4], find: [0.8, 0.68, 0.58], // hiding places, and how near a hand has to come
+  tricks: [2, 3, 3], rockSec: [6, 7, 8],
+};
+export const GUEST = { arriveSec: 4.5, gapSec: 1.6, walkSec: 8, loopSec: 1.8, helpSec: 13, giftSec: 7 };
+
 export const BAND = { rounds: 8, introBars: 2, finaleBars: 8, again: 1 }; // again: how many times a missed move comes back

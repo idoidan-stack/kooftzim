@@ -167,6 +167,22 @@ export const sfx = {
     else if (mood === 'hug') [523, 659, 784, 1047].forEach((f, i) => hum(f, f * 1.04, 0.5, i * 0.2, 0.13));
     else { hum(587, 740, 0.12); hum(659, 830, 0.12, 0.16); hum(740, 988, 0.2, 0.32); } // a giggle
   },
+  // Poof, the guest: a tiny voice, and what happens to him
+  guest(kind) {
+    const peep = (f, to, dur, delay = 0, vol = 0.13) => { tone({ freq: f, to, dur, type: 'triangle', vol, delay, attack: 0.02 }); tone({ freq: f * 3, to: to * 3, dur: dur * 0.8, vol: vol * 0.12, delay, attack: 0.02 }); };
+    if (kind === 'chirp') { peep(880, 1320, 0.11); peep(1175, 1480, 0.14, 0.15); }
+    else if (kind === 'giggle') [988, 1175, 1047, 1320, 1480].forEach((f, i) => peep(f, f * 1.18, 0.08, i * 0.1));
+    else if (kind === 'land') { tone({ freq: 330, to: 220, dur: 0.18, type: 'triangle', vol: 0.2 }); tone({ freq: 1320, dur: 0.5, vol: 0.06, delay: 0.05, attack: 0.02 }); }
+    else if (kind === 'crack') { noise({ dur: 0.05, vol: 0.22, freq: 3200, type: 'highpass' }); noise({ dur: 0.07, vol: 0.18, freq: 1800, type: 'bandpass' }); tone({ freq: 700, to: 420, dur: 0.07, type: 'triangle', vol: 0.14 }); }
+    else if (kind === 'hatch') { noise({ dur: 0.12, vol: 0.2, freq: 2400, type: 'highpass' }); [659, 784, 988, 1319, 1568].forEach((f, i) => tone({ freq: f, dur: 0.6, vol: 0.1, delay: 0.06 + i * 0.08, attack: 0.02 })); peep(1175, 1760, 0.2, 0.6); }
+    else if (kind === 'pop') peep(520, 1040, 0.09, 0, 0.16);
+    else if (kind === 'munch') [0, 0.17, 0.34].forEach((d) => { noise({ dur: 0.07, vol: 0.2, freq: 900, type: 'bandpass', at: ac().currentTime + d }); tone({ freq: 300, to: 190, dur: 0.08, type: 'triangle', vol: 0.15, delay: d }); });
+    else if (kind === 'purr') for (let i = 0; i < 9; i++) tone({ freq: 118 + (i % 2) * 14, dur: 0.07, type: 'triangle', vol: 0.12, delay: i * 0.075, attack: 0.02 });
+    else if (kind === 'slip') { peep(1175, 520, 0.32); peep(700, 980, 0.12, 0.34); }
+    else if (kind === 'eek') { peep(1320, 1975, 0.12, 0, 0.12); whoosh(0.4, 700, 2600, 0.1); }
+    else if (kind === 'whee') { peep(660, 1760, 0.55); peep(1760, 990, 0.5, 0.55); whoosh(1, 500, 2200, 0.08); }
+    else if (kind === 'lull') [659, 523, 587, 440].forEach((f, i) => tone({ freq: f, dur: 0.7, vol: 0.06, delay: i * 0.38, attack: 0.06 }));
+  },
   // Me and me: the recording lamp, an echo that appears, and the sound of each magic
   duet(kind) {
     if (kind === 'rec') { tone({ freq: 880, dur: 0.12, type: 'square', vol: 0.1 }); tone({ freq: 1320, dur: 0.3, type: 'square', vol: 0.1, delay: 0.14 }); }

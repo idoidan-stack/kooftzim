@@ -13,7 +13,7 @@ export const FRIENDS = [
 
 // Short hair all over round shapes: every tuft is a tiny three-sided spike that hangs a little.
 // list = [[center, radii, color, tip color, how many, length, skip(direction)]]
-function fur(list, material) {
+export function fur(list, material) {
   const pos = [], nor = [], col = [], n = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), p = new THREE.Vector3(), C = new THREE.Color(), T = new THREE.Color();
   for (const [at, r, color, tip, count, len, skip] of list) for (let i = 0; i < count; i++) {
     const y = 1 - (2 * i + 1) / count, w = Math.sqrt(1 - y * y), f = i * 2.39996; if (skip?.(c(f) * w, y, s(f) * w)) continue;

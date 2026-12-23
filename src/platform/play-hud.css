@@ -12,6 +12,7 @@
 #play-hint { position: absolute; left: 50%; bottom: 5vh; transform: translateX(-50%); padding: 0.8vh 3.4vh; border-radius: 4vh; background: rgba(20, 26, 70, 0.75); font-size: 4vh; font-weight: 800; white-space: nowrap; }
 @keyframes play-pop { 50% { transform: scale(1.18); } }
 @keyframes play-card { from { transform: translateX(-50%) scale(0.6); } 70% { transform: translateX(-50%) scale(1.07); } }
+body[data-screen="guest"] #play-card { top: auto; bottom: 5vh; } /* the player's own face is up there */
 
 #play-end { justify-content: flex-start; gap: 0.6vh; padding-top: 3vh; background: linear-gradient(180deg, rgba(20, 26, 70, 0.6) 0, rgba(20, 26, 70, 0) 40%, rgba(20, 26, 70, 0) 76%, rgba(20, 26, 70, 0.5) 100%); }
 #play-end-title { font-size: 8vh; font-weight: 900; text-shadow: 0 0.4vh 1.6vh rgba(20, 26, 70, 0.8); }
