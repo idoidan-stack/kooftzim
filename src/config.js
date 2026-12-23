@@ -367,4 +367,13 @@ export const GUEST_AGES = {
 };
 export const GUEST = { arriveSec: 4.5, gapSec: 1.6, walkSec: 8, loopSec: 1.8, helpSec: 13, giftSec: 7 };
 
+// ---- The crazy mirrors: the live picture bends the players ---------------------------------------------
+export const MIRROR_AGES = {
+  stars: [6, 8, 10], aim: [27, 20, 14],          // stars to catch, and how exactly the arm has to point (degrees)
+  bubbles: [6, 8, 10], balloon: [1.75, 1.7, 1.6], fall: [0.16, 0.22, 0.3], every: [1.5, 1.1, 0.8], wide: [0.7, 1, 1.3], // how far aside the bubbles come (torso lengths)
+  turns: [4, 6, 6], low: [0.22, 0.28, 0.34], hold: [0.15, 0.25, 0.4], warn: [2.4, 1.9, 1.4], duckSec: [3, 2.6, 2.2],
+  coins: [6, 8, 10], lively: [0.8, 1, 1.2], jellySec: [7, 8, 9], danceSec: [6, 7, 7],
+};
+export const MIRRORS = { openSec: 3.4, cheerSec: 2.8, helpSec: 11 };
+
 export const BAND = { rounds: 8, introBars: 2, finaleBars: 8, again: 1 }; // again: how many times a missed move comes back

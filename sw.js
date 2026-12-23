@@ -1,6 +1,6 @@
 // Offline support: on the first visit every file of the game is saved on the device,
 // so afterwards it opens and plays without internet. Bump VERSION to ship an update.
-const VERSION = 'omiland-v25';
+const VERSION = 'omiland-v26';
 const FILES = [
   './',
   './index.html',
@@ -35,6 +35,8 @@ const FILES = [
   './assets/games/keeper.webp',
   './assets/games/kitchen-poster.webp',
   './assets/games/kitchen.webp',
+  './assets/games/mirrors-poster.webp',
+  './assets/games/mirrors.webp',
   './assets/games/moon-poster.webp',
   './assets/games/moon.webp',
   './assets/games/paint-poster.webp',
@@ -99,6 +101,7 @@ const FILES = [
   './src/guest/actor.js',
   './src/guest/drawn.js',
   './src/guest/guest.js',
+  './src/guest/live.js',
   './src/guest/mirror.js',
   './src/guest/poof.js',
   './src/guest/rules.js',
@@ -123,6 +126,10 @@ const FILES = [
   './src/kitchen/kitchen.js',
   './src/kitchen/rules.js',
   './src/kitchen/world.js',
+  './src/mirrors/mirrors.js',
+  './src/mirrors/player.js',
+  './src/mirrors/rules.js',
+  './src/mirrors/world.js',
   './src/moon/moon.js',
   './src/moon/rules.js',
   './src/moon/world.js',

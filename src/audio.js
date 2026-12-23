@@ -183,6 +183,19 @@ export const sfx = {
     else if (kind === 'whee') { peep(660, 1760, 0.55); peep(1760, 990, 0.5, 0.55); whoosh(1, 500, 2200, 0.08); }
     else if (kind === 'lull') [659, 523, 587, 440].forEach((f, i) => tone({ freq: f, dur: 0.7, vol: 0.06, delay: i * 0.38, attack: 0.06 }));
   },
+  // The crazy mirrors: rubber, balloons and jelly
+  mirrors(kind) {
+    if (kind === 'stretch') { tone({ freq: 180, to: 900, dur: 0.3, type: 'triangle', vol: 0.2, attack: 0.02 }); tone({ freq: 360, to: 1800, dur: 0.3, vol: 0.05, attack: 0.02 }); }
+    else if (kind === 'new') tone({ freq: 1320, to: 1760, dur: 0.16, vol: 0.08, attack: 0.02 });
+    else if (kind === 'pop') { noise({ dur: 0.04, vol: 0.22, freq: 1800, type: 'bandpass' }); tone({ freq: 900, to: 240, dur: 0.1, type: 'triangle', vol: 0.22 }); }
+    else if (kind === 'squash') { tone({ freq: 520, to: 130, dur: 0.24, type: 'triangle', vol: 0.22 }); tone({ freq: 150, to: 260, dur: 0.16, type: 'triangle', vol: 0.12, delay: 0.24 }); }
+    else if (kind === 'quack') [0, 0.2, 0.36].forEach((d, i) => { tone({ freq: 430 - i * 30, to: 300 - i * 20, dur: 0.12, type: 'sawtooth', vol: 0.09, delay: d, attack: 0.01 }); tone({ freq: 1150 - i * 60, to: 820, dur: 0.1, type: 'square', vol: 0.03, delay: d }); });
+    else if (kind === 'coin') { tone({ freq: 1568, dur: 0.09, type: 'square', vol: 0.05 }); tone({ freq: 2093, dur: 0.4, type: 'triangle', vol: 0.12, delay: 0.08 }); }
+    else if (kind === 'wobble') { tone({ freq: 150, to: 210, dur: 0.14, type: 'triangle', vol: 0.17, attack: 0.02 }); tone({ freq: 210, to: 140, dur: 0.16, type: 'triangle', vol: 0.15, delay: 0.14, attack: 0.02 }); }
+    else if (kind === 'deflate') { for (let i = 0; i < 9; i++) tone({ freq: 620 - i * 48 + (i % 2) * 70, to: 540 - i * 46, dur: 0.12, type: 'sawtooth', vol: 0.05, delay: i * 0.1 }); whoosh(1, 1800, 300, 0.1); }
+    else if (kind === 'swirl') { whoosh(1.1, 300, 2600, 0.13); [523, 622, 740, 880, 1047, 1245].forEach((f, i) => tone({ freq: f, to: f * 1.06, dur: 0.35, vol: 0.07, delay: i * 0.09, attack: 0.03 })); }
+    else if (kind === 'fall') tone({ freq: 1200, to: 300, dur: 0.5, type: 'triangle', vol: 0.1 });
+  },
   // Me and me: the recording lamp, an echo that appears, and the sound of each magic
   duet(kind) {
     if (kind === 'rec') { tone({ freq: 880, dur: 0.12, type: 'square', vol: 0.1 }); tone({ freq: 1320, dur: 0.3, type: 'square', vol: 0.1, delay: 0.14 }); }

@@ -1,7 +1,7 @@
 // The live picture, held back for a moment (about a tenth of a second or two) until it is known
 // where the body was in it. So whatever sits on a hand really stays on the hand, however slow the
 // computer finds the body. The last pictures are kept only in memory, and erased on leaving.
-const KEEP = 14, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // Where one body was, over time. at(t) → the 33 points at that moment, a little smoothed evenly to
 // both sides (so the smoothing adds no lag), or null when nobody was there.
@@ -22,7 +22,7 @@ export class Trail {
 
 export class Mirror {
   // video: the camera; on(): called with the picture to show (a canvas) whenever it changes
-  constructor(video) { this.video = video; this.ring = []; this.on = false; this.delay = 120; this.trails = [new Trail(), new Trail()]; this.lm = [undefined, undefined]; this.gap = 70; this.outside = false; } // outside: a test brings the pictures by itself
+  constructor(video) { this.video = video; this.ring = []; this.on = false; this.delay = 120; this.trails = [new Trail(), new Trail()]; this.lm = [undefined, undefined]; this.gap = 70; this.outside = false; this.keep = 14; } // outside: a test brings the pictures by itself
   start() {
     if (this.on) return; this.on = true; this.trails = [new Trail(), new Trail()]; this.lm = [undefined, undefined]; this.shown = null; this.run = (this.run ?? 0) + 1; const run = this.run;
     const tick = () => { if (!this.on || run !== this.run) return; this.video.requestVideoFrameCallback?.(tick); if (!this.outside) this.grab(performance.now(), this.video, this.video.videoWidth, this.video.videoHeight); };
@@ -30,7 +30,7 @@ export class Mirror {
   }
   stop() { if (!this.on) return; this.on = false; for (const f of this.ring) f.c.width = f.c.height = 0; this.ring = []; this.shown = null; this.trails = [new Trail(), new Trail()]; }
   grab(t, from, w, h) {
-    if (!w || !h) return; let f = this.ring.length < KEEP ? { c: document.createElement('canvas') } : this.ring.shift(); if (f === this.shown) { this.ring.unshift(f); f = this.ring.splice(1, 1)[0]; }
+    if (!w || !h) return; while (this.ring.length > this.keep) { const f = this.ring.shift(); f.c.width = f.c.height = 0; } let f = this.ring.length < this.keep ? { c: document.createElement('canvas') } : this.ring.shift(); if (f === this.shown) { this.ring.unshift(f); f = this.ring.splice(1, 1)[0]; }
     if (f.c.width !== w || f.c.height !== h) { f.c.width = w; f.c.height = h; } f.g ??= f.c.getContext('2d', { alpha: false }); f.g.drawImage(from, 0, 0, w, h); f.t = t; this.ring.push(f);
   }
   // new results of the body detection (motion.lastT = when that picture was taken)

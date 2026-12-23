@@ -5,6 +5,7 @@
 import { fakeBody, groundBody } from './fake-body.js';
 import { answer } from '../src/laser/rules.js';
 import { Actor } from '../src/guest/actor.js';
+import { MirrorActor } from '../src/mirrors/player.js';
 import { drawRoom } from '../src/guest/drawn.js';
 import { dance } from '../src/duet/dance.js';
 
@@ -125,8 +126,8 @@ export function start(n = 1, { speed = 2.6, fps = 12 } = {}) {
         if (R.phase === 'vault' && R.t > 1.5) p = { handsUp: arms([0.15, 1.05]), tee: arms([1.05, 0]), star: { ...arms([0.8, 0.65]), thighL: [0.35, -1, 0], thighR: [0.35, -1, 0] }, oneHandUp: arms([0.2, -0.9], [0.15, 1.05]) }[R.pose];
         const b = groundBody(p, q); motions[i].update(b.lm, now, b.world); continue;
       }
-      else if (['guest', 'guestEnd'].includes(K.state) && W?.rules) { // a good host: a drawn picture now, and where the body was in it a moment later (robot.lag, ms)
-        const a = (M.host ??= new Actor(i, n)), lag = robot.lag ?? 110, all = (robot.guests ??= [null, null]), C = (robot.pic ??= Object.assign(document.createElement('canvas'), { width: 640, height: 360 })); a.lazy = robot.still || K.state !== 'guest'; W.mirror.outside = true;
+      else if (['guest', 'guestEnd', 'mirrors', 'mirrorsEnd'].includes(K.state) && W?.rules) { // a good host: a drawn picture now, and where the body was in it a moment later (robot.lag, ms)
+        const a = (M[K.state.slice(0, 5)] ??= K.state.startsWith('mirrors') ? new MirrorActor(i, n) : new Actor(i, n)), lag = robot.lag ?? 110, all = (robot.guests ??= [null, null]), C = (robot.pic ??= Object.assign(document.createElement('canvas'), { width: 640, height: 360 })); a.lazy = robot.still || K.state.endsWith('End'); W.mirror.outside = true;
         const seen = a.step(dt, W.rules).lm; all[i] = seen; if (i === n - 1) { drawRoom(C.getContext('2d'), 640, 360, all.slice(0, n)); W.mirror.grab(now, C, 640, 360); } setTimeout(() => motions[i].update(seen, now, null), lag); continue;
       }
       else if (K.state === 'blink' && i === 0) faces(K, n);
