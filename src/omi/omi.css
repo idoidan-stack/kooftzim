@@ -76,7 +76,7 @@ body[data-screen="practice"] #cam, body.playing #cam.big { width: 4rem; height: 
 body.paused #cam, body[data-screen$="End"] #cam { --b: 0.08rem; left: 0.32rem; right: auto; top: auto; bottom: 0.18rem; width: 1.76rem; height: 1.06rem; border-radius: 0.2rem; }
 body.paused #cam { z-index: 21; }
 body:is(.paused, .playing) #cam-msg { font-size: 0.14rem; }
-body:is([data-screen="welcome"], [data-screen="setup"], [data-screen="hunt"], [data-screen="blink"], [data-screen="guest"], [data-screen="guestEnd"], [data-screen="mirrors"], [data-screen="mirrorsEnd"]) #cam { display: none; } /* hunt, blink and guest show the live picture themselves, large */
+body:is([data-screen="welcome"], [data-screen="setup"], [data-screen="hunt"], [data-screen="blink"], [data-screen="guest"], [data-screen="guestEnd"], [data-screen="mirrors"], [data-screen="mirrorsEnd"], [data-screen="city"], [data-screen="cityEnd"]) #cam { display: none; } /* hunt, blink and guest show the live picture themselves, large */
 
 /* ---- the logo: the O is Omi ---- */
 .logo { direction: ltr; display: flex; align-items: center; gap: 0.06em; font: 700 0.46rem/1 Fredoka, var(--text); color: #fff; }
@@ -90,7 +90,7 @@ body:is([data-screen="welcome"], [data-screen="setup"], [data-screen="hunt"], [d
 .open-text { right: 0.56rem; top: 0.8rem; width: 3.9rem; }
 .open-text h1 { white-space: nowrap; font-size: 1.4rem; line-height: 0.78; }
 .open-text p { margin: 0.24rem 0 0; font-size: 0.27rem; font-weight: 500; }
-#open-go { right: 0.56rem; top: 4.3rem; display: flex; align-items: center; gap: 0.18rem; padding: 0; border: 0; background: none; color: #fff; font-size: 0.33rem; font-weight: 700; line-height: 1.2; text-align: right; cursor: pointer; }
+#open-go { right: 0.56rem; top: 4.3rem; display: flex; align-items: center; gap: 0.18rem; padding: 0; border: 0; background: none; color: #fff; font-size: 0.33rem; font-weight: 700; line-height: 1.2; text-align: start; cursor: pointer; }
 .ring-hand { position: relative; width: 1.24rem; height: 1.24rem; display: block; flex: none; }
 .ring-hand > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 #open-go.waking .ring-hand > svg { animation: ring-turn 1.4s linear infinite; }
@@ -106,7 +106,7 @@ body:is([data-screen="welcome"], [data-screen="setup"], [data-screen="hunt"], [d
 .beats .omi { width: 0.5rem; height: 0.5rem; }
 .beats .on { font-weight: 700; }
 .beats .on > span { border-color: var(--hand); }
-.beats .parents { margin-right: auto; }
+.beats .parents { margin-inline-start: auto; }
 .link-btn { background: none; border: 0; padding: 0.12rem 0; color: #fff; font-size: 0.22rem; font-weight: 500; text-decoration: underline; text-underline-offset: 0.06rem; cursor: pointer; }
 
 /* ---- learning to stop ---- */
@@ -187,10 +187,10 @@ body:is([data-screen="welcome"], [data-screen="setup"], [data-screen="hunt"], [d
 #sheet .line-btn { color: var(--night); background: none; box-shadow: inset 0 0 0 0.03rem var(--night); height: 0.8rem; }
 
 /* ---- settings, parents, TV guide ---- */
-.side-title { right: 0.56rem; top: 0.42rem; font-size: 0.9rem; }
-#settings .settings { right: 0.56rem; top: 1.42rem; width: 7.3rem; display: grid; gap: 0.07rem; }
-.setting { display: flex; align-items: center; justify-content: space-between; background: rgba(35, 16, 47, 0.5); border-radius: 0.2rem; padding: 0.04rem 0.24rem 0.04rem 0.08rem; font-size: 0.24rem; font-weight: 500; }
-.setting .seg button { height: 0.5rem; }
+.side-title { right: 0.56rem; top: 0.28rem; width: 7.3rem; font-size: 0.8rem; }
+#settings .settings { right: 0.56rem; top: 1.08rem; width: 7.3rem; display: grid; gap: 0.04rem; }
+.setting { display: flex; align-items: center; justify-content: space-between; background: rgba(35, 16, 47, 0.5); border-radius: 0.2rem; padding: 0.03rem; padding-inline: 0.24rem 0.08rem; font-size: 0.24rem; font-weight: 500; }
+.setting .seg button { height: 0.38rem; }
 #cam-status { left: 0.48rem; top: 4.2rem; width: 4rem; font-size: 0.2rem; }
 .keys-help { left: 0.48rem; top: 4.75rem; width: 4rem; font-size: 0.16rem; }
 body.touch .keys-help { display: none; }
@@ -206,14 +206,14 @@ body.touch .keys-help { display: none; }
 .welcome-how .omi { height: 1rem; width: auto; }
 .welcome-how b { font-size: max(0.22rem, 13px); }
 .welcome-how small { font-size: max(0.17rem, 12px); line-height: 1.35; }
-.welcome-cols, .setup-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem; width: 100%; text-align: right; }
+.welcome-cols, .setup-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem; width: 100%; text-align: start; }
 .welcome-cols ul, .setup-cols ul, .setup-cols ol { margin: 0.06rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.08rem; font-size: max(0.18rem, 12px); line-height: 1.4; }
-.setup-cols ol { padding-right: 0.26rem; }
+.setup-cols ol { padding-inline-start: 0.26rem; }
 .welcome-cols ul, .tips { list-style: none; }
 .welcome-cols li, .tips li { display: flex; gap: 0.12rem; align-items: center; }
 .welcome-cols li > span, .tips li > span { font-size: 0.26rem; flex: none; }
 .welcome-cols .good b { display: block; }
-#welcome .navbar, #setup .setup-nav { position: sticky; bottom: 0; margin-top: auto; display: flex; gap: 0.2rem; justify-content: center; align-self: stretch; margin-inline: -50vw; padding: 0.22rem 0 0.12rem; background: linear-gradient(to top, #2b1339 70%, rgba(43, 19, 57, 0)); }
+#welcome .navbar, #setup .setup-nav { position: sticky; bottom: -0.16rem; margin-top: auto; display: flex; gap: 0.2rem; justify-content: center; align-self: stretch; margin-inline: -50vw; padding: 0.22rem 0 0.12rem; background: linear-gradient(to top, #2b1339 70%, rgba(43, 19, 57, 0)); }
 #welcome, #setup { overflow-x: hidden; }
 .setup-step { font-size: max(0.18rem, 12px); font-weight: 500; }
 .setup-cards { display: flex; flex-wrap: wrap; gap: 0.22rem; justify-content: center; margin: 0.16rem 0; }
@@ -310,7 +310,7 @@ body[data-screen="open"] #full-btn { left: auto; right: 0.3rem; top: 0.14rem; }
 #support-open { text-decoration: none; }
 #support { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(25, 10, 38, 0.82); }
 #support[hidden] { display: none; }
-.support-card { display: flex; align-items: center; gap: 0.5rem; width: min(90vw, 10.6rem); max-height: 94vh; box-sizing: border-box; padding: 0.4rem; border-radius: 0.36rem; background: #fff; color: var(--night); text-align: right; }
+.support-card { display: flex; align-items: center; gap: 0.5rem; width: min(90vw, 10.6rem); max-height: 94vh; box-sizing: border-box; padding: 0.4rem; border-radius: 0.36rem; background: #fff; color: var(--night); text-align: start; }
 .support-qr { flex: none; width: min(4.4rem, 38vw); height: auto; }
 .support-text h2 { font-size: max(0.56rem, 24px); line-height: 0.95; color: var(--night); }
 .support-text p { margin: 0.16rem 0 0; font-size: max(0.24rem, 14px); line-height: 1.4; }
@@ -332,3 +332,64 @@ body:is([data-screen="turn"], [data-screen="practice"]) #cam-tip { font-size: 0.
 #cam-tip svg { display: block; width: 1.1em; height: 1.1em; }
 body[data-screen="home"] #cam-tip { font-size: 0.24rem; bottom: 4%; }
 #welcome .rights { margin: 0.06rem 0 0; font-size: max(0.15rem, 11px); opacity: 0.65; text-align: center; }
+
+/* ---- big moves: the chosen game in the middle, an arm to the side, both hands up ---- */
+#home.big #shelf { left: 50%; right: auto; transform: translateX(-50%); }
+#home.big #shelf-more { display: none; }
+#home.big #peek, #home.big #peek-hands { left: calc(50% - 1.3rem); }
+.side-btn { --f: 0; display: none; bottom: 0.72rem; width: 1.12rem; height: 1.12rem; padding: 0.1rem; border: 0; border-radius: 50%; background: conic-gradient(var(--hand) calc(var(--f) * 360deg), #fff 0); color: var(--night); font-size: 0.5rem; cursor: pointer; box-shadow: 0 0.08rem 0.24rem rgba(0, 0, 0, 0.5); }
+.side-btn i { display: grid; place-items: center; height: 100%; border-radius: 50%; background: #fff; }
+#home.big .side-btn { display: block; }
+#side-left { left: 0.34rem; } #side-right { right: 0.34rem; }
+#big-help { display: none; left: 0.4rem; top: 2.02rem; width: 2.68rem; }
+#home.big #big-help { display: grid; gap: 0.12rem; }
+#big-help > div { display: flex; align-items: center; gap: 0.12rem; padding: 0.06rem 0.16rem 0.06rem 0.1rem; border-radius: 0.24rem; background: rgba(35, 16, 47, 0.82); }
+#big-help span { width: 0.92rem; flex: none; } #big-help .omi { display: block; width: 100%; height: auto; }
+#big-help b { font-size: 0.21rem; line-height: 1.25; }
+.yes-btn { --yes: 0; overflow: hidden; isolation: isolate; }
+.yes-btn:not(#start-btn) { position: relative; }
+.yes-btn::after { content: ''; position: absolute; inset: 0; z-index: -1; background: #ff9d1e; transform: scaleX(var(--yes)); transform-origin: right; }
+.two-hands { display: inline-flex; gap: 0.02em; font-size: 1.25em; }
+.two-hands svg { width: 0.95em; height: 0.95em; display: block; } .two-hands svg:first-child { transform: scaleX(-1); }
+.pause-card .two-hands { position: absolute; top: 0.2rem; right: 0.24rem; font-size: 0.7rem; }
+
+/* ---- "ready?" ---- */
+body[data-screen="nextup"] #turn { padding-bottom: 1.25rem; }
+body[data-screen="nextup"] #turn-avatar .avatar { width: 1.4rem; height: 1.4rem; }
+#turn-how { max-width: 6rem; font-size: 0.23rem; font-weight: 500; line-height: 1.5; text-align: center; }
+#turn-bar { width: 4rem; height: 0.2rem; border-radius: 9rem; background: rgba(255, 255, 255, 0.25); overflow: hidden; }
+#turn-bar > div { width: 0; height: 100%; border-radius: 9rem; background: var(--hand); }
+
+#settings .navbar { gap: 0.14rem; } #settings .nav-btn { font-size: 0.2rem; padding-inline: 0.2rem; }
+body[data-screen="settings"] #hand-tip { display: none; }
+.two-hands svg { filter: brightness(0); }
+
+/* ---- the first visit: an adult says yes ---- */
+body[data-screen="consent"] :is(#cam, #full-btn, #hand-tip) { display: none !important; }
+#consent::before { background: radial-gradient(70% 90% at 25% 60%, #6b3486, #45205c 50%, var(--night)); }
+.consent-omi { left: 0.5rem; bottom: 0.3rem; width: 4.1rem; } .consent-omi .omi { display: block; width: 100%; height: auto; }
+.consent-text { right: 0.6rem; top: 0.34rem; width: 7.2rem; }
+.consent-text h1 { margin: 0; font-size: 0.98rem; line-height: 0.95; }
+.consent-text .lead { margin: 0.08rem 0 0.16rem; font-size: max(0.25rem, 13px); }
+.consent-text ul { margin: 0 0 0.24rem; padding: 0; list-style: none; display: grid; gap: 0.12rem; font-size: max(0.21rem, 12px); line-height: 1.4; }
+.consent-text li { display: flex; gap: 0.16rem; } .consent-text li > span { font-size: 1.5em; line-height: 1.1; flex: none; }
+.consent-links, #welcome .legal-links { margin: 0.16rem 0 0; display: flex; gap: 0.3rem; font-size: max(0.19rem, 12px); }
+#welcome .legal-links { margin: 0.04rem 0 0; }
+.consent-links a, .legal-links a { color: #fff; text-underline-offset: 0.05rem; }
+#cam-msg.again { cursor: pointer; pointer-events: auto; }
+#cannot { position: fixed; inset: 0; z-index: 99; display: grid; place-items: center; background: #23102f; color: #fff; text-align: center; font: 500 1.3rem/1.6 Rubik, Arial, sans-serif; }
+#cannot[hidden] { display: none; } #cannot div { max-width: 34rem; padding: 1.5rem; } #cannot h1 { font-size: 2.4rem; margin: 0; }
+#cannot button { font: inherit; font-weight: 700; border: 0; border-radius: 99rem; padding: 0.5rem 1.8rem; background: #ffc629; color: #23102f; cursor: pointer; }
+body.making::after { content: attr(data-making); position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(35, 16, 47, 0.8); font: 700 0.9rem Karantina, Rubik, sans-serif; color: #fff; }
+
+/* ---- languages ---- */
+.wait body > :not(#cannot) { visibility: hidden; }
+.lang-link { margin-inline-start: 0.1rem; padding: 0.02rem 0.16rem; border: 0.02rem solid currentColor; border-radius: 9rem; background: none; color: inherit; font: inherit; cursor: pointer; }
+[dir="ltr"] .yes-btn::after { transform-origin: left; }
+[dir="ltr"] :is(.ic-play, .ic-skip) { transform: scaleX(-1); }
+[dir="ltr"] #big-help { width: 2.9rem; } [dir="ltr"] #big-help b { font-size: 0.19rem; }
+[dir="ltr"] body:not([data-screen="open"], [data-screen="menu"], [data-screen="teach"], [data-screen="settings"]) #cam-msg { font-size: 0.145rem; line-height: 1.2; }
+.pause-card .two-hands { display: none; } /* Omi on the card already holds both hands up */
+body.paused #cam-msg span { display: none; }
+[dir="ltr"] #pause.small .pause-card > b { font-size: 0.46rem; bottom: 0.74rem; }
+@media (min-aspect-ratio: 2/1) { [dir="ltr"] .consent-text { width: 9rem; top: 0.24rem; } }

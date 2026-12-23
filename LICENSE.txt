@@ -1,0 +1,29 @@
+Omi Land
+Copyright (c) 2026 Omi Land. All rights reserved.
+
+You may play Omi Land at its official address for personal, non-commercial use.
+
+Everything else in this repository and on the site (the code, the characters, the
+pictures, the sounds and music, the texts, the game designs and the name Omi Land)
+may not be copied, changed, published again, sold or used to make other works, in
+whole or in part, without written permission from the owner.
+
+Outside parts keep their own licenses and are not covered by the above:
+  vendor/three      three.js, MIT license (vendor/three/LICENSE.txt)
+  vendor/mediapipe  MediaPipe, Apache License 2.0 (vendor/mediapipe/LICENSE.txt, NOTICE.txt)
+  vendor/models     MediaPipe models, Apache License 2.0
+  assets/fonts      Fredoka, Karantina and Rubik, SIL Open Font License (assets/fonts/LICENSE.txt)
+
+---
+
+Omi Land
+© 2026 Omi Land. כל הזכויות שמורות.
+
+מותר לשחק ב-Omi Land בכתובת הרשמית שלו, לשימוש אישי ולא מסחרי.
+
+כל השאר במאגר הזה ובאתר (הקוד, הדמויות, התמונות, הצלילים והמוזיקה, הטקסטים,
+עיצוב המשחקים והשם Omi Land) אסור להעתיק, לשנות, לפרסם מחדש, למכור או להשתמש
+בו ליצירת עבודות אחרות, כולו או חלקו, בלי אישור בכתב מהבעלים.
+
+רכיבים חיצוניים נשארים ברישיונות שלהם ואינם כלולים באמור למעלה (ראו את הרשימה
+באנגלית).

@@ -18,6 +18,7 @@ export const POSE = {
   wave: { L: [58, 250, 74, 330, 190, 'open'], R: [372, 190, 372, 78, 14, 'open'], mouth: 'big' },
   up: { L: [52, 250, 78, 326, 188, 'open'], R: [345, 150, 330, 34, 0, 'open'], mouth: 'big' },
   cheer: { L: [28, 190, 28, 72, -16, 'open'], R: [372, 190, 372, 72, 16, 'open'], mouth: 'big', legs: 'jump' },
+  side: { L: [50, 260, 72, 336, 190, 'open'], R: [350, 236, 438, 214, 80, 'open'], mouth: 'big', look: [8, 0] },
   stand: { L: [50, 260, 72, 336, 190, 'open'], R: [350, 260, 328, 336, 170, 'open'], mouth: 'smile' },
   peek: { L: [60, 250, 70, 300, 0, 'open'], R: [340, 250, 330, 300, 0, 'open'], mouth: 'smile', look: [0, 6] },
   cross: { L: [66, 352, 300, 250, 42, 'open', 1], R: [334, 352, 100, 250, -42, 'open', 1], mouth: 'smile', x: true },
@@ -74,7 +75,7 @@ const I = {
   check: '<path d="m4.5 12.5 5 5L19.5 7"/>', bin: '<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>', clock: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/>',
   skip: '<path d="M13 5 6 12l7 7M19 5l-7 7 7 7"/>',
 };
-export const ic = (k) => `<svg class="ic-line" viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
+export const ic = (k) => `<svg class="ic-line ic-${k}" viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
 
 // Fills the drawn parts of the page: data-omi="pose", data-ic="icon", data-logo.
 export function drawPage(root = document) {

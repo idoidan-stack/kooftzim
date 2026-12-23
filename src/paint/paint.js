@@ -1,5 +1,6 @@
 // The light painters' flow: hello → three pictures to trace → free painting → the creatures dance.
 // The rules are in rules.js and the picture in world.js. There are no points here and no mistakes.
+import { t as tr } from '../i18n.js';
 import { PAINT, PAINT_AGES, byAges } from '../config.js';
 import { present } from '../platform/crew.js';
 import { Reader } from '../platform/moves.js';
@@ -7,7 +8,7 @@ import { crewApi, playHud, scoreEnd, watchCrew } from '../platform/play-hud.js';
 import { PaintRules, PICTURES } from './rules.js';
 
 const pick = (a) => a[(Math.random() * a.length) | 0];
-const WAKE = { rainbow: 'איזו קשת! כל הצבעים!', heart: 'הלב דופק! איזה יופי!', star: 'הכוכב התעורר, והוא מסתובב!', flower: 'הפרח פתח עיניים!', fish: 'הדג שוחה באוויר!', butterfly: 'הפרפר מנפנף בכנפיים!', sun: 'השמש זרחה באמצע הלילה!' };
+const WAKE = { rainbow: tr('איזו קשת! כל הצבעים!'), heart: tr('הלב דופק! איזה יופי!'), star: tr('הכוכב התעורר, והוא מסתובב!'), flower: tr('הפרח פתח עיניים!'), fish: tr('הדג שוחה באוויר!'), butterfly: tr('הפרפר מנפנף בכנפיים!'), sun: tr('השמש זרחה באמצע הלילה!') };
 
 export function paintScreens(app) {
   const { say, sfx } = app, hud = playHud(app), quiet = () => !app.isSpeaking();
@@ -15,10 +16,10 @@ export function paintScreens(app) {
 
   function onEvent(e, now) {
     const W = G.world;
-    if (e.type === 'picture') { W.rest(); W.clean(); const P = PICTURES[e.kind]; hud.card('✨', P.name, now, 3000); say(G.first ? `נצייר ${P.name}! להעביר את הידיים על הנקודות` : `ועכשיו, ${P.name}!`); G.first = false; }
+    if (e.type === 'picture') { W.rest(); W.clean(); const P = PICTURES[e.kind]; hud.card('✨', P.name, now, 3000); say(G.first ? tr`נצייר ${P.name}! להעביר את הידיים על הנקודות` : tr`ועכשיו, ${P.name}!`); G.first = false; }
     else if (e.type === 'dot') { if (now - G.noteAt > 70) { G.noteAt = now; sfx.paint(e.item.y); } W.spark(e.item.x, e.item.y, 4, PICTURES[G.rules.kind].color); }
-    else if (e.type === 'alive') { W.wake(e.kind); sfx.bloom(); app.pop('✨'); for (const p of W.crew) p.smile(3); say(e.kind ? WAKE[e.kind] : pick(['תראו מי התעורר! מפלצת אור חדשה בעולם!', 'הציור פתח עיניים! איזו יצירה!'])); }
-    else if (e.type === 'free') { W.rest(); W.clean(); hud.card('🎨', 'ציור חופשי!', now, 4000); say('ועכשיו ציור חופשי! כל תנועה היא צבע. מה נצייר?'); }
+    else if (e.type === 'alive') { W.wake(e.kind); sfx.bloom(); app.pop('✨'); for (const p of W.crew) p.smile(3); say(e.kind ? WAKE[e.kind] : pick([tr('תראו מי התעורר! מפלצת אור חדשה בעולם!'), tr('הציור פתח עיניים! איזו יצירה!')])); }
+    else if (e.type === 'free') { W.rest(); W.clean(); hud.card('🎨', tr('ציור חופשי!'), now, 4000); say(tr('ועכשיו ציור חופשי! כל תנועה היא צבע. מה נצייר?')); }
     else if (e.type === 'done') app.go('paintEnd');
   }
   // where the hands are on the board. Two players: each one has an own half for tracing, and everything when painting freely
@@ -34,7 +35,7 @@ export function paintScreens(app) {
     enter() {
       const who = app.group(), motions = app.motions(), W = app.world(), d = byAges(PAINT_AGES, who.map((i) => app.players()[i].age)); W.reset(); W.view = 'play';
       G = { who, world: W, clock: 0, hello: PAINT.introSec, first: true, noteAt: 0, auto: [], smooth: [], told: 0 }; G.crew = who.map((i, k) => ({ i, motion: motions[k], away: false, reader: new Reader(motions[k]) })); G.rules = W.rules = new PaintRules(PAINT, d, who.length);
-      hud.open(who, { stars: false }); hud.hint(''); hud.card('🎨', 'הידיים מציירות באור', performance.now(), 4400); say('לילה טוב, ציירי האור! הידיים הן מכחולים. יד למעלה מציירת, ויד למטה נחה');
+      hud.open(who, { stars: false }); hud.hint(''); hud.card('🎨', tr('הידיים מציירות באור'), performance.now(), 4400); say(tr('לילה טוב, ציירי האור! הידיים הן מכחולים. יד למעלה מציירת, ויד למטה נחה'));
     },
     tick(t, dt) {
       if (!watchCrew(app, G.crew, t, G.clock > 1.5)) return;
@@ -44,13 +45,13 @@ export function paintScreens(app) {
       const busy = R.name === 'trace' || R.name === 'free' || G.hello > 0; W.paint(busy ? hands : hands.map((p) => (p ? { ...p, down: false } : null)), R.name === 'free'); if (G.hello > 0) { G.hello -= dt; if (G.hello <= 0) W.clean(); return; }
       if (R.name === 'free') { const p = hands.find((q) => q?.down); if (p && t - G.noteAt > 260 && R.ink - G.told > 0.22) { G.noteAt = t; G.told = R.ink; sfx.paint(p.y); } }
       for (const e of R.update(dt, hands)) onEvent(e, t); if (R.done) return;
-      hud.time(R.progress); hud.hint(cam && G.crew.some((c) => c.motion.tooClose) ? '🔙 צעד אחורה' : '');
+      hud.time(R.progress); hud.hint(cam && G.crew.some((c) => c.motion.tooClose) ? tr('🔙 צעד אחורה') : '');
     },
     key(e) { if (e.key === 'Enter') { if (G.hello > 0) G.hello = 0; else G.rules.t = 1e3; } }, // debug mode only: the next part
   };
   const end = scoreEnd(app, 'paint', () => {
     G.world.rest(); G.world.view = 'end'; sfx.bloom();
-    return { who: G.who, stars: null, title: 'איזו תערוכה! 🎨', extra: `✨ × ${G.rules.made}`, say: 'איזו תערוכה! כל הציורים רוקדים יחד בשמיים' };
+    return { who: G.who, stars: null, title: tr('איזו תערוכה! 🎨'), extra: `✨ × ${G.rules.made}`, say: tr('איזו תערוכה! כל הציורים רוקדים יחד בשמיים') };
   });
   return { play, end, ...crewApi(() => G.crew), debugLine: () => (G ? `PAINT   ${G.rules.name} ${G.rules.kind ?? ''} ${G.rules.t.toFixed(0)} s  picture ${G.rules.stage + 1}  lit ${(G.rules.part * 100).toFixed(0)}%  ink ${G.rules.ink.toFixed(0)}` + G.world.hands.map((p) => (p ? `  ${p.who + 1}:${p.x.toFixed(1)},${p.y.toFixed(1)}${p.down ? '' : ' up'}` : '')).join('') : '') };
 }

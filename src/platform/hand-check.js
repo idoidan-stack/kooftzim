@@ -1,6 +1,7 @@
 // The hand check (from the settings): how steady is the hand cursor in this room? Two rounds of
 // holding a hand still on a circle: first the old way, then the steady way, side by side.
 // Only numbers on the screen; nothing is kept or sent.
+import { t } from '../i18n.js';
 export const CHECK = { roundMs: 8000, breakMs: 2500, jump: 0.06 };
 
 // Collects one round. x, y = the cursor, 0..1 of the screen; aspect = width / height.
@@ -29,12 +30,12 @@ export class HandMeter {
 const f1 = (v) => (v == null ? '—' : v.toFixed(1));
 export function resultTable(old, now) {
   const row = (label, a, b, better) => `<tr><th>${label}</th><td>${a}</td><td class="${better ? 'better' : ''}">${b}</td></tr>`;
-  return `<table class="hc-table"><tr><th></th><th>הדרך הקודמת</th><th>הדרך החדשה</th></tr>
-    ${row('רעד (פחות = יציב יותר)', f1(old.shake), f1(now.shake), now.shake != null && old.shake != null && now.shake < old.shake)}
-    ${row('קפיצות', old.jumps, now.jumps, now.jumps < old.jumps)}
-    ${row('הסמן נעלם', old.lost, now.lost, now.lost < old.lost)}
-    ${row('החליף יד', old.switched, now.switched, now.switched < old.switched)}
-    ${row('היד נראתה', `${Math.round(old.seen * 100)}%`, `${Math.round(now.seen * 100)}%`, now.seen > old.seen + 0.02)}
-    ${row('זיהוי בשנייה', f1(old.rate), f1(now.rate), false)}
+  return t`<table class="hc-table"><tr><th></th><th>הדרך הקודמת</th><th>הדרך החדשה</th></tr>
+    ${row(t('רעד (פחות = יציב יותר)'), f1(old.shake), f1(now.shake), now.shake != null && old.shake != null && now.shake < old.shake)}
+    ${row(t('קפיצות'), old.jumps, now.jumps, now.jumps < old.jumps)}
+    ${row(t('הסמן נעלם'), old.lost, now.lost, now.lost < old.lost)}
+    ${row(t('החליף יד'), old.switched, now.switched, now.switched < old.switched)}
+    ${row(t('היד נראתה'), `${Math.round(old.seen * 100)}%`, `${Math.round(now.seen * 100)}%`, now.seen > old.seen + 0.02)}
+    ${row(t('זיהוי בשנייה'), f1(old.rate), f1(now.rate), false)}
   </table>`;
 }

@@ -1,5 +1,6 @@
 // The Sleeping Giant's flow: hello → walk while he sleeps, be a statue when he looks → the end.
 // The rules are in rules.js, what the camera measures in senses.js, the picture in world.js.
+import { t } from '../i18n.js';
 import { GIANT, giantLevel } from '../config.js';
 import { loadFruit, addFruit } from '../storage.js';
 import { goOnWithout, missing, present, welcomeBack } from '../platform/crew.js';
@@ -10,8 +11,8 @@ const pick = (a) => a[(Math.random() * a.length) | 0];
 const HELLO_SEC = 7.5;
 const FRUIT = ['🍎', '🍇', '🍊'];
 const CARD = { // what to do now: picture, words, color
-  hello: ['🤫', 'ששש… הענק ישן', 'walk'], sleep: ['👣', 'צעדים במקום', 'walk'], stir: ['🗿', 'פסל!', 'soon'],
-  look: ['🗿', 'פסל!', 'stop'], sneeze: ['🤧', 'אפצ׳י!', 'wind'], done: ['🎉', 'הצלחנו!', 'walk'],
+  hello: ['🤫', t('ששש… הענק ישן'), 'walk'], sleep: ['👣', t('צעדים במקום'), 'walk'], stir: ['🗿', t('פסל!'), 'soon'],
+  look: ['🗿', t('פסל!'), 'stop'], sneeze: ['🤧', t('אפצ׳י!'), 'wind'], done: ['🎉', t('הצלחנו!'), 'walk'],
 };
 
 // app = the parts of the platform the game uses (see main.js).
@@ -32,14 +33,14 @@ export function giantScreens(app) {
 
   function onEvent(e, now) {
     const W = G.world;
-    if (e.type === 'stir') { W.setMood('stir'); app.music.setLevel(0.12); sfx.stir(); whisper('פסל!', { rate: 1.1 }); }
+    if (e.type === 'stir') { W.setMood('stir'); app.music.setLevel(0.12); sfx.stir(); whisper(t('פסל!'), { rate: 1.1 }); }
     else if (e.type === 'look') { W.setMood('look'); app.music.setLevel(0); sfx.eyes(); G.watching = false; }
-    else if (e.type === 'statue') { asleep(); sfx.cleared(); app.pop('⭐'); if (!app.isSpeaking()) whisper(pick(['איזה שקט! להמשיך', 'פסל מצוין! להמשיך', 'יפה! הוא ישן שוב'])); }
+    else if (e.type === 'statue') { asleep(); sfx.cleared(); app.pop('⭐'); if (!app.isSpeaking()) whisper(pick([t('איזה שקט! להמשיך'), t('פסל מצוין! להמשיך'), t('יפה! הוא ישן שוב')])); }
     else if (e.type === 'caught') { W.setMood('sneeze'); sfx.sneeze(GIANT.blowAtSec); }
     else if (e.type === 'blow') { W.blow(); app.pop('💨'); }
-    else if (e.type === 'sleep') { asleep(); whisper(pick(['אופס! לא נורא, שוב', 'איזה עיטוש! קדימה, שוב', 'הוא נרדם שוב. להמשיך'])); }
-    else if (e.type === 'fruit') { W.takeFruit(e.index); sfx.fruit(); app.pop(FRUIT[e.index % 3]); fruitRow(); if (e.index < G.rules.fruits.length - 1 && !app.isSpeaking()) whisper('יש! פרי זוהר'); }
-    else if (e.type === 'done') { W.setMood('happy'); app.music.setLevel(0.9); sfx.fanfare(); G.doneAt = now; whisper(G.rules.collected === G.rules.fruits.length ? 'הצלחנו! הענק התעורר, והוא מחייך' : 'איזה טיול יפה ביער'); }
+    else if (e.type === 'sleep') { asleep(); whisper(pick([t('אופס! לא נורא, שוב'), t('איזה עיטוש! קדימה, שוב'), t('הוא נרדם שוב. להמשיך')])); }
+    else if (e.type === 'fruit') { W.takeFruit(e.index); sfx.fruit(); app.pop(FRUIT[e.index % 3]); fruitRow(); if (e.index < G.rules.fruits.length - 1 && !app.isSpeaking()) whisper(t('יש! פרי זוהר')); }
+    else if (e.type === 'done') { W.setMood('happy'); app.music.setLevel(0.9); sfx.fanfare(); G.doneAt = now; whisper(G.rules.collected === G.rules.fruits.length ? t('הצלחנו! הענק התעורר, והוא מחייך') : t('איזה טיול יפה ביער')); }
   }
 
   // What the players did since the last picture: how many steps, and did somebody move?
@@ -68,13 +69,13 @@ export function giantScreens(app) {
 
   function tips(dt) {
     const R = G.rules, crew = present(G.crew);
-    if (R.phase === 'sneeze') { hint('מי זז? 😄'); return; } // nobody is blamed by name
-    if (R.phase !== 'sleep') { hint(R.phase === 'look' ? 'לא לזוז…' : ''); return; }
+    if (R.phase === 'sneeze') { hint(t('מי זז? 😄')); return; } // nobody is blamed by name
+    if (R.phase !== 'sleep') { hint(R.phase === 'look' ? t('לא לזוז…') : ''); return; }
     const lazy = crew.filter((c) => c.idle > 2.5), c = lazy[0];
-    const tip = !c || !app.cameraOk() ? '' : c.motion.tooClose || !c.steps.seen ? '🔙 צעד אחורה' : 'להמשיך בצעדים קטנים';
+    const tip = !c || !app.cameraOk() ? '' : c.motion.tooClose || !c.steps.seen ? t('🔙 צעד אחורה') : t('להמשיך בצעדים קטנים');
     hint(tip && crew.length > 1 && lazy.length === 1 ? `${app.playerName(c.i)}: ${tip}` : tip);
     G.idle = lazy.length ? G.idle + dt : 0;
-    if (tip && G.idle > GIANT.tipAfterSec && !app.isSpeaking()) { G.idle = -4; whisper(tip.startsWith('🔙') ? 'צעד אחורה, כדי לראות את הרגליים' : 'צעדים קטנים במקום, כמו בטיול'); }
+    if (tip && G.idle > GIANT.tipAfterSec && !app.isSpeaking()) { G.idle = -4; whisper(tip.startsWith('🔙') ? t('צעד אחורה, כדי לראות את הרגליים') : t('צעדים קטנים במקום, כמו בטיול')); }
   }
 
   const play = {
@@ -86,7 +87,7 @@ export function giantScreens(app) {
       $('giant-me').innerHTML = who.map(app.avatarHtml).join('');
       $('giant-card').dataset.kind = ''; card('hello'); hint(''); fruitRow(); this.draw();
       show($('giant-hud'));
-      whisper('הענק ישן. נתקרב אליו בשקט, בצעדים במקום. וכשהוא מתעורר, פסל!');
+      whisper(t('הענק ישן. נתקרב אליו בשקט, בצעדים במקום. וכשהוא מתעורר, פסל!'));
     },
     draw() {
       const k = G.rules.pos / GIANT.pathMeters;
@@ -124,13 +125,13 @@ export function giantScreens(app) {
       const { rules: R, who } = G, all = R.collected === R.fruits.length;
       const total = addFruit(who.map(app.playerName), R.collected);
       G.world.view = 'end'; G.world.setMood('happy');
-      $('giant-end-title').textContent = all ? 'הענק מחייך! 🎉' : 'איזה טיול!';
-      $('giant-end-count').innerHTML = `<span>${R.fruits.map((f, i) => (f.taken ? FRUIT[i % 3] : '')).join('') || '🌙'}</span>${R.statues ? `<span>🗿 × ${R.statues}</span>` : ''}${R.sneezes ? `<span>🤧 × ${R.sneezes}</span>` : all ? '<span>🤫 בלי אף עיטוש!</span>' : ''}`;
-      $('giant-end-total').textContent = who.length > 1 ? `${who.map(app.playerName).join(' ו')} ביחד` : `🍎 עד עכשיו: ${total[0]} פירות`;
+      $('giant-end-title').textContent = all ? t('הענק מחייך! 🎉') : t('איזה טיול!');
+      $('giant-end-count').innerHTML = `<span>${R.fruits.map((f, i) => (f.taken ? FRUIT[i % 3] : '')).join('') || '🌙'}</span>${R.statues ? `<span>🗿 × ${R.statues}</span>` : ''}${R.sneezes ? `<span>🤧 × ${R.sneezes}</span>` : all ? t('<span>🤫 בלי אף עיטוש!</span>') : ''}`;
+      $('giant-end-total').textContent = who.length > 1 ? t`${who.map(app.playerName).join(t(' ו'))} ביחד` : t`🍎 עד עכשיו: ${total[0]} פירות`;
       const next = app.nextNames();
-      $('giant-next').textContent = next ? `עכשיו: ${next}` : 'עוד פעם';
+      $('giant-next').textContent = next ? t`עכשיו: ${next}` : t('עוד פעם');
       show($('giant-end'));
-      say(all && !R.sneezes ? 'כל הכבוד! בלי אף עיטוש!' : 'כל הכבוד!');
+      say(all && !R.sneezes ? t('כל הכבוד! בלי אף עיטוש!') : t('כל הכבוד!'));
       autoAt = next ? performance.now() + 12000 : Infinity;
     },
     tick(now) { if (app.hand.active) autoAt = Math.max(autoAt, now + 4000); if (now > autoAt) app.nextPlayer(); },

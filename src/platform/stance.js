@@ -1,6 +1,7 @@
 // "Where do I stand?": looks at the detected body and says what to change, in one word and an
 // icon, over the live picture: step back, step forward, a step to the side, or "a great spot".
 // Pure: works on the 33 landmarks only (the picture itself is never looked at here).
+import { t as tr } from '../i18n.js';
 export const STANCE = {
   vis: 0.5,         // a point counts as seen above this
   far: 0.09,        // shoulders to hips shorter than this (of the picture height) = too far away
@@ -31,13 +32,13 @@ export const worst = (list) => list.reduce((a, b) => (ORDER.indexOf(b) < ORDER.i
 // Windows 10 draws some emoji as English words (🔙 BACK, 🔜 SOON): a drawn arrow instead.
 const arrow = (deg) => `<svg viewBox="0 0 24 24" style="transform:rotate(${deg}deg)" aria-hidden="true"><path d="M20 12H5m6-7-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 export const ADVICE = {
-  none: { icon: '🙋', text: 'לעמוד מול המצלמה', say: 'עומדים מול המצלמה, שאוכל לראות אתכם' },
-  close: { icon: '👣', text: 'צעד אחורה', say: 'צעד אחורה, שאראה את כל הגוף' },
-  feet: { icon: '👣', text: 'עוד צעד אחורה', say: 'עוד צעד קטן אחורה, שאראה גם את הרגליים' },
-  far: { icon: '👣', text: 'צעד קדימה', say: 'קצת קדימה, אתם רחוקים' },
-  left: { icon: arrow(0), text: 'צעד לכאן', say: 'צעד קטן לכיוון החץ, לאמצע' },
-  right: { icon: arrow(180), text: 'צעד לכאן', say: 'צעד קטן לכיוון החץ, לאמצע' },
-  good: { icon: '👍', text: 'מקום מצוין', say: 'מקום מצוין! מכאן הכי טוב' },
+  none: { icon: '🙋', text: tr('לעמוד מול המצלמה'), say: tr('עומדים מול המצלמה, שאוכל לראות אתכם') },
+  close: { icon: '👣', text: tr('צעד אחורה'), say: tr('צעד אחורה, שאראה את כל הגוף') },
+  feet: { icon: '👣', text: tr('עוד צעד אחורה'), say: tr('עוד צעד קטן אחורה, שאראה גם את הרגליים') },
+  far: { icon: '👣', text: tr('צעד קדימה'), say: tr('קצת קדימה, אתם רחוקים') },
+  left: { icon: arrow(0), text: tr('צעד לכאן'), say: tr('צעד קטן לכיוון החץ, לאמצע') },
+  right: { icon: arrow(180), text: tr('צעד לכאן'), say: tr('צעד קטן לכיוון החץ, לאמצע') },
+  good: { icon: '👍', text: tr('מקום מצוין'), say: tr('מקום מצוין! מכאן הכי טוב') },
 };
 
 // Keeps the advice steady, and decides when to say it aloud.

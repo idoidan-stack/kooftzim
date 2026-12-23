@@ -12,6 +12,9 @@ export const AVATARS = ['boy', 'girl', 'boy2', 'girl2', 'man', 'woman', 'grandpa
 const defaultAvatar = (age, i) => (age >= ADULT_AGE ? ['man', 'woman'] : ['boy', 'girl'])[i % 2];
 export const COLORS = ['#ff7a00', '#18b663', '#4d7cff', '#e8407a'];
 
+// A player without a name is "Player 1" on the screen, in any language, and one and the same here: the progress stays when the language changes.
+export const keyOf = (name) => String(name).replace(/^(?:שחקן|Player) ([1-4])$/, 'שחקן $1');
+
 function read(key, fallback) {
   try { const v = JSON.parse(localStorage.getItem(key)); return v ?? fallback; } catch { return fallback; }
 }
@@ -38,7 +41,8 @@ export function saveSettings(s) { write(KEY_SETTINGS, s); }
 
 export function loadBest() { return read(KEY_BEST, {}); }
 // Returns true if this is a new personal best.
-export function recordBest(name, meters) {
+export function recordBest(who, meters) {
+  const name = keyOf(who);
   const best = loadBest();
   if (!best[name] || meters > best[name]) {
     best[name] = meters;
@@ -50,7 +54,8 @@ export function recordBest(name, meters) {
 
 // The Magic Garden: { visits, plants: [{ k: kind, g: growth 0..1, s: seed }] } per player name.
 // A player who played without a name and then typed one keeps their garden (fallback = the old name).
-export function loadGarden(name, fallback = null) {
+export function loadGarden(who, old = null) {
+  const name = keyOf(who), fallback = old && keyOf(old);
   const all = read(KEY_GARDENS, {});
   if (!all[name] && fallback && fallback !== name && all[fallback]) { all[name] = all[fallback]; delete all[fallback]; write(KEY_GARDENS, all); }
   const g = all[name];
@@ -58,7 +63,8 @@ export function loadGarden(name, fallback = null) {
     .map((p) => ({ k: p.k, g: Math.min(1, +p.g), s: Math.abs(parseInt(p.s, 10)) || 1 }));
   return { visits: Math.max(0, parseInt(g?.visits, 10) || 0), plants };
 }
-export function saveGarden(name, garden) {
+export function saveGarden(who, garden) {
+  const name = keyOf(who);
   const all = read(KEY_GARDENS, {}), grown = garden.plants.filter((p) => p.g > 0);
   const plants = ['tree', 'sun', 'patch'].flatMap((k) => grown.filter((p) => p.k === k).slice(-12)); // as many as are drawn
   all[name] = { visits: garden.visits, plants: plants.map(({ k, g, s }) => ({ k, g: +g.toFixed(2), s })) };
@@ -66,17 +72,17 @@ export function saveGarden(name, garden) {
 }
 
 // The Sleeping Giant: how much glowing fruit each player has collected so far.
-export function loadFruit(name) { return Math.max(0, parseInt(read(KEY_FRUIT, {})[name], 10) || 0); }
+export function loadFruit(name) { return Math.max(0, parseInt(read(KEY_FRUIT, {})[keyOf(name)], 10) || 0); }
 export function addFruit(names, n) { // everybody in the team gets all of it → the new totals
   const all = read(KEY_FRUIT, {});
-  const totals = names.map((name) => (all[name] = Math.max(0, parseInt(all[name], 10) || 0) + n));
+  const totals = names.map(keyOf).map((name) => (all[name] = Math.max(0, parseInt(all[name], 10) || 0) + n));
   write(KEY_FRUIT, all); return totals;
 }
 
 // Stars collected so far in the other games: { game: { player name: stars } }.
-export function loadTotal(game, name) { return Math.max(0, parseInt(read(KEY_STARS, {})[game]?.[name], 10) || 0); }
+export function loadTotal(game, name) { return Math.max(0, parseInt(read(KEY_STARS, {})[game]?.[keyOf(name)], 10) || 0); }
 export function addTotal(game, names, n) {
   const all = read(KEY_STARS, {}), mine = (all[game] ??= {});
-  const totals = names.map((name) => (mine[name] = Math.max(0, parseInt(mine[name], 10) || 0) + n));
+  const totals = names.map(keyOf).map((name) => (mine[name] = Math.max(0, parseInt(mine[name], 10) || 0) + n));
   write(KEY_STARS, all); return totals;
 }

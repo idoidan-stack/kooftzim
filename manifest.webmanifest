@@ -1,9 +1,8 @@
 {
   "name": "Omi Land",
   "short_name": "Omi Land",
-  "description": "משחקי תנועה לכל המשפחה מול הטלוויזיה – קופצים, מתכופפים וזזים עם המצלמה.",
-  "lang": "he",
-  "dir": "rtl",
+  "description": "Movement games for the whole family in front of the TV · משחקי תנועה לכל המשפחה מול הטלוויזיה",
+  "dir": "auto",
   "start_url": "./index.html",
   "scope": "./",
   "display": "fullscreen",

@@ -1,5 +1,6 @@
 // How the on-screen people look: bodies, hair, clothes and faces. All original designs, built
 // from simple shapes (no model files). human.js makes them move.
+import { t as tr } from './i18n.js';
 import * as THREE from '../vendor/three/three.module.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -13,14 +14,14 @@ const ADULT = { thigh: 0.39, shin: 0.38, foot: 0.085, torso: 0.47, upper: 0.265,
 const SLIM = { ...ADULT, sh: 0.162, chest: 0.155, waist: 0.122, hip: 0.094, arm: 0.041, upper: 0.25, fore: 0.23, torso: 0.44, depth: 0.108 };
 
 export const PEOPLE = {
-  boy: { name: 'ילד', body: CHILD, skin: '#f6c7a0', hair: '#6b4226', eyes: '#5a3a20', pants: '#34518f', shoes: '#ff5a4d', style: 'boy', top: 'raglan', badge: 'star' },
-  girl: { name: 'ילדה', body: { ...CHILD, sh: 0.13 }, skin: '#f7cba8', hair: '#9a5428', eyes: '#3f8a57', pants: '#6f5bd0', shoes: '#ff7eb3', style: 'girl', top: 'overall', badge: 'heart', lashes: true },
-  boy2: { name: 'ילד', body: CHILD, skin: '#9a623c', hair: '#2a1a14', eyes: '#3a2213', pants: '#3f7f6b', shoes: '#ffd23f', style: 'curly', top: 'raglan', badge: 'bolt' },
-  girl2: { name: 'ילדה', body: { ...CHILD, sh: 0.13 }, skin: '#fbd5bb', hair: '#d9702c', eyes: '#3f78b8', pants: '#2f6f9f', shoes: '#7ad0ff', style: 'pony', top: 'overall', badge: 'flower', lashes: true, freckles: true },
-  man: { name: 'גבר', body: ADULT, skin: '#e8b088', hair: '#352620', eyes: '#4a3222', pants: '#3a4a6b', shoes: '#f4f6fa', long: true, grown: true, style: 'man', top: 'polo', beard: true },
-  woman: { name: 'אישה', body: SLIM, skin: '#f0bd96', hair: '#573220', eyes: '#54702f', pants: '#33355f', shoes: '#ffd166', long: true, grown: true, style: 'woman', top: 'tee', lashes: true, lips: '#d2566a' },
-  grandpa: { name: 'סבא', body: { ...ADULT, waist: 0.178, chest: 0.19, depth: 0.135 }, skin: '#f0c3a2', hair: '#e9e9ee', eyes: '#4d7396', pants: '#6b5a48', shoes: '#7a4a2c', long: true, grown: true, style: 'grandpa', top: 'vest', glasses: '#4a3222', moustache: true },
-  grandma: { name: 'סבתא', body: { ...SLIM, waist: 0.14, chest: 0.162, depth: 0.12 }, skin: '#f3c8a8', hair: '#cfcbd8', eyes: '#5b7f58', pants: '#5c4a7d', shoes: '#e58ba8', long: true, grown: true, style: 'grandma', top: 'tee', glasses: '#c2477c', lashes: true, lips: '#cf6a78', pearls: true },
+  boy: { name: tr('ילד'), body: CHILD, skin: '#f6c7a0', hair: '#6b4226', eyes: '#5a3a20', pants: '#34518f', shoes: '#ff5a4d', style: 'boy', top: 'raglan', badge: 'star' },
+  girl: { name: tr('ילדה'), body: { ...CHILD, sh: 0.13 }, skin: '#f7cba8', hair: '#9a5428', eyes: '#3f8a57', pants: '#6f5bd0', shoes: '#ff7eb3', style: 'girl', top: 'overall', badge: 'heart', lashes: true },
+  boy2: { name: tr('ילד'), body: CHILD, skin: '#9a623c', hair: '#2a1a14', eyes: '#3a2213', pants: '#3f7f6b', shoes: '#ffd23f', style: 'curly', top: 'raglan', badge: 'bolt' },
+  girl2: { name: tr('ילדה'), body: { ...CHILD, sh: 0.13 }, skin: '#fbd5bb', hair: '#d9702c', eyes: '#3f78b8', pants: '#2f6f9f', shoes: '#7ad0ff', style: 'pony', top: 'overall', badge: 'flower', lashes: true, freckles: true },
+  man: { name: tr('גבר'), body: ADULT, skin: '#e8b088', hair: '#352620', eyes: '#4a3222', pants: '#3a4a6b', shoes: '#f4f6fa', long: true, grown: true, style: 'man', top: 'polo', beard: true },
+  woman: { name: tr('אישה'), body: SLIM, skin: '#f0bd96', hair: '#573220', eyes: '#54702f', pants: '#33355f', shoes: '#ffd166', long: true, grown: true, style: 'woman', top: 'tee', lashes: true, lips: '#d2566a' },
+  grandpa: { name: tr('סבא'), body: { ...ADULT, waist: 0.178, chest: 0.19, depth: 0.135 }, skin: '#f0c3a2', hair: '#e9e9ee', eyes: '#4d7396', pants: '#6b5a48', shoes: '#7a4a2c', long: true, grown: true, style: 'grandpa', top: 'vest', glasses: '#4a3222', moustache: true },
+  grandma: { name: tr('סבתא'), body: { ...SLIM, waist: 0.14, chest: 0.162, depth: 0.12 }, skin: '#f3c8a8', hair: '#cfcbd8', eyes: '#5b7f58', pants: '#5c4a7d', shoes: '#e58ba8', long: true, grown: true, style: 'grandma', top: 'tee', glasses: '#c2477c', lashes: true, lips: '#cf6a78', pearls: true },
 };
 
 export const B = { pelvis: 0, chest: 1, head: 2, uaL: 3, faL: 4, haL: 5, uaR: 6, faR: 7, haR: 8, thL: 9, shL: 10, ftL: 11, thR: 12, shR: 13, ftR: 14, tail: 15 };

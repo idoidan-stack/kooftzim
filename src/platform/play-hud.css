@@ -6,10 +6,10 @@
 #play-stars.bump { animation: play-pop 0.3s; }
 #play-who { display: flex; gap: 0.4vh; }
 #play-who .avatar { width: 6vh; height: 6vh; font-size: 4vh; }
-#play-card { position: absolute; left: 50%; top: 12vh; transform: translateX(-50%); display: flex; align-items: center; gap: 3vh; padding: 1.4vh 5vh; border-radius: 6vh; background: rgba(45, 38, 110, 0.9); border: 0.6vh solid #fff; white-space: nowrap; animation: play-card 0.4s; }
+#play-card { position: absolute; left: 50%; top: 12vh; transform: translateX(-50%); display: flex; align-items: center; gap: 3vh; padding: 1.4vh 5vh; border-radius: 6vh; background: rgba(45, 38, 110, 0.9); border: 0.6vh solid #fff; width: max-content; max-width: 92vw; box-sizing: border-box; text-wrap: balance; animation: play-card 0.4s; }
 #play-icon { font-size: 12vh; line-height: 1.1; }
 #play-word { font-size: 6.4vh; font-weight: 900; }
-#play-hint { position: absolute; left: 50%; bottom: 5vh; transform: translateX(-50%); padding: 0.8vh 3.4vh; border-radius: 4vh; background: rgba(20, 26, 70, 0.75); font-size: 4vh; font-weight: 800; white-space: nowrap; }
+#play-hint { position: absolute; left: 50%; bottom: 5vh; transform: translateX(-50%); padding: 0.8vh 3.4vh; border-radius: 4vh; background: rgba(20, 26, 70, 0.75); font-size: 4vh; font-weight: 800; width: max-content; max-width: 88vw; box-sizing: border-box; text-align: center; text-wrap: balance; }
 @keyframes play-pop { 50% { transform: scale(1.18); } }
 @keyframes play-card { from { transform: translateX(-50%) scale(0.6); } 70% { transform: translateX(-50%) scale(1.07); } }
 body:is([data-screen="guest"], [data-screen="mirrors"]) #play-card { top: auto; bottom: 5vh; } /* the player's own face is up there */

@@ -1,14 +1,15 @@
 // A shy friend: small, round and furry, with huge ears that say how he feels. Everything he shows
 // comes from a few numbers (ears, arms, squash, look…) that glide, so moods melt into one another.
+import { t as tr } from '../i18n.js';
 import * as THREE from '../../vendor/three/three.module.js';
 import { clamp01, ease, merged } from '../platform/play-world.js';
 
 const s = Math.sin, c = Math.cos, lerp = (a, b, k) => a + (b - a) * k;
 // fur, light fur, dark fur, inside of the ears; ears: [width, length]
 export const FRIENDS = [
-  { name: 'שוש', fur: '#f2a66f', light: '#ffe9cf', dark: '#d97f4e', inner: '#ff9d8a', ear: [2.0, 1] },
-  { name: 'פופי', fur: '#7fcdb4', light: '#eefbe6', dark: '#4fa592', inner: '#ffd27a', ear: [2.4, 0.72] },
-  { name: 'נימי', fur: '#b59bea', light: '#f7ecff', dark: '#8a6fcb', inner: '#ffb0d0', ear: [2.1, 1.12] },
+  { name: tr('שוש'), fur: '#f2a66f', light: '#ffe9cf', dark: '#d97f4e', inner: '#ff9d8a', ear: [2.0, 1] },
+  { name: tr('פופי'), fur: '#7fcdb4', light: '#eefbe6', dark: '#4fa592', inner: '#ffd27a', ear: [2.4, 0.72] },
+  { name: tr('נימי'), fur: '#b59bea', light: '#f7ecff', dark: '#8a6fcb', inner: '#ffb0d0', ear: [2.1, 1.12] },
 ];
 
 // Short hair all over round shapes: every tuft is a tiny three-sided spike that hangs a little.

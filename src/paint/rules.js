@@ -1,18 +1,19 @@
 // Light painters: pictures to trace with the hands, and a free painting that becomes a creature.
 // No drawing or sound here, so it can be tested alone. The picture board goes from -1.6 to 1.6
 // sideways and from -1 to 1 upward (+ = right, up).
+import { t as tr } from '../i18n.js';
 const TAU = Math.PI * 2, s = Math.sin, c = Math.cos, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const line = (...p) => (u) => { const n = p.length - 1, k = Math.min(n - 1, Math.floor(u * n)), f = u * n - k; return [p[k][0] + (p[k + 1][0] - p[k][0]) * f, p[k][1] + (p[k + 1][1] - p[k][1]) * f]; };
 
 // way(u): the line to trace, u = 0…1. face: where the eyes go. go: how it moves when it wakes up.
 export const PICTURES = {
-  rainbow: { name: 'קשת', closed: false, way: (u) => [-1.15 * c(u * Math.PI), -0.55 + 1.3 * s(u * Math.PI)], face: [0, 0.35], color: '#ff5f7e', go: 'sway' },
-  heart: { name: 'לב', closed: true, way: (u) => { const a = u * TAU; return [0.062 * 16 * s(a) ** 3, 0.06 * (13 * c(a) - 5 * c(2 * a) - 2 * c(3 * a) - c(4 * a)) + 0.08]; }, face: [0, 0.2], color: '#ff5f8f', go: 'beat' },
-  star: { name: 'כוכב', closed: true, way: line(...Array.from({ length: 11 }, (_, i) => { const a = Math.PI / 2 - i * TAU / 10, r = i % 2 ? 0.46 : 0.98; return [r * c(a) * 1.08, r * s(a) - 0.06]; })), face: [0, 0], color: '#ffd23f', go: 'spin' },
-  flower: { name: 'פרח', closed: true, way: (u) => { const a = u * TAU, r = 0.68 + 0.25 * c(a * 5); return [r * s(a) * 1.05, r * c(a)]; }, face: [0, 0.02], color: '#ff8ad0', go: 'spin' },
-  fish: { name: 'דג', closed: true, way: (u) => { const a = u * TAU; return [1.05 * c(a) - 0.28 * s(a) ** 2 - 0.05, 0.92 * s(a) * c(a) * (c(a) < 0 ? 0.9 : 1.28)]; }, face: [0.5, 0.1], color: '#4fc8ff', go: 'swim' },
-  butterfly: { name: 'פרפר', closed: true, way: (u) => { const a = u * TAU, r = 0.5 + 0.48 * Math.abs(s(a * 2)) * (c(a) > 0 ? 1.1 : 0.85); return [r * s(a) * 1.15, r * c(a)]; }, face: [0, 0.12], color: '#b78bff', go: 'flap' },
-  sun: { name: 'שמש', closed: true, way: (u) => [0.78 * s(u * TAU) * 1.05, 0.78 * c(u * TAU)], face: [0, 0.04], color: '#ffb02e', go: 'spin' },
+  rainbow: { name: tr('קשת'), closed: false, way: (u) => [-1.15 * c(u * Math.PI), -0.55 + 1.3 * s(u * Math.PI)], face: [0, 0.35], color: '#ff5f7e', go: 'sway' },
+  heart: { name: tr('לב'), closed: true, way: (u) => { const a = u * TAU; return [0.062 * 16 * s(a) ** 3, 0.06 * (13 * c(a) - 5 * c(2 * a) - 2 * c(3 * a) - c(4 * a)) + 0.08]; }, face: [0, 0.2], color: '#ff5f8f', go: 'beat' },
+  star: { name: tr('כוכב'), closed: true, way: line(...Array.from({ length: 11 }, (_, i) => { const a = Math.PI / 2 - i * TAU / 10, r = i % 2 ? 0.46 : 0.98; return [r * c(a) * 1.08, r * s(a) - 0.06]; })), face: [0, 0], color: '#ffd23f', go: 'spin' },
+  flower: { name: tr('פרח'), closed: true, way: (u) => { const a = u * TAU, r = 0.68 + 0.25 * c(a * 5); return [r * s(a) * 1.05, r * c(a)]; }, face: [0, 0.02], color: '#ff8ad0', go: 'spin' },
+  fish: { name: tr('דג'), closed: true, way: (u) => { const a = u * TAU; return [1.05 * c(a) - 0.28 * s(a) ** 2 - 0.05, 0.92 * s(a) * c(a) * (c(a) < 0 ? 0.9 : 1.28)]; }, face: [0.5, 0.1], color: '#4fc8ff', go: 'swim' },
+  butterfly: { name: tr('פרפר'), closed: true, way: (u) => { const a = u * TAU, r = 0.5 + 0.48 * Math.abs(s(a * 2)) * (c(a) > 0 ? 1.1 : 0.85); return [r * s(a) * 1.15, r * c(a)]; }, face: [0, 0.12], color: '#b78bff', go: 'flap' },
+  sun: { name: tr('שמש'), closed: true, way: (u) => [0.78 * s(u * TAU) * 1.05, 0.78 * c(u * TAU)], face: [0, 0.04], color: '#ffb02e', go: 'spin' },
 };
 
 export class PaintRules {

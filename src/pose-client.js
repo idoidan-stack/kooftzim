@@ -38,7 +38,8 @@ export class PoseTracker {
     this.video.srcObject = stream;
     this.video.muted = true;
     await this.video.play();
-    this.video.requestVideoFrameCallback(this._onFrame);
+    if (this._frameId != null) this.video.cancelVideoFrameCallback(this._frameId); // connected again: one loop only
+    this._frameId = this.video.requestVideoFrameCallback(this._onFrame);
     return { width: this.video.videoWidth, height: this.video.videoHeight };
   }
 
@@ -147,7 +148,7 @@ export class PoseTracker {
   }
 
   _onFrame() {
-    this.video.requestVideoFrameCallback(this._onFrame);
+    this._frameId = this.video.requestVideoFrameCallback(this._onFrame);
     const now = performance.now();
     this._camTimes.push(now);
     this.camFrameCount++;

@@ -1,5 +1,6 @@
 // The Crazy Kitchen's flow: hello → catch → stir → season → pancakes → the dragon tastes.
 // The rules are in rules.js and the picture in world.js.
+import { t as tr } from '../i18n.js';
 import { KITCHEN, KITCHEN_AGES, byAges } from '../config.js';
 import { present } from '../platform/crew.js';
 import { Reader } from '../platform/moves.js';
@@ -7,18 +8,18 @@ import { crewApi, playHud, scoreEnd, watchCrew } from '../platform/play-hud.js';
 import { KitchenRules } from './rules.js';
 
 const pick = (a) => a[(Math.random() * a.length) | 0];
-const PRAISE = ['איזה יופי!', 'מצוין!', 'ממממ, ריח נהדר!', 'איזה בישול!', 'נהדר!'];
+const PRAISE = [tr('איזה יופי!'), tr('מצוין!'), tr('ממממ, ריח נהדר!'), tr('איזה בישול!'), tr('נהדר!')];
 const STAGES = {
-  catch: ['🍲', 'לתפוס בסיר', 'מהשמיים נופל אוכל! לזוז לצדדים, ולתפוס אותו בסיר'],
-  stir: ['🥄', 'לערבב', 'עכשיו לערבב! עיגולים גדולים עם הידיים'],
-  season: ['🧂', 'לתבל', 'חסר מלח! לנער את הידיים, מהר מהר'],
-  flip: ['🥞', 'לקפוץ ולהפוך', 'ולקינוח, פנקייק! כשהעיגול נסגר ונהיה ירוק, לקפוץ'],
+  catch: ['🍲', tr('לתפוס בסיר'), tr('מהשמיים נופל אוכל! לזוז לצדדים, ולתפוס אותו בסיר')],
+  stir: ['🥄', tr('לערבב'), tr('עכשיו לערבב! עיגולים גדולים עם הידיים')],
+  season: ['🧂', tr('לתבל'), tr('חסר מלח! לנער את הידיים, מהר מהר')],
+  flip: ['🥞', tr('לקפוץ ולהפוך'), tr('ולקינוח, פנקייק! כשהעיגול נסגר ונהיה ירוק, לקפוץ')],
 };
-const ODD = { fire: 'פלפל חריף!', tears: 'בצל!', hiccup: 'גרב? במרק?!', cold: 'גלידה? במרק?!' };
+const ODD = { fire: tr('פלפל חריף!'), tears: tr('בצל!'), hiccup: tr('גרב? במרק?!'), cold: tr('גלידה? במרק?!') };
 // What the dragon says after the first spoon: voice, title of the end screen, picture.
 const TASTE = {
-  yum: ['טעים! טעים! המרק הכי טעים בעולם!', 'איזה מרק מושלם! 😋', '😋'], fire: ['אש! אש! כמה פלפל חריף שמו פה!', 'חריףףף! 🔥', '🔥'], tears: ['בצל... כמה בצל! זה כל כך טעים, שיורדות דמעות', 'בצל עד דמעות 😭', '😭'],
-  hiccup: ['היק! מה זה פה? היק! גרב! טעים! היק!', 'מרק גרביים! 🧦', '🧦'], cold: ['בררר! גלידה במרק! קר, אבל טעים!', 'מרק גלידה ❄️', '❄️'],
+  yum: [tr('טעים! טעים! המרק הכי טעים בעולם!'), tr('איזה מרק מושלם! 😋'), '😋'], fire: [tr('אש! אש! כמה פלפל חריף שמו פה!'), tr('חריףףף! 🔥'), '🔥'], tears: [tr('בצל... כמה בצל! זה כל כך טעים, שיורדות דמעות'), tr('בצל עד דמעות 😭'), '😭'],
+  hiccup: [tr('היק! מה זה פה? היק! גרב! טעים! היק!'), tr('מרק גרביים! 🧦'), '🧦'], cold: [tr('בררר! גלידה במרק! קר, אבל טעים!'), tr('מרק גלידה ❄️'), '❄️'],
 };
 
 export function kitchenScreens(app) {
@@ -30,8 +31,8 @@ export function kitchenScreens(app) {
     if (e.type === 'stage') {
       W.roles = R.roles; G.row = 0; sfx.go();
       if (e.name === 'cook') { // two cooks: one catches, the other stirs, then they swap
-        const a = R.roles.indexOf('catch'); hud.card('🍲 🥄', e.stage ? 'מתחלפים!' : 'סיר וכף', now, 3600);
-        say(e.stage ? 'מתחלפים! הסיר עובר, והכף עוברת' : 'סיר אחד וכף אחת! עם הסיר, לזוז ולתפוס. עם הכף, לערבב בעיגולים גדולים');
+        const a = R.roles.indexOf('catch'); hud.card('🍲 🥄', e.stage ? tr('מתחלפים!') : tr('סיר וכף'), now, 3600);
+        say(e.stage ? tr('מתחלפים! הסיר עובר, והכף עוברת') : tr('סיר אחד וכף אחת! עם הסיר, לזוז ולתפוס. עם הכף, לערבב בעיגולים גדולים'));
         G.hint = `🍲 ${app.playerName(G.who[a])}   ·   🥄 ${app.playerName(G.who[1 - a])}`;
       } else { const [icon, word, text] = STAGES[e.name]; hud.card(icon, word, now, KITCHEN.introSec * 1000); say(text); G.hint = ''; }
     }
@@ -39,10 +40,10 @@ export function kitchenScreens(app) {
     else if (e.type === 'missed') sfx.oops();
     else if (e.type === 'stirred') sfx.splash();
     else if (e.type === 'shaken') sfx.rattle();
-    else if (e.type === 'flip') { W.flip(e.who, true); sfx.boing(false); if (R.flips % 3 === 0) praise(['הופ! התהפך!', 'איזה פליפ!', 'וואו!']); }
+    else if (e.type === 'flip') { W.flip(e.who, true); sfx.boing(false); if (R.flips % 3 === 0) praise([tr('הופ! התהפך!'), tr('איזה פליפ!'), tr('וואו!')]); }
     else if (e.type === 'flop') { W.flip(e.who, false); sfx.oops(); }
     else if (e.type === 'ready') { sfx.ring(); if (e.name !== 'flip') app.pop('👏'); }
-    else if (e.type === 'done') { G.taste = KITCHEN.tasteSec; W.reaction = R.reaction; W.view = 'taste'; W.roles = []; hud.card('🐲', 'הדרקון טועם…', now, 3200); G.hint = ''; hud.hint(''); hud.time(1); say('המרק מוכן! הדרקון טועם'); }
+    else if (e.type === 'done') { G.taste = KITCHEN.tasteSec; W.reaction = R.reaction; W.view = 'taste'; W.roles = []; hud.card('🐲', tr('הדרקון טועם…'), now, 3200); G.hint = ''; hud.hint(''); hud.time(1); say(tr('המרק מוכן! הדרקון טועם')); }
   }
   function onMood(m) {
     if (m === 'sniff') sfx.breath(true, 1.2); else if (m === 'eat') sfx.slurp();
@@ -61,7 +62,7 @@ export function kitchenScreens(app) {
       const who = app.group(), motions = app.motions(), W = app.world(), d = byAges(KITCHEN_AGES, who.map((i) => app.players()[i].age)); W.reset(); W.view = 'play'; W.onMood = onMood;
       G = { who, world: W, clock: 0, hello: 5, row: 0, taste: null, keys: [{}, {}], hint: '' };
       G.crew = who.map((i, k) => ({ i, motion: motions[k], away: false, reader: new Reader(motions[k], { jump: d.jump }) })); G.rules = new KitchenRules(KITCHEN, d, who.length);
-      hud.open(who); hud.hint(''); hud.card('🐲', 'הדרקון רעב!', performance.now(), 4600); say('זה המטבח המשוגע! הדרקון רעב, ומחכה למרק');
+      hud.open(who); hud.hint(''); hud.card('🐲', tr('הדרקון רעב!'), performance.now(), 4600); say(tr('זה המטבח המשוגע! הדרקון רעב, ומחכה למרק'));
     },
     tick(now, dt) {
       if (!watchCrew(app, G.crew, now, G.clock > 1.5 && G.taste == null)) return;
@@ -73,7 +74,7 @@ export function kitchenScreens(app) {
       for (const e of R.update(dt, inputs, W.rim)) onEvent(e, now);
       if (R.done) { W.items = []; return; }
       W.roles = R.acting; W.items = R.items; W.ringK = R.name === 'flip' && R.intro <= 0 ? R.homes.map((_, k) => (R.cakes[k] ? null : R.left)) : [null, null];
-      hud.stars(R.stars); hud.time(R.progress); hud.hint(cam && G.crew.some((c) => c.motion.tooClose) ? '🔙 צעד אחורה' : G.hint);
+      hud.stars(R.stars); hud.time(R.progress); hud.hint(cam && G.crew.some((c) => c.motion.tooClose) ? tr('🔙 צעד אחורה') : G.hint);
     },
     // Debug mode only: ← → = the pot, ↑ / Space = jump, S = stir, A = shake, Enter = next stage.
     key(e) {
@@ -84,7 +85,7 @@ export function kitchenScreens(app) {
   };
   const end = scoreEnd(app, 'kitchen', () => {
     G.world.view = 'end'; sfx.fanfare();
-    return { who: G.who, stars: G.rules.stars, title: TASTE[G.rules.reaction][1], extra: `🥞 × ${G.rules.flips}`, say: 'הדרקון שבע ושמח. איזה בישול!' };
+    return { who: G.who, stars: G.rules.stars, title: TASTE[G.rules.reaction][1], extra: `🥞 × ${G.rules.flips}`, say: tr('הדרקון שבע ושמח. איזה בישול!') };
   });
   return {
     play, end, ...crewApi(() => G.crew),

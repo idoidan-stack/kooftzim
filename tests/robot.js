@@ -6,6 +6,7 @@ import { fakeBody, groundBody } from './fake-body.js';
 import { answer } from '../src/laser/rules.js';
 import { Actor } from '../src/guest/actor.js';
 import { MirrorActor } from '../src/mirrors/player.js';
+import { CityActor } from '../src/city/player.js';
 import { drawRoom } from '../src/guest/drawn.js';
 import { dance } from '../src/duet/dance.js';
 
@@ -126,8 +127,8 @@ export function start(n = 1, { speed = 2.6, fps = 12 } = {}) {
         if (R.phase === 'vault' && R.t > 1.5) p = { handsUp: arms([0.15, 1.05]), tee: arms([1.05, 0]), star: { ...arms([0.8, 0.65]), thighL: [0.35, -1, 0], thighR: [0.35, -1, 0] }, oneHandUp: arms([0.2, -0.9], [0.15, 1.05]) }[R.pose];
         const b = groundBody(p, q); motions[i].update(b.lm, now, b.world); continue;
       }
-      else if (['guest', 'guestEnd', 'mirrors', 'mirrorsEnd'].includes(K.state) && W?.rules) { // a good host: a drawn picture now, and where the body was in it a moment later (robot.lag, ms)
-        const a = (M[K.state.slice(0, 5)] ??= K.state.startsWith('mirrors') ? new MirrorActor(i, n) : new Actor(i, n)), lag = robot.lag ?? 110, all = (robot.guests ??= [null, null]), C = (robot.pic ??= Object.assign(document.createElement('canvas'), { width: 640, height: 360 })); a.lazy = robot.still || K.state.endsWith('End'); W.mirror.outside = true;
+      else if (['guest', 'guestEnd', 'mirrors', 'mirrorsEnd', 'city', 'cityEnd'].includes(K.state) && W?.rules) { // a good host: a drawn picture now, and where the body was in it a moment later (robot.lag, ms)
+        const a = (M[K.state.replace('End', '')] ??= K.state.startsWith('city') ? new CityActor(i, n) : K.state.startsWith('mirrors') ? new MirrorActor(i, n) : new Actor(i, n)), lag = robot.lag ?? 110, all = (robot.guests ??= [null, null]), C = (robot.pic ??= Object.assign(document.createElement('canvas'), { width: 640, height: 360 })); a.lazy = robot.still || K.state.endsWith('End'); W.mirror.outside = true;
         const seen = a.step(dt, W.rules).lm; all[i] = seen; if (i === n - 1) { drawRoom(C.getContext('2d'), 640, 360, all.slice(0, n)); W.mirror.grab(now, C, 640, 360); } setTimeout(() => motions[i].update(seen, now, null), lag); continue;
       }
       else if (K.state === 'blink' && i === 0) faces(K, n);
@@ -160,7 +161,7 @@ export const wait = (ms) => new Promise((r) => { const t = every(ms, () => { t.s
 export const errors = [];
 export async function open(game, n = 1) {
   const K = window.kooftzim; if (!errors.on) { errors.on = true; addEventListener('error', (e) => { const m = `${e.message} ${e.filename}:${e.lineno}`; if (!errors.includes(m)) errors.push(m); }); errors.stop = keepRunning(); }
-  K.go('home'); await wait(300); stop(); start(n); K.openGame(game); await wait(500); document.querySelector(`#seg-together [data-v="${n - 1}"]`)?.click(); await wait(600); document.getElementById('start-btn').click(); await wait(300); return K.state;
+  K.go('home'); await wait(300); stop(); start(n); K.openGame(game, true); await wait(500); document.querySelector(`#seg-together [data-v="${n - 1}"]`)?.click(); await wait(600); document.getElementById('start-btn').click(); await wait(300); return K.state;
 }
 const line = () => `${window.kooftzim.state} ${window.kooftzim.crewGame()?.debugLine?.() ?? ''}`;
 export async function until(re, ms = 40000, after = 0) { const t = performance.now(); while (performance.now() - t < ms && !re.test(line())) await wait(50); if (after) await wait(after); return `${line()}  stars ${document.getElementById('play-count').textContent} ${errors.join(' ')}`; }

@@ -1,4 +1,5 @@
 // Full screen, keeping the screen on, and landscape — the same for every game.
+import { t } from '../i18n.js';
 const root = document.documentElement;
 let wakeLock = null, auto = true; // auto: go full screen on the first touch, until the user leaves it
 
@@ -20,10 +21,10 @@ export async function enterFullscreen() {
 export async function toggleFullscreen() {
   auto = false;
   if (isFullscreen()) { await document.exitFullscreen().catch(() => {}); return null; }
-  if (browserFull()) return 'ליציאה ממסך מלא: מקש F11 במקלדת';
+  if (browserFull()) return t('ליציאה ממסך מלא: מקש F11 במקלדת');
   if (await enterFullscreen()) return null;
-  return root.requestFullscreen ? 'למסך מלא: נגיעה אחת במסך, או מקש F במקלדת'
-    : 'באייפון: שיתוף ← "הוספה למסך הבית", ולפתוח משם במסך מלא';
+  return root.requestFullscreen ? t('למסך מלא: נגיעה אחת במסך, או מקש F במקלדת')
+    : t('באייפון: שיתוף ← "הוספה למסך הבית", ולפתוח משם במסך מלא');
 }
 
 export async function keepAwake() {

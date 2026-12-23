@@ -3,8 +3,9 @@
 //  Change a number, save, press F5 in Chrome — no build step needed.
 // ============================================================================
 // Ages 4–12, plus 13 = "adult" (for family games).
+import { t as tr } from './i18n.js';
 export const MIN_AGE = 4, ADULT_AGE = 13, MAX_AGE = ADULT_AGE;
-export const ageLabel = (age) => (age >= ADULT_AGE ? 'מבוגר' : String(age));
+export const ageLabel = (age) => (age >= ADULT_AGE ? tr('מבוגר') : String(age));
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -43,6 +44,8 @@ export const DEFAULT_SETTINGS = {
   fpsCap: 30,        // 30 leaves the shared GPU time for pose detection
   sound: true,       // sound effects + voice
   music: true,       // background music
+  voice: 'natural',  // 'natural' = the best Hebrew voice, also one from the internet; 'device' = never the internet
+  control: 'big',    // choosing a game: 'big' = an arm to the side and both hands up, 'cursor' = the hand cursor
   dwellMs: 2000,     // hold a hand over a button this long to press it (changeable in the settings)
   together: true,    // the Magic Garden: two players at the same time (when there are two)
   gardenPath: 'plants', // the Magic Garden's poses: 'plants' (mountain, tree, butterfly) or 'animals' (starfish, flamingo, cat)
@@ -375,5 +378,14 @@ export const MIRROR_AGES = {
   coins: [6, 8, 10], lively: [0.8, 1, 1.2], jellySec: [7, 8, 9], danceSec: [6, 7, 7],
 };
 export const MIRRORS = { openSec: 3.4, cheerSec: 2.8, helpSec: 11 };
+
+// ---- The good giant: a tiny city at the players' feet, on the live picture -----------------------------
+export const CITY_AGES = {
+  planes: [3, 4, 5], steady: [2.6, 1.9, 1.3], staySec: [1.5, 1.8, 2.2], // hand speeds in torso lengths a second
+  fires: [2, 3, 4], wide: [1.7, 1.3, 1], rainSec: [1.6, 2, 2.3],
+  balls: [5, 7, 10], fall: [0.16, 0.24, 0.32], every: [1.8, 1.2, 0.8], many: [0, 0, 1], bounce: [0.62, 0.55, 0.5],
+  trains: [1, 2, 2], train: [7, 8, 10], gentle: [4, 3, 2.3], lift: [0.22, 0.2, 0.18],
+};
+export const CITY = { openSec: 3.6, cheerSec: 3, helpSec: 12, showSec: 9 };
 
 export const BAND = { rounds: 8, introBars: 2, finaleBars: 8, again: 1 }; // again: how many times a missed move comes back

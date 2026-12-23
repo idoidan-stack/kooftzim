@@ -1,15 +1,16 @@
 // Original obstacle models (all built from primitives, no external art):
 // road barrier (jump), round flying "puff-bird" (duck), crate pile (move aside),
 // and the yellow pose wall with a black silhouette.
+import { t as tr } from './i18n.js';
 import * as THREE from '../vendor/three/three.module.js';
 import { drawPoseSilhouette } from './poses.js';
 
 export const TAG_STYLE = {
-  jump:  { color: '#ff7a00', word: 'קפיצה!' },
-  duck:  { color: '#7b4dff', word: 'למטה!' },
-  left:  { color: '#10a85a', word: 'שמאלה!' },
-  right: { color: '#10a85a', word: 'ימינה!' },
-  pose:  { color: '#ff2f7d', word: 'אותה תנוחה!' },
+  jump:  { color: '#ff7a00', word: tr('קפיצה!') },
+  duck:  { color: '#7b4dff', word: tr('למטה!') },
+  left:  { color: '#10a85a', word: tr('שמאלה!') },
+  right: { color: '#10a85a', word: tr('ימינה!') },
+  pose:  { color: '#ff2f7d', word: tr('אותה תנוחה!') },
 };
 
 const cache = new Map();
@@ -80,7 +81,7 @@ export function tagTexture(kind) {
     g.fillStyle = '#ffffff'; g.fill();
     g.lineWidth = 14; g.strokeStyle = color; g.stroke();
     drawFigure(g, 128, 98, 110, kind, color);
-    g.direction = 'rtl'; g.textAlign = 'center'; g.fillStyle = color;
+    g.textAlign = 'center'; g.fillStyle = color;
     let size = 44; // shrink long words so they stay inside the circle
     do { g.font = `bold ${size}px "Segoe UI", Arial, sans-serif`; size -= 2; } while (g.measureText(word).width > 170 && size > 20);
     g.fillText(word, 128, 210);

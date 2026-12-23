@@ -9,8 +9,8 @@ may not be copied, changed, published again, sold or used to make other works, i
 whole or in part, without written permission from the owner.
 
 Outside parts keep their own licenses and are not covered by the above:
-  vendor/three      three.js, MIT license (vendor/three/LICENSE)
-  vendor/mediapipe  MediaPipe, Apache License 2.0 (vendor/mediapipe/LICENSE, NOTICE)
+  vendor/three      three.js, MIT license (vendor/three/LICENSE.txt)
+  vendor/mediapipe  MediaPipe, Apache License 2.0 (vendor/mediapipe/LICENSE.txt, NOTICE.txt)
   vendor/models     MediaPipe models, Apache License 2.0
   assets/fonts      Fredoka, Karantina and Rubik, SIL Open Font License (assets/fonts/LICENSE.txt)
 

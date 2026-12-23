@@ -3,6 +3,7 @@
 // There is no losing: wobbling only slows the growing, and after a while the game moves on
 // by itself. Plants are saved per player, so the garden is bigger at every visit. Two players
 // can do it together: each one's effort grows the same plants, in a garden they share.
+import { t as tr } from '../i18n.js';
 import { GARDEN, difficulty, holdSeconds } from '../config.js';
 import { drawPoseSilhouette } from '../poses.js';
 import { loadGarden, saveGarden } from '../storage.js';
@@ -10,7 +11,7 @@ import { goOnWithout, missing, present, welcomeBack } from '../platform/crew.js'
 import { CALM_POSES, Stillness, armsUp, breathDrawing, checkCalm, flip } from './poses.js';
 
 const CALM_VOICE = { rate: 0.82, pitch: 1.0 };
-const PRAISE = ['יפה מאוד', 'איזה רוגע', 'נהדר, לאט לאט', 'מצוין, להמשיך לנשום'];
+const PRAISE = [tr('יפה מאוד'), tr('איזה רוגע'), tr('נהדר, לאט לאט'), tr('מצוין, להמשיך לנשום')];
 const FRUIT = { sun: '🌻', tree: '🌳', patch: '🌸' };
 const pick = (a) => a[(Math.random() * a.length) | 0];
 const ease = (t) => t * t * (3 - 2 * t);
@@ -35,7 +36,7 @@ export function gardenScreens(app) {
 
   // Whose garden: one player's own, or the one a pair shares (the same in any order).
   const gardenKey = (who) => who.map(app.playerName).sort().join(' + ');
-  const load = (who) => loadGarden(gardenKey(who), who.length === 1 ? `שחקן ${who[0] + 1}` : null);
+  const load = (who) => loadGarden(gardenKey(who), who.length === 1 ? tr`שחקן ${who[0] + 1}` : null);
 
   // Show a saved garden (also behind the menus). who = [player] or [player, player].
   function showGarden(who) {
@@ -53,18 +54,18 @@ export function gardenScreens(app) {
     garden.setGlow(0);
     show($('calm-panel'), s.type !== 'hello');
     $('calm-hint').textContent = '';
-    if (s.type === 'hello') speak('שלום. זה הגן הקסום');
+    if (s.type === 'hello') speak(tr('שלום. זה הגן הקסום'));
     if (s.type === 'breath') {
       s.cycle = -1; s.inhaling = null;
-      $('calm-name').textContent = 'נשימה איטית';
-      speak(s.closing ? 'ולסיום, עוד כמה נשימות, לאט' : 'נתחיל בנשימות. הידיים עולות ויורדות, לאט לאט');
+      $('calm-name').textContent = tr('נשימה איטית');
+      speak(s.closing ? tr('ולסיום, עוד כמה נשימות, לאט') : tr('נתחיל בנשימות. הידיים עולות ויורדות, לאט לאט'));
     }
     if (s.type === 'pose') {
       const P = CALM_POSES[s.id];
       s.plant = G.fresh[P.plant];
       // the drawing is a mirror: a lifted left foot is on the left side of the screen
       s.draw = s.other && G.crew.every((c) => c.leg === 'B') ? flip(P.draw) : P.draw;
-      $('calm-name').textContent = s.other ? `${P.name} – רגל שנייה` : P.name;
+      $('calm-name').textContent = s.other ? tr`${P.name} – רגל שנייה` : P.name;
       speak(s.other ? P.sayOther : P.say);
       sfx.calm(0);
     }
@@ -76,7 +77,7 @@ export function gardenScreens(app) {
     s.plant.g = Math.max(s.plant.g, s.to); garden.plants.refresh(); save();
     if (s.sunrise) garden.dayTo = 1;
     sfx.bloom(); app.pop(FRUIT[s.plant.k]);
-    speak(s.to === 1 || s.other ? pick(['פרח יפה', 'איזה יופי, זה גדל', 'נפלא']) : 'העץ גדל');
+    speak(s.to === 1 || s.other ? pick([tr('פרח יפה'), tr('איזה יופי, זה גדל'), tr('נפלא')]) : tr('העץ גדל'));
     G.rest = 2.6; garden.setGlow(0.25);
   }
 
@@ -87,9 +88,9 @@ export function gardenScreens(app) {
     if (cycle >= s.count) { G.next = true; return; }
     if (t >= 0 && (s.inhaling !== inhale || s.cycle !== cycle)) {
       s.inhaling = inhale; s.cycle = cycle;
-      speak(inhale ? 'לשאוף' : 'ולנשוף', { rate: 0.75 });
+      speak(inhale ? tr('לשאוף') : tr('ולנשוף'), { rate: 0.75 });
       sfx.breath(inhale, inhale ? GARDEN.inhaleSec : GARDEN.exhaleSec);
-      $('calm-hint').textContent = inhale ? '⬆️ לשאוף' : '⬇️ לנשוף';
+      $('calm-hint').textContent = inhale ? tr('⬆️ לשאוף') : tr('⬇️ לנשוף');
     }
     // The morning light breathes with the players' own arms.
     const each = G.crew.map((c) => { const a = armsUp(c.motion.features) ?? k; return { a, follow: 1 - Math.min(1, Math.abs(a - k) * 1.6) }; });
@@ -111,7 +112,7 @@ export function gardenScreens(app) {
       c.holding = now - c.lastOk < GARDEN.graceMs && (r.ok || c.holding);
       c.calm = pretend ? 1 : c.still.calm(GARDEN.stillLow, GARDEN.stillHigh);
       if (c.holding) { c.offFor = 0; growth += (GARDEN.minGrowth + (1 - GARDEN.minGrowth) * c.calm) * (P.sayOther && !r.arms ? 0.8 : 1); } else c.offFor += dt;
-      c.tip = m.tooClose ? '🔙 צעד אחורה' : s.other && r.leg ? P.tipOther : P.tip; // lifting the same leg again
+      c.tip = m.tooClose ? tr('🔙 צעד אחורה') : s.other && r.leg ? P.tipOther : P.tip; // lifting the same leg again
     }
     garden.setGlow(...G.crew.map((c) => (c.holding && !c.away ? 0.35 + 0.65 * c.calm : 0)));
     const holding = crew.every((c) => c.holding), lost = crew.filter((c) => !c.holding);
@@ -123,7 +124,7 @@ export function gardenScreens(app) {
       if (Math.floor(s.grown * 5) > G.note) { G.note = Math.floor(s.grown * 5); sfx.calm(G.note); }
       if (holding && !G.praised && s.grown > 0.5 && !app.isSpeaking()) { G.praised = true; speak(pick(PRAISE)); }
     }
-    if (holding) { $('calm-hint').textContent = Math.min(...crew.map((c) => c.calm)) > 0.6 ? '✨ ככה, בשקט' : '🍃 לאט לאט'; G.tipAt = GARDEN.helpAfterSec; }
+    if (holding) { $('calm-hint').textContent = Math.min(...crew.map((c) => c.calm)) > 0.6 ? tr('✨ ככה, בשקט') : tr('🍃 לאט לאט'); G.tipAt = GARDEN.helpAfterSec; }
     else {
       const c = lost[0], off = Math.max(...lost.map((q) => q.offFor));
       $('calm-hint').textContent = (crew.length > 1 && lost.length === 1 ? `${app.playerName(c.i)}: ` : '') + c.tip;
@@ -185,12 +186,12 @@ export function gardenScreens(app) {
     enter() {
       const who = app.group(), saved = showGarden(who);
       garden.view = 'wide'; garden.dayTo = 1;
-      $('garden-end-title').textContent = `הגן של ${who.map(app.playerName).join(' ו')}`;
-      $('garden-end-count').textContent = saved.visits > 1 ? `כבר ${saved.visits} ביקורים בגן 🌱` : 'הגן מתחיל לצמוח 🌱';
+      $('garden-end-title').textContent = tr`הגן של ${who.map(app.playerName).join(tr(' ו'))}`;
+      $('garden-end-count').textContent = saved.visits > 1 ? tr`כבר ${saved.visits} ביקורים בגן 🌱` : tr('הגן מתחיל לצמוח 🌱');
       const next = app.nextNames(), n = next ? 2 : 1;
-      $('garden-next').textContent = next ? `עכשיו: ${next}` : 'עוד פעם';
+      $('garden-next').textContent = next ? tr`עכשיו: ${next}` : tr('עוד פעם');
       show($('garden-end'));
-      speak('כל הכבוד. איזה גן יפה צמח כאן');
+      speak(tr('כל הכבוד. איזה גן יפה צמח כאן'));
       autoAt = n > 1 ? performance.now() + 15000 : Infinity; // alone: stay and enjoy the garden
     },
     tick(now) { if (app.hand.active) autoAt = Math.max(autoAt, now + 4000); if (now > autoAt) app.nextPlayer(); },

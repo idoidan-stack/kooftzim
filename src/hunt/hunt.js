@@ -2,15 +2,16 @@
 // (two players: each with an own magnifying glass) → the rainbow, with every color there is.
 // The camera picture is drawn in the magnifying glass and measured, here in the browser, and is
 // never kept or sent. Rules and colors: rules.js, picture: world.js.
+import { t as tr } from '../i18n.js';
 import { HUNT, HUNT_AGES, byAges } from '../config.js';
 import { crewApi, playHud, scoreEnd } from '../platform/play-hud.js';
 import { COLORS, HuntRules, balanceOf, sharesOf } from './rules.js';
 import { PAINT } from './world.js';
 
 const pick = (a) => a[(Math.random() * a.length) | 0], N = 40;
-const NAMES = { red: 'אדום', yellow: 'צהוב', green: 'ירוק', blue: 'כחול', purple: 'סגול', pink: 'ורוד' };
-const IDEAS = { red: '🍎 🧦 🚗', yellow: '🍋 🐤 📒', green: '🥒 🌿 🐸', blue: '👖 🧢 📘', purple: '🍇 🍆 🧶', pink: '🌸 🐷 🎀' }, HINT = { red: 'אולי תפוח, גרב או מכונית?', yellow: 'אולי לימון, ברווז או מחברת?', green: 'אולי מלפפון, עלה או צפרדע?', blue: 'אולי מכנסיים, כובע או ספר?', purple: 'אולי ענבים, חציל או צמר?', pink: 'אולי פרח, בובה או סרט?' };
-const PRAISE = ['איזה יופי!', 'מצאנו!', 'עיניים חדות!', 'וואו, בדיוק!', 'איזה צבע יפה!'];
+const NAMES = { red: tr('אדום'), yellow: tr('צהוב'), green: tr('ירוק'), blue: tr('כחול'), purple: tr('סגול'), pink: tr('ורוד') };
+const IDEAS = { red: '🍎 🧦 🚗', yellow: '🍋 🐤 📒', green: '🥒 🌿 🐸', blue: '👖 🧢 📘', purple: '🍇 🍆 🧶', pink: '🌸 🐷 🎀' }, HINT = { red: tr('אולי תפוח, גרב או מכונית?'), yellow: tr('אולי לימון, ברווז או מחברת?'), green: tr('אולי מלפפון, עלה או צפרדע?'), blue: tr('אולי מכנסיים, כובע או ספר?'), purple: tr('אולי ענבים, חציל או צמר?'), pink: tr('אולי פרח, בובה או סרט?') };
+const PRAISE = [tr('איזה יופי!'), tr('מצאנו!'), tr('עיניים חדות!'), tr('וואו, בדיוק!'), tr('איזה צבע יפה!')];
 
 export function huntScreens(app) {
   const { say, sfx, $ } = app, hud = playHud(app), quiet = () => !app.isSpeaking(), name = (k) => app.playerName(G.who[k]);
@@ -30,17 +31,17 @@ export function huntScreens(app) {
     return G.glass.map((q, i) => { const mid = G.glass.length > 1 ? (i ? 0.72 : 0.28) : 0.5, x = Math.max(0, Math.min(W - d, W * mid - d / 2)), y = (H - d) / 2; q.g.setTransform(-1, 0, 0, 1, 300, 0); q.g.drawImage(v, x, y, d, d, 0, 0, 300, 300); eyeG.drawImage(v, x, y, d, d, 0, 0, N, N); return sharesOf(eyeG.getImageData(0, 0, N, N).data, gain); });
   }
   function paint() {
-    const R = G.rules; G.glass.forEach((q, i) => { const l = R.lanes[i], rain = R.name === 'rainbow', show = rain ? 'rain' : l.phase === 'seek' || l.phase === 'ask' ? COLORS[l.color] : ''; if (q.show !== show) { q.show = show; q.el.classList.toggle('idle', !show); q.el.classList.toggle('rain', rain); if (show && !rain) { q.el.style.setProperty('--c', PAINT[l.color]); q.word.textContent = NAMES[show]; q.ideas.textContent = ''; } else if (rain) { q.el.style.setProperty('--c', '#ffffff'); q.word.textContent = 'כל הצבעים!'; q.ideas.textContent = ''; } } const near = rain ? 0 : l.k, k = Math.max(l.fill, near * 0.3); q.fill.style.strokeDashoffset = String(100 - (l.phase === 'got' && !rain ? 100 : k * 100)); });
+    const R = G.rules; G.glass.forEach((q, i) => { const l = R.lanes[i], rain = R.name === 'rainbow', show = rain ? 'rain' : l.phase === 'seek' || l.phase === 'ask' ? COLORS[l.color] : ''; if (q.show !== show) { q.show = show; q.el.classList.toggle('idle', !show); q.el.classList.toggle('rain', rain); if (show && !rain) { q.el.style.setProperty('--c', PAINT[l.color]); q.word.textContent = NAMES[show]; q.ideas.textContent = ''; } else if (rain) { q.el.style.setProperty('--c', '#ffffff'); q.word.textContent = tr('כל הצבעים!'); q.ideas.textContent = ''; } } const near = rain ? 0 : l.k, k = Math.max(l.fill, near * 0.3); q.fill.style.strokeDashoffset = String(100 - (l.phase === 'got' && !rain ? 100 : k * 100)); });
   }
 
   function onEvent(e, now) {
     const W = G.world, color = COLORS[e.color], side = G.glass.length > 1 && !e.who ? 1 : -1;
-    if (e.type === 'ask') { sfx.cue('pose'); G.hinted[e.who] = G.close[e.who] = false; const who = G.who.length > 1 ? `${name(e.who)}, ` : ''; G.talk.push(`${who}למצוא משהו ${NAMES[color]}!`); }
-    else if (e.type === 'found') { sfx.fruit(); sfx.star(G.rules.found.length); W.take(e.color, side); app.pop('⭐'.repeat(e.stars)); G.talk.push(`${pick(PRAISE)} ה${NAMES[color]} חזר!`); }
+    if (e.type === 'ask') { sfx.cue('pose'); G.hinted[e.who] = G.close[e.who] = false; const who = G.who.length > 1 ? `${name(e.who)}, ` : ''; G.talk.push(tr`${who}למצוא משהו ${NAMES[color]}!`); }
+    else if (e.type === 'found') { sfx.fruit(); sfx.star(G.rules.found.length); W.take(e.color, side); app.pop('⭐'.repeat(e.stars)); G.talk.push(tr`${pick(PRAISE)} ה${NAMES[color]} חזר!`); }
     else if (e.type === 'extra') { sfx.ring(); W.take(e.color, side); app.pop('🌈'); if (quiet()) say(`${NAMES[color]}!`); }
-    else if (e.type === 'swap') { sfx.boing(false); G.talk.push('לא נורא, ננסה צבע אחר'); }
-    else if (e.type === 'self') { W.bloom(e.color); G.talk.push(`הזיקית מצאה ${NAMES[color]} לבד!`); }
-    else if (e.type === 'rainbow') { sfx.fanfare(); hud.card('🌈', 'כל הצבעים ביחד!', now, 4400); G.talk = []; say('כל הצבעים חזרו! ועכשיו, קשת! להראות כמה שיותר צבעים, אחד אחרי השני!'); }
+    else if (e.type === 'swap') { sfx.boing(false); G.talk.push(tr('לא נורא, ננסה צבע אחר')); }
+    else if (e.type === 'self') { W.bloom(e.color); G.talk.push(tr`הזיקית מצאה ${NAMES[color]} לבד!`); }
+    else if (e.type === 'rainbow') { sfx.fanfare(); hud.card('🌈', tr('כל הצבעים ביחד!'), now, 4400); G.talk = []; say(tr('כל הצבעים חזרו! ועכשיו, קשת! להראות כמה שיותר צבעים, אחד אחרי השני!')); }
     else if (e.type === 'done') app.go('huntEnd');
   }
 
@@ -48,7 +49,7 @@ export function huntScreens(app) {
     enter() {
       const who = app.group(), W = app.world(), levels = who.map((i) => byAges(HUNT_AGES, [app.players()[i].age])); W.reset(); W.view = 'play';
       G = { who, world: W, hello: HUNT.introSec, talk: [], hinted: [], close: [], glass: glasses(who.length), next: 0, shares: who.map(() => null), key: -1, auto: 0, hint: '' }; G.crew = who.map((i, k) => ({ i, motion: app.motions()[k], away: false })); G.rules = W.rules = new HuntRules(HUNT, levels); paint();
-      hud.open(who); hud.hint(''); hud.card('🦎', 'הזיקית איבדה את הצבעים!', performance.now(), 5200); say('אוי! הזיקית איבדה את הצבעים שלה! למצוא בבית דברים צבעוניים, ולהראות אותם למצלמה מקרוב. ללכת בזהירות, בלי לרוץ!');
+      hud.open(who); hud.hint(''); hud.card('🦎', tr('הזיקית איבדה את הצבעים!'), performance.now(), 5200); say(tr('אוי! הזיקית איבדה את הצבעים שלה! למצוא בבית דברים צבעוניים, ולהראות אותם למצלמה מקרוב. ללכת בזהירות, בלי לרוץ!'));
     },
     exit() { if (box) box.innerHTML = ''; },
     tick(t, dt) {
@@ -56,7 +57,7 @@ export function huntScreens(app) {
       const R = G.rules, v = app.hunt?.source || app.cameraOk() ? video() : null; hud.tick(t);
       if (v && t >= G.next) { G.next = t + 66; G.shares = look(v); } else if (!v) G.shares = demo(dt); if (G.hello > 0) { G.hello -= dt; return; }
       for (const e of R.update(dt, G.shares)) onEvent(e, t); if (R.done) return; paint(); if (G.talk.length && quiet()) say(G.talk.shift());
-      let hint = ''; R.lanes.forEach((l, i) => { if (l.phase !== 'seek') return; const q = G.glass[i]; if (l.k > 0.25 && l.k < 1) { G.near = t; hint = '🔍 עוד קצת קרוב למצלמה'; if (!G.close[i] && quiet() && l.p > 4) { G.close[i] = true; say('עוד קצת קרוב!'); } } if (l.p > 11 && !G.hinted[i]) { G.hinted[i] = true; q.ideas.textContent = IDEAS[COLORS[l.color]]; if (quiet()) say(HINT[COLORS[l.color]]); } });
+      let hint = ''; R.lanes.forEach((l, i) => { if (l.phase !== 'seek') return; const q = G.glass[i]; if (l.k > 0.25 && l.k < 1) { G.near = t; hint = tr('🔍 עוד קצת קרוב למצלמה'); if (!G.close[i] && quiet() && l.p > 4) { G.close[i] = true; say(tr('עוד קצת קרוב!')); } } if (l.p > 11 && !G.hinted[i]) { G.hinted[i] = true; q.ideas.textContent = IDEAS[COLORS[l.color]]; if (quiet()) say(HINT[COLORS[l.color]]); } });
       hud.stars(R.stars); hud.time(R.progress); hud.hint(hint);
     },
     // Debug mode only: Space = the color is found, Enter = on to the rainbow / the end.
@@ -67,7 +68,7 @@ export function huntScreens(app) {
   }
   const end = scoreEnd(app, 'hunt', () => {
     const W = G.world, R = G.rules; W.view = 'end'; W.want = W.want.map(() => true); sfx.fanfare();
-    return { who: G.who, stars: R.stars, title: 'איזו זיקית צבעונית! 🦎', extra: `🌈 × ${R.extra.length}`, say: 'הזיקית שוב צבעונית, ורוקדת משמחה! ואפשר גם להחזיר כל דבר למקום.' };
+    return { who: G.who, stars: R.stars, title: tr('איזו זיקית צבעונית! 🦎'), extra: `🌈 × ${R.extra.length}`, say: tr('הזיקית שוב צבעונית, ורוקדת משמחה! ואפשר גם להחזיר כל דבר למקום.') };
   });
   return { play, end, ...crewApi(() => G.crew), missing: () => [], debugLine: () => (G ? `HUNT ${G.rules.name} ${G.rules.t.toFixed(0)} s found ${G.rules.found.length}/${G.rules.total} extra ${G.rules.extra.length}` + G.rules.lanes.map((l, i) => `  | ${i + 1}: ${l.phase} ${COLORS[l.color] ?? '–'} base ${l.base.toFixed(2)} k ${l.k.toFixed(2)}  ${(G.shares[i] ?? []).map((v) => v.toFixed(2)).join(' ')}`).join('') : '') };
 }

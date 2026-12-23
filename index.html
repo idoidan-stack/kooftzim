@@ -2,7 +2,21 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
+  <!-- nothing may be sent anywhere but to this site itself -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
   <title>Omi Land</title>
+  <meta name="description" content="משחקי תנועה לכל המשפחה מול הטלוויזיה. המצלמה היא השלט, והתמונה נשארת במכשיר.">
+  <!-- the picture and the words of a shared link; the address is the full one because the apps ask for it -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Omi Land">
+  <meta property="og:title" content="Omi Land: משחקי תנועה לכל המשפחה">
+  <meta property="og:description" content="20 משחקים מול הטלוויזיה, חינם ובלי פרסומות. הגוף הוא השלט, והתמונה נשארת במכשיר.">
+  <meta property="og:url" content="https://idoidan-stack.github.io/kooftzim/">
+  <meta property="og:image" content="https://idoidan-stack.github.io/kooftzim/assets/share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <link rel="preload" href="assets/fonts/karantina-hebrew.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/karantina-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/rubik-hebrew.woff2" as="font" type="font/woff2" crossorigin>
@@ -23,7 +37,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-title" content="Omi Land">
 </head>
-<body>
+<body data-making="רגע, מכינים…">
   <canvas id="game"></canvas>
 
   <!-- in-run HUD -->
@@ -94,10 +108,13 @@
       <button class="round-btn" data-go="welcome" aria-label="להורים" title="להורים"><i data-ic="heart"></i></button>
     </div>
     <div class="hero-text"><h2 id="hero-name"></h2><p id="hero-about"></p><button id="hero-play" class="big-btn"><i data-ic="play"></i>לשחק</button></div>
+    <div id="big-help"><div><span data-omi="side" data-sticker="9"></span><b>יד הצידה<br>עוד משחקים</b></div><div><span data-omi="cheer" data-sticker="9"></span><b>שתי ידיים למעלה<br>משחקים!</b></div></div>
     <div id="peek"></div>
     <div id="shelf"></div>
     <div id="peek-hands"></div>
     <button id="shelf-more" class="round-btn white" aria-label="עוד משחקים" title="עוד משחקים"><i data-ic="left"></i></button>
+    <button id="side-left" class="side-btn" aria-label="המשחק הבא" title="המשחק הבא"><i data-ic="left"></i></button>
+    <button id="side-right" class="side-btn" aria-label="המשחק הקודם" title="המשחק הקודם"><i data-ic="right"></i></button>
   </section>
 
   <!-- the lobby of the chosen game: who is playing -->
@@ -123,12 +140,15 @@
   <section id="settings" class="omi-screen" hidden>
     <h1 class="side-title">הגדרות</h1>
     <div class="settings">
+      <div class="setting"><span>שפה</span><div class="seg" id="seg-lang" data-nohand></div></div>
       <div class="setting"><span>אורך תור</span><div class="seg" id="seg-turn"></div></div>
       <div class="setting"><span>חיבור למסך</span><div class="seg" id="seg-display"></div></div>
-      <div class="setting"><span>בחירה ביד</span><div class="seg" id="seg-dwell"></div></div>
+      <div class="setting"><span>בחירת משחק</span><div class="seg" id="seg-control"></div></div>
+      <div class="setting"><span>החזקת הסמן</span><div class="seg" id="seg-dwell"></div></div>
       <div class="setting"><span>מבט בריצה</span><div class="seg" id="seg-view"></div></div>
       <div class="setting"><span>גרפיקה</span><div class="seg" id="seg-quality"></div></div>
       <div class="setting"><span>צלילים</span><div class="seg" id="seg-sound"></div></div>
+      <div class="setting"><span>קול</span><div class="seg" id="seg-voice"></div></div>
       <div class="setting"><span>מוזיקה</span><div class="seg" id="seg-music"></div></div>
     </div>
     <div id="cam-status"></div>
@@ -137,15 +157,18 @@
       <button id="sync-btn" class="nav-btn"><i data-ic="clock"></i>בדיקת סנכרון</button>
       <button class="nav-btn" data-go="handcheck">✋ בדיקת יד</button>
       <button class="nav-btn" data-go="setup"><i data-ic="tv"></i>מדריך חיבור</button>
+      <button id="delete-all" class="nav-btn" data-nohand><i data-ic="bin"></i>מחיקת הנתונים</button>
     </nav>
-    <div class="keys-help" dir="rtl">מקלדת: F מסך מלא · Enter דילוג · Esc חזרה · D דיבאג (ואז רווח/↑ ↓ ← → 1-4 משחקים)</div>
+    <div class="keys-help">מקלדת: F מסך מלא · Enter דילוג · Esc חזרה · חיצים לבחירה</div>
   </section>
 
   <!-- next up / calibration / countdown -->
   <section id="turn" class="screen" hidden>
     <div id="turn-avatar" class="huge"></div>
     <div id="turn-title" class="turn-title"></div>
+    <div id="turn-how" hidden></div>
     <div id="turn-step" class="turn-step"></div>
+    <div id="turn-bar" hidden><div></div></div>
     <div id="turn-ring" class="ring" hidden>
       <svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="44"/><circle id="ring-arc" cx="50" cy="50" r="44"/></svg>
       <div id="ring-icon">🧍</div>
@@ -153,6 +176,7 @@
     <div id="countdown" hidden></div>
     <nav class="navbar">
       <button class="nav-btn" data-go="home"><i data-ic="shelf"></i>לספרייה</button>
+      <button id="turn-players" class="nav-btn" data-go="menu"><i data-ic="people"></i>שחקנים</button>
       <button class="nav-btn skip-btn">דילוג<i data-ic="skip"></i></button>
     </nav>
   </section>
@@ -241,6 +265,9 @@
   </section>
 
   <!-- welcome, parents: what it is, how it works, what children get from it -->
+  <!-- the first visit: an adult says yes before the camera is asked for -->
+  <section id="consent" class="omi-screen" hidden></section>
+
   <section id="welcome" class="screen" hidden><div id="welcome-box"></div></section>
 
   <!-- parent setup guide: device + TV connection + tips -->
@@ -293,15 +320,8 @@
   <div id="toast" hidden></div>
 
   <pre id="debug" dir="ltr" hidden></pre>
-  <script>
-    // If the game could not start because of broken saved files: get the new version, then open again by itself (once).
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-      navigator.serviceWorker.register('./sw.js').catch(function () {});
-      navigator.serviceWorker.addEventListener('controllerchange', function () {
-        if (!window.kooftzim && !sessionStorage.getItem('omeriland.again')) { sessionStorage.setItem('omeriland.again', '1'); location.reload(); }
-      });
-    }
-  </script>
+  <div id="cannot" role="alert" hidden></div>
+  <script src="src/boot.js"></script>
   <script type="module" src="src/main.js"></script>
 </body>
 </html>

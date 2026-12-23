@@ -1,0 +1,15 @@
+@font-face { font-family: Rubik; font-weight: 300 900; font-display: swap; src: url(../assets/fonts/rubik-hebrew.woff2) format('woff2'); unicode-range: U+0590-05FF, U+200C-2010, U+20AA; }
+@font-face { font-family: Rubik; font-weight: 300 900; font-display: swap; src: url(../assets/fonts/rubik-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+2000-200B, U+2011-206F, U+2212; }
+@font-face { font-family: Karantina; font-weight: 700; font-display: swap; src: url(../assets/fonts/karantina-hebrew.woff2) format('woff2'); unicode-range: U+0590-05FF; }
+@font-face { font-family: Karantina; font-weight: 700; font-display: swap; src: url(../assets/fonts/karantina-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+2000-206F; }
+:root { scroll-behavior: smooth; scroll-padding-top: 5rem; }
+body { margin: 0; background: #23102f; color: #fff; font: 400 1.125rem/1.7 Rubik, Arial, sans-serif; }
+header { position: sticky; top: 0; background: #23102f; border-bottom: 2px solid #55306e; }
+header div { max-width: 46rem; margin: auto; padding: 0.7rem 1.2rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 1.2rem; }
+a { color: #ffc629; text-underline-offset: 0.2em; }
+a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; border-radius: 4px; }
+header .play { margin-inline-end: auto; background: #ffc629; color: #23102f; font-weight: 700; text-decoration: none; padding: 0.35rem 1.1rem; border-radius: 99rem; }
+main { max-width: 46rem; margin: auto; padding: 1.2rem 1.2rem 5rem; }
+h1, h2 { font-family: Karantina, Arial, sans-serif; line-height: 1; } h1 { font-size: 3.6rem; margin: 1rem 0 0.6rem; }
+h2 { font-size: 2.8rem; margin: 3.6rem 0 0.6rem; color: #ffc629; } h3 { font-size: 1.2rem; margin: 1.6rem 0 0.2rem; }
+p, ul { margin: 0.4rem 0 0.8rem; } ul { padding-inline-start: 1.3rem; } .date { opacity: 0.75; } .short { background: #3a1d4d; border-radius: 1rem; padding: 0.9rem 1.2rem; }

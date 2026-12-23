@@ -1,5 +1,6 @@
 // Sound effects synthesized with WebAudio (no files, works offline) and Hebrew speech
 // through the browser's text-to-speech (prefers a local Windows voice such as "Asaf").
+import { L } from './i18n.js';
 import { AUDIO } from './config.js';
 
 let ctx = null, fxBus = null, musicBus = null;
@@ -196,6 +197,22 @@ export const sfx = {
     else if (kind === 'swirl') { whoosh(1.1, 300, 2600, 0.13); [523, 622, 740, 880, 1047, 1245].forEach((f, i) => tone({ freq: f, to: f * 1.06, dur: 0.35, vol: 0.07, delay: i * 0.09, attack: 0.03 })); }
     else if (kind === 'fall') tone({ freq: 1200, to: 300, dur: 0.5, type: 'triangle', vol: 0.1 });
   },
+  // The good giant: a tiny city
+  city(kind) {
+    if (kind === 'job') [523, 659, 784, 1047].forEach((f, i) => tone({ freq: f, dur: 0.3, type: 'triangle', vol: 0.12, delay: i * 0.1 }));
+    else if (kind === 'plane') { tone({ freq: 130, to: 175, dur: 1.1, type: 'sawtooth', vol: 0.045, attack: 0.3 }); tone({ freq: 134, to: 181, dur: 1.1, type: 'sawtooth', vol: 0.035, attack: 0.3 }); }
+    else if (kind === 'land') { tone({ freq: 880, dur: 0.18, type: 'triangle', vol: 0.14 }); tone({ freq: 660, dur: 0.4, type: 'triangle', vol: 0.14, delay: 0.17 }); }
+    else if (kind === 'siren') [0, 0.36, 0.72, 1.08].forEach((d, i) => tone({ freq: i % 2 ? 587 : 784, dur: 0.33, type: 'triangle', vol: 0.09, delay: d, attack: 0.03 }));
+    else if (kind === 'grab') tone({ freq: 440, to: 880, dur: 0.14, type: 'triangle', vol: 0.15, attack: 0.01 });
+    else if (kind === 'rain') noise({ dur: 1.5, vol: 0.09, freq: 4200, type: 'highpass' });
+    else if (kind === 'hiss') whoosh(0.7, 5200, 1500, 0.12);
+    else if (kind === 'boing') { tone({ freq: 170, to: 420, dur: 0.13, type: 'triangle', vol: 0.24 }); tone({ freq: 420, to: 250, dur: 0.2, type: 'triangle', vol: 0.14, delay: 0.12 }); }
+    else if (kind === 'choo') { [0, 0.5].forEach((d, i) => [466, 554, 698].forEach((f) => tone({ freq: f, dur: i ? 0.55 : 0.28, type: 'triangle', vol: 0.06, delay: d, attack: 0.03 }))); }
+    else if (kind === 'wobble') [0, 0.16, 0.32].forEach((d) => tone({ freq: 330, to: 262, dur: 0.15, type: 'triangle', vol: 0.12, delay: d }));
+    else if (kind === 'moon') [392, 494, 587, 784, 988].forEach((f, i) => tone({ freq: f, dur: 1.1, vol: 0.06, delay: i * 0.16, attack: 0.08 }));
+    else if (kind === 'rocket') tone({ freq: 500, to: 1900, dur: 0.45, vol: 0.05, attack: 0.05 });
+    else if (kind === 'boom') { noise({ dur: 0.35, vol: 0.13, freq: 500, type: 'lowpass' }); tone({ freq: 110, to: 45, dur: 0.3, vol: 0.18 }); }
+  },
   // Me and me: the recording lamp, an echo that appears, and the sound of each magic
   duet(kind) {
     if (kind === 'rec') { tone({ freq: 880, dur: 0.12, type: 'square', vol: 0.1 }); tone({ freq: 1320, dur: 0.3, type: 'square', vol: 0.1, delay: 0.14 }); }
@@ -218,18 +235,20 @@ export const sfx = {
 };
 
 // ---- speech ----
-// A woman's voice whenever the browser has a Hebrew one: "Hila" in Microsoft Edge (natural,
+// A woman's voice whenever the browser has one in the language of the game. In Hebrew: "Hila" in Microsoft Edge (natural,
 // needs internet), "Carmit" on iPhone / Mac, Google's voice on Android. Otherwise the local
 // voice. An internet voice sends the spoken text to its maker, so players' names are left
 // out of it (see voiceIsLocal), and without internet we fall back to the local voice.
-const WOMAN = /hila|הילה|carmit|כרמית|female/i, MAN = /asaf|אסף|avri|אברי|\bmale/i;
+const { voices: OURS, woman: WOMAN, man: MAN, speech: SPEECH } = L;
+let netVoice = true; // the settings: may an internet voice be used?
+export function setNetVoice(on) { netVoice = on; if ('speechSynthesis' in window) { speechSynthesis.cancel(); pickVoice(); } }
 let voice = null, localVoice = null, onlineBadUntil = 0, startDelay = 0;
 function pickVoice() {
-  const he = speechSynthesis.getVoices().filter((v) => /^(he|iw)/i.test(v.lang));
+  const ours = speechSynthesis.getVoices().filter((v) => OURS.test(v.lang)).sort((a, b) => (b.lang.replace('_', '-') === SPEECH) - (a.lang.replace('_', '-') === SPEECH));
   const best = (list) => list.find((v) => WOMAN.test(v.name)) ?? list.find((v) => !MAN.test(v.name)) ?? list[0] ?? null;
-  localVoice = best(he.filter((v) => v.localService));
+  localVoice = best(ours.filter((v) => v.localService));
   const online = performance.now() >= onlineBadUntil && navigator.onLine !== false;
-  voice = online ? best(he) : localVoice ?? best(he);
+  voice = !netVoice ? localVoice : online ? best(ours) : localVoice ?? best(ours);
 }
 if ('speechSynthesis' in window) {
   pickVoice();
@@ -237,7 +256,7 @@ if ('speechSynthesis' in window) {
   addEventListener('online', pickVoice); addEventListener('offline', pickVoice);
 }
 
-export function hasHebrewVoice() { return !!voice; }
+export function hasLocalVoice() { pickVoice(); return !!localVoice; }
 // Choose again if there is no voice yet, or when it is time to retry the internet voice.
 function freshVoice() { if (!voice || (onlineBadUntil && performance.now() > onlineBadUntil)) { onlineBadUntil = 0; pickVoice(); } }
 // May a player's name be spoken? Only when we know the voice works on this computer.
@@ -255,9 +274,10 @@ export function isSpeaking() { return 'speechSynthesis' in window && speechSynth
 export function say(text, { rate = 0.95, pitch = 1.15, interrupt = true } = {}) {
   if (!soundOn || !('speechSynthesis' in window)) return;
   freshVoice();
+  if (!netVoice && !voice) return; // the browser would choose a voice by itself, perhaps from the internet
   if (interrupt) speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text), used = voice, natural = !!used && !used.localService, at = performance.now();
-  u.lang = 'he-IL';
+  u.lang = used?.lang ?? SPEECH;
   if (used) u.voice = used;
   u.rate = natural ? Math.min(1.1, rate + 0.03) : rate;
   u.pitch = natural ? 1 : pitch; // a natural voice sounds best as it is
