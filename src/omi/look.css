@@ -1,0 +1,136 @@
+/* The look of Omi Land: a sunny land, stickers with a thick dark line, and buttons with a lip you
+   can press. Loaded last: omi.css says where things are, this file says what they look like. */
+:root { --line: #1d1035; --lip: 0 0.08rem 0 var(--line); --violet: #4a2580; }
+.omi-screen::before { background: #48c3e8 url(../../assets/omi/land.svg) center / cover; }
+
+/* big titles: white letters inside a dark line. The line is drawn first, so letters stay full */
+h1:not(.logo), #hero-name, .poster b, #pause-title, #turn .turn-title, .turn-title, .end-title, #play-end-title, #garden-end-title, #giant-end-title, #countdown, #pause-count, .end-distance {
+  -webkit-text-stroke: 0.11em var(--line); paint-order: stroke fill; stroke-linejoin: round; text-shadow: 0 0.055em 0 var(--line); letter-spacing: 0.012em;
+}
+.sheet-box h1, #cannot h1, .logo { -webkit-text-stroke: 0; text-shadow: none; }
+.logo { filter: drop-shadow(0 0.035rem 0 var(--line)) drop-shadow(0 0 0.02rem var(--line)); }
+
+/* ---- buttons ---- */
+.big-btn, .white-btn, .line-btn, .nav-btn, .round-btn, .side-btn, .mini-btn { border: 0.05rem solid var(--line); box-shadow: var(--lip); }
+.big-btn { background: linear-gradient(#ffdc48 50%, var(--hand) 50%); color: var(--line); }
+.white-btn, .big-btn.secondary, .line-btn, .nav-btn, .round-btn, .mini-btn { background: #fff; color: var(--line); }
+.line-btn, .nav-btn { box-shadow: 0 0.06rem 0 var(--line); }
+.round-btn.white { box-shadow: var(--lip); }
+.big-btn:active, .white-btn:active, .line-btn:active, .nav-btn:active, .round-btn:active, .side-btn:active, .poster:active, .pause-card:active { translate: 0 0.05rem; box-shadow: 0 0.03rem 0 var(--line); }
+.hand-hover { box-shadow: var(--lip), 0 0 0.3rem 0.1rem rgba(255, 201, 40, 0.7) !important; }
+#sheet .line-btn { background: #fff; box-shadow: 0 0.06rem 0 var(--line); }
+.seg button { background: #e9e0f3; color: var(--line); }
+.seg button.on { background: var(--violet); color: #fff; }
+
+/* ---- the live picture and small signs ---- */
+#cam, #me-frame { box-shadow: 0 0 0 0.045rem var(--hand), 0 0 0 0.09rem var(--line), 0 0.17rem 0 0.02rem var(--line); }
+#me-frame { box-shadow: 0 0 0 0.045rem var(--hand), 0 0 0 0.09rem var(--line); }
+#toast, #light-warning, #hand-tip { border: 0.045rem solid var(--line); box-shadow: 0 0.06rem 0 var(--line); color: var(--line); }
+
+/* ---- the library ---- */
+#home::before { background: #48c3e8 url(../../assets/omi/land.svg) center / cover; }
+#hero { inset: 0; height: auto; }
+#hero svg { display: block; width: 100%; height: 100%; }
+#hero .ground { fill: var(--c, var(--violet)); transition: fill 0.35s; }
+#hero .deep { fill: var(--line); opacity: 0.28; }
+#hero .edge { fill: #fff; opacity: 0.3; }
+#hero .spot { fill: var(--line); opacity: 0.4; }
+.hero-text { top: 0.98rem; gap: 0.12rem; }
+#hero-name { font-size: 1rem; line-height: 0.88; min-height: 1.72rem; }
+#hero-about { background: #fff; color: var(--line); font-weight: 700; font-size: 0.22rem; line-height: 1.25; padding: 0.06rem 0.2rem; border-radius: 0.26rem; white-space: normal; text-wrap: balance; max-width: 4.3rem; box-sizing: border-box; border: 0.045rem solid var(--line); box-shadow: 0 0.06rem 0 var(--line); text-shadow: none; }
+#hero-play { height: 0.8rem; font-size: 0.36rem; margin-top: 0.03rem; }
+.poster { border-radius: 0.24rem; border: 0.05rem solid var(--line); box-shadow: 0 0 0 0.045rem #fff, 0 0.1rem 0 0.04rem var(--line); }
+.poster:nth-child(odd) { rotate: -1.8deg; }
+.poster:nth-child(even) { rotate: 1.5deg; }
+.poster.on { rotate: 0deg; border-radius: 0.28rem; box-shadow: 0 0 0 0.08rem var(--hand), 0 0.13rem 0 0.07rem var(--line); }
+.poster img { filter: saturate(1.2) contrast(1.05); }
+.poster::after { height: 46%; background: linear-gradient(to top, var(--c) 12%, transparent); }
+.poster b { bottom: 0.13rem; line-height: 0.88; }
+.poster.hand-hover { box-shadow: 0 0 0 0.08rem var(--hand), 0 0.13rem 0 0.07rem var(--line), 0 0 0.4rem 0.14rem rgba(255, 201, 40, 0.7) !important; }
+#peek, #home.big #peek { left: calc(50% - 1.45rem); top: 0.98rem; bottom: auto; width: 2.9rem; height: auto; overflow: visible; pointer-events: none; }
+#peek svg { overflow: visible; }
+#big-help > div { background: #fff; color: var(--line); border: 0.045rem solid var(--line); box-shadow: 0 0.06rem 0 var(--line); }
+@media (prefers-reduced-motion: no-preference) {
+  .jump { animation: omi-jump 0.5s cubic-bezier(0.3, 0.7, 0.4, 1); }
+  @keyframes omi-jump { 30% { transform: translateY(-0.28rem) scale(0.97, 1.04); } 75% { transform: translateY(0) scale(1.04, 0.95); } }
+}
+
+/* ---- opening ---- */
+#open::after { background: var(--violet); border-top: 0.05rem solid var(--line); }
+.open-text p, .consent-text .lead, #menu-about { color: var(--line); }
+.open-text p, .teach-text p { background: #fff; color: var(--line); border: 0.045rem solid var(--line); border-radius: 0.24rem; box-shadow: var(--lip); padding: 0.12rem 0.2rem; }
+#open-go { top: 4.44rem; background: var(--hand); color: var(--line); border: 0.05rem solid var(--line); border-radius: 9rem; box-shadow: var(--lip); padding: 0.06rem 0.08rem; padding-inline-end: 0.4rem; }
+.ring-hand circle { fill: #fff; stroke: #d9cbe6; }
+.ring-hand .arc { fill: none; stroke: var(--omi); }
+
+/* ---- learning to stop ---- */
+#teach::before { background: #48c3e8 url(../../assets/omi/land.svg) center / cover; }
+.teach-text { top: 0.44rem; }
+.teach-text h1 { font-size: 1.16rem; line-height: 0.86; }
+.teach-text p { margin-top: 0.14rem; font-size: 0.3rem; }
+.teach-ring > svg circle { stroke: #fff; }
+.teach-ring > svg .arc { fill: none; stroke: var(--hand); }
+
+/* ---- who is playing ---- */
+.who-side { background: #fff; color: var(--line); border: 0.05rem solid var(--line); border-radius: 0.36rem; box-shadow: 0 0.1rem 0 var(--line); padding: 0.24rem 0.28rem; right: 0.48rem; top: 0.4rem; box-sizing: border-box; width: 4.6rem; }
+.who-side h1, .consent-text h1 { color: #fff; }
+.who-side h1 { font-size: 0.96rem; }
+.who-omi { left: 5.2rem; }
+.pick-avatar { border: 0.05rem solid var(--line); box-shadow: 0 0.07rem 0 var(--line); }
+#player-cards.many .pick-avatar { box-shadow: 0 0.05rem 0 var(--line); }
+
+/* ---- settings, first visit, parents, TV guide ---- */
+.setting { background: #fff; color: var(--line); border: 0.03rem solid var(--line); padding-block: 0; }
+#settings .settings { gap: 0.03rem; }
+#cam-status, .keys-help { background: rgba(29, 16, 53, 0.82); border-radius: 0.2rem; padding: 0.1rem 0.16rem; box-sizing: border-box; }
+#cam-status:empty { display: none; }
+#consent::before { background: #48c3e8 url(../../assets/omi/land.svg) center / cover; }
+.consent-text { background: #fff; color: var(--line); border: 0.05rem solid var(--line); border-radius: 0.36rem; box-shadow: 0 0.1rem 0 var(--line); padding: 0.24rem 0.36rem 0.28rem; box-sizing: border-box; right: 0.48rem; top: 0.26rem; }
+.consent-text h1 { font-size: 0.86rem; }
+.consent-links a { color: #5a2d78; }
+#welcome, #setup { background: linear-gradient(#5b2f9a, var(--violet)); }
+.welcome-how > div, .setup-card { border: 0.045rem solid var(--line); box-shadow: var(--lip); }
+.setup-card.on { box-shadow: 0 0 0 0.07rem var(--hand), 0 0.13rem 0 0.05rem var(--line); }
+#welcome .navbar, #setup .setup-nav { background: linear-gradient(to top, var(--violet) 74%, rgba(74, 37, 128, 0)); }
+.sheet-box { border: 0.05rem solid var(--line); box-shadow: 0 0.1rem 0 var(--line); }
+#sheet-name, .age-step { border: 0.035rem solid var(--line); }
+
+/* ---- in a game: the stop sign, the stars, the instruction ---- */
+#stop-btn > span { box-shadow: 0 0 0 0.045rem var(--line), 0 0.09rem 0 0.02rem var(--line); }
+#stop-btn b { border: 0.04rem solid var(--line); box-shadow: 0 0.05rem 0 var(--line); }
+#play-card { background: #fff; color: var(--line); border: 0.05rem solid var(--line); box-shadow: 0 0.09rem 0 var(--line); }
+#play-hint { background: #fff; color: var(--line); border: 0.045rem solid var(--line); box-shadow: 0 0.06rem 0 var(--line); }
+#play-stars { background: var(--violet); border: 0.05rem solid var(--line); box-shadow: 0 0 0 0.03rem #fff, 0 0.07rem 0 0.03rem var(--line); }
+#play-time { background: #fff; border: 0.045rem solid var(--line); height: 0.2rem; }
+#play-bar { background: var(--hand); }
+
+/* ---- stopped, ready, the end ---- */
+#pause { background: rgba(74, 37, 128, 0.88); }
+.pause-card { border: 0.055rem solid var(--line); box-shadow: 0 0.13rem 0 var(--line); }
+.pause-card.go { background: linear-gradient(#ffdc48 50%, var(--hand) 50%); }
+.pause-card img { border: 0.04rem solid var(--line); box-shadow: 0 0 0 0.035rem #fff; }
+#pause .pause-card > [data-omi] { top: 0; left: 1.2rem; width: 2.7rem; }
+#pause.small .pause-card > [data-omi] { left: 0.3rem; top: 0.1rem; width: 1.5rem; }
+#turn-bar, #countdown { border-color: var(--line); }
+#play-end-count span { background: #fff; color: var(--line); border: 0.045rem solid var(--line); box-shadow: 0 0.06rem 0 var(--line); }
+
+/* ---- English: longer texts ---- */
+[dir="ltr"] .consent-omi { left: 0.2rem; }
+[dir="ltr"] .consent-text { width: 7.8rem; padding-block: 0.16rem 0.2rem; top: 0.2rem; }
+[dir="ltr"] .consent-text h1 { font-size: 0.72rem; }
+[dir="ltr"] .consent-text .lead { margin: 0.04rem 0 0.1rem; }
+[dir="ltr"] .consent-text ul { gap: 0.07rem; margin-bottom: 0.16rem; }
+[dir="ltr"] .open-text { top: 0.6rem; }
+[dir="ltr"] .open-text p { margin-top: 0.16rem; font-size: 0.25rem; }
+[dir="ltr"] .who-side h1 { font-size: 0.7rem; }
+[dir="ltr"] #peek, [dir="ltr"] #home.big #peek { left: calc(50% - 1.95rem); }
+[dir="ltr"] #hero .spot { display: none; }
+[dir="ltr"] #hero-about { max-width: 4.6rem; }
+
+/* ---- the garden's and the sleeping giant's own signs ---- */
+#garden-steps, #calm-panel { background: rgba(74, 37, 128, 0.62); border: 0.045rem solid var(--line); }
+#giant-card { border: 0.05rem solid var(--line); box-shadow: 0 0 0 0.035rem #fff, 0 0.09rem 0 0.03rem var(--line); }
+#giant-way { background: #fff; border: 0.045rem solid var(--line); }
+#giant-done { background: var(--hand); }
+#giant-end-count span { background: #fff; color: var(--line); border: 0.045rem solid var(--line); box-shadow: 0 0.06rem 0 var(--line); }
+#countdown { -webkit-text-stroke-width: 0.05em; }

@@ -20,7 +20,6 @@ export const POSE = {
   cheer: { L: [28, 190, 28, 72, -16, 'open'], R: [372, 190, 372, 72, 16, 'open'], mouth: 'big', legs: 'jump' },
   side: { L: [50, 260, 72, 336, 190, 'open'], R: [350, 236, 438, 214, 80, 'open'], mouth: 'big', look: [8, 0] },
   stand: { L: [50, 260, 72, 336, 190, 'open'], R: [350, 260, 328, 336, 170, 'open'], mouth: 'smile' },
-  peek: { L: [60, 250, 70, 300, 0, 'open'], R: [340, 250, 330, 300, 0, 'open'], mouth: 'smile', look: [0, 6] },
   cross: { L: [66, 352, 300, 250, 42, 'open', 1], R: [334, 352, 100, 250, -42, 'open', 1], mouth: 'smile', x: true },
 };
 export function omi(pose, { sticker = 0, stickerColor = '#fff', crop = '', style = '', cls = '', look, shadow = true, label = '' } = {}) {
@@ -52,9 +51,6 @@ export function headOnly() {
 }
 // Omi Land: the O is Omi.
 export const logo = () => `${headOnly()}<span>mi</span><span class="land">Land</span>`;
-// Omi without arms, to look over something; the hands are drawn separately, in front of it.
-export const peekBody = () => omi('peek', { shadow: false }).replace(/<g class="arm-l">[\s\S]*(?=<\/svg>)/, '');
-export const peekHands = () => `<svg viewBox="-60 -30 520 480" aria-hidden="true">${hand(96, 330, -8, -1, 1.15)}${hand(304, 330, 8, 1, 1.15)}</svg>`;
 // One yellow hand with a white edge (the cursor).
 export const oneHand = () => `<svg viewBox="28 22 144 144" aria-hidden="true">${hand(100, 112, 0, 1, 0.95, { c: '#fff', w: 6 })}${hand(100, 112, 0, 1, 0.95)}</svg>`;
 

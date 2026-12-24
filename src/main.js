@@ -1220,7 +1220,7 @@ function pauseGame(reason, now = performance.now()) {
   sfx.pause();
   music.setLevel(0.15);
   say(reason === 'lost' ? (voiceIsLocal() ? tr`איפה ${names(whoIsMissing())}? לחזור לאמצע` : tr('לחזור לאמצע')) : tr('עצרנו. ממשיכים, או חוזרים לספרייה?'));
-  $('pause-fan').innerHTML = GAMES.filter((g) => g.id !== game).slice(-3).map((g) => `<img src="${posterPicture(g.id)}" alt="">`).join('');
+  $('pause-fan').innerHTML = ['band', 'kitchen', 'climb', 'moon'].filter((id) => id !== game).slice(0, 3).map((id) => `<img src="${posterPicture(id)}" alt="">`).join('');
   show($('pause')); showStop(); hand.hold(900); big.hold(900); // opening the arms must not press anything
   renderPause(now);
 }

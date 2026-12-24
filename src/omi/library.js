@@ -1,12 +1,12 @@
-// The library: a shelf of posters. A hand that rests on a poster shows that game in the big
-// picture and says its name; a full ring (or a click) opens it.
+// The library: a shelf of posters in Omi's land. A hand that rests on a poster chooses that game:
+// its name in big letters, the hill in its colour, and Omi hops; a full ring (or a click) opens it.
 import { GAMES } from '../platform/games.js';
 import { rtl } from '../i18n.js';
-import { peekBody, peekHands } from './omi.js';
+import { omi } from './omi.js';
 
 const LAST = 'omiland.last';
 const lastGame = () => { try { return localStorage.getItem(LAST); } catch { return null; } };
-export const picture = (id) => `assets/games/${id}.webp`, posterPicture = (id) => `assets/games/${id}-poster.webp`;
+export const posterPicture = (id) => `assets/games/${id}-poster.webp`;
 // A title in two short lines, like on a poster.
 export const twoLines = (name) => {
   const w = name.split(' '), k = Math.ceil(w.length / 2);
@@ -15,8 +15,8 @@ export const twoLines = (name) => {
 
 export function library({ $, show, say, sfx, hand, open, big = () => false }) {
   const game = (id) => GAMES.find((g) => g.id === id);
-  let hero = game(lastGame()) ? lastGame() : GAMES[0].id; // the game in the big picture
-  let from = 0, drawn = null, layer = 0, resting = 0;
+  let hero = game(lastGame()) ? lastGame() : GAMES[0].id; // the chosen game
+  let from = 0, drawn = null, resting = 0;
   // as many posters as the width has room for
   const room = () => Math.max(4, Math.min(GAMES.length, Math.floor((innerWidth / parseFloat(getComputedStyle(document.documentElement).fontSize) - 2.18) / 1.74)));
 
@@ -25,10 +25,9 @@ export function library({ $, show, say, sfx, hand, open, big = () => false }) {
     $('hero-name').innerHTML = `<span>${twoLines(g.name)}</span>`; $('hero-about').textContent = g.about;
     for (const b of $('shelf').children) b.classList.toggle('on', b.dataset.game === id);
     if (drawn === id) return;
-    drawn = id; layer = 1 - layer;
-    const img = $('hero').children[layer], old = $('hero').children[1 - layer];
-    img.src = picture(id);
-    img.decode().catch(() => {}).then(() => { if (drawn === id) { img.classList.add('on'); old.classList.remove('on'); } }); // the old one stays until the new one is ready
+    const first = drawn === null; drawn = id;
+    $('hero').style.setProperty('--c', g.color);
+    if (!first) { const o = $('peek').firstElementChild; o.classList.remove('jump'); void o.getBoundingClientRect(); o.classList.add('jump'); }
   }
   // Big moves: the chosen game is always in the middle, its neighbours around it, and the row has no end.
   const at = (k) => GAMES[((k % GAMES.length) + GAMES.length) % GAMES.length], where = () => GAMES.findIndex((g) => g.id === hero);
@@ -56,7 +55,7 @@ export function library({ $, show, say, sfx, hand, open, big = () => false }) {
   }
 
   if (!rtl) for (const a of ['title', 'aria-label']) { const l = $('side-left'), r = $('side-right'), x = l.getAttribute(a); l.setAttribute(a, r.getAttribute(a)); r.setAttribute(a, x); }
-  $('peek').innerHTML = peekBody(); $('peek-hands').innerHTML = peekHands();
+  $('peek').innerHTML = omi('cheer', { sticker: 9, shadow: false });
   $('shelf-more').addEventListener('click', more); $('side-left').addEventListener('click', () => step(-1)); $('side-right').addEventListener('click', () => step(1));
   $('hero-play').addEventListener('click', () => { sfx.unlock(); choose(hero); });
   window.addEventListener('resize', () => { if (!$('home').hidden) shelf(); });

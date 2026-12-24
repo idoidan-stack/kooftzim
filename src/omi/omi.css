@@ -124,9 +124,6 @@ body:is([data-screen="welcome"], [data-screen="setup"], [data-screen="hunt"], [d
 /* ---- the library ---- */
 #home::before { background: var(--night); }
 #hero { z-index: 10; inset: 0 0 auto; height: calc(100vh - 2.2rem); overflow: hidden; }
-#hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.35s; }
-#hero img.on { opacity: 1; }
-#hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, #23102f 2%, rgba(35, 16, 47, 0) 46%), linear-gradient(to left, rgba(35, 16, 47, 0.93) 4%, rgba(35, 16, 47, 0.67) 30%, rgba(35, 16, 47, 0) 56%); }
 #home .logo { top: 0.3rem; right: 0.44rem; }
 #home .tools { top: 0.28rem; left: 3.34rem; display: flex; gap: 0.14rem; direction: ltr; }
 .hero-text { top: 1.14rem; right: 0.44rem; width: 4.9rem; display: flex; flex-direction: column; align-items: flex-start; gap: 0.16rem; }
@@ -140,9 +137,6 @@ body:is([data-screen="welcome"], [data-screen="setup"], [data-screen="hunt"], [d
 .poster b { position: absolute; z-index: 1; inset: auto 0.06rem 0.1rem; font: 700 0.46rem/0.8 var(--title); text-align: center; text-shadow: 0 0.03rem 0 rgba(0, 0, 0, 0.28); }
 .poster.on { width: 1.9rem; height: 2.52rem; box-shadow: 0 0 0 0.07rem var(--hand), 0 0.22rem 0.5rem rgba(0, 0, 0, 0.6); }
 .poster.on b { font-size: 0.6rem; }
-#peek { left: 1.96rem; bottom: 2.32rem; width: 2.6rem; height: 2.06rem; overflow: hidden; }
-#peek-hands { left: 1.96rem; bottom: 1.66rem; width: 2.6rem; pointer-events: none; }
-#peek-hands svg { display: block; width: 100%; overflow: visible; }
 #shelf-more { left: 0.44rem; bottom: 0.89rem; }
 
 /* ---- who is playing ---- */
@@ -336,7 +330,6 @@ body[data-screen="home"] #cam-tip { font-size: 0.24rem; bottom: 4%; }
 /* ---- big moves: the chosen game in the middle, an arm to the side, both hands up ---- */
 #home.big #shelf { left: 50%; right: auto; transform: translateX(-50%); }
 #home.big #shelf-more { display: none; }
-#home.big #peek, #home.big #peek-hands { left: calc(50% - 1.3rem); }
 .side-btn { --f: 0; display: none; bottom: 0.72rem; width: 1.12rem; height: 1.12rem; padding: 0.1rem; border: 0; border-radius: 50%; background: conic-gradient(var(--hand) calc(var(--f) * 360deg), #fff 0); color: var(--night); font-size: 0.5rem; cursor: pointer; box-shadow: 0 0.08rem 0.24rem rgba(0, 0, 0, 0.5); }
 .side-btn i { display: grid; place-items: center; height: 100%; border-radius: 50%; background: #fff; }
 #home.big .side-btn { display: block; }

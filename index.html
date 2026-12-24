@@ -29,6 +29,7 @@
   <link rel="stylesheet" href="src/giant/giant.css">
   <link rel="stylesheet" href="src/platform/play-hud.css">
   <link rel="stylesheet" href="src/omi/omi.css">
+  <link rel="stylesheet" href="src/omi/look.css">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#23102f">
   <link rel="manifest" href="manifest.webmanifest">
@@ -101,7 +102,7 @@
 
   <!-- the library: choose a game -->
   <section id="home" class="omi-screen" hidden>
-    <div id="hero"><img alt=""><img alt=""></div>
+    <div id="hero"><svg viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="ground" d="M0 470q320-80 640-34t640-30v314H0Z"/><path class="deep" d="M0 560q320-60 640-20t640-26v206H0Z"/><path class="edge" d="M0 470q320-80 640-34t640-30v14q-320 74-640 32T0 488Z"/><ellipse class="spot" cx="640" cy="440" rx="150" ry="18"/></svg></div>
     <h1 class="logo" data-logo aria-label="Omi Land"></h1>
     <div class="tools">
       <button class="round-btn" data-go="settings" aria-label="הגדרות" title="הגדרות"><i data-ic="gear"></i></button>
@@ -111,7 +112,6 @@
     <div id="big-help"><div><span data-omi="side" data-sticker="9"></span><b>יד הצידה<br>עוד משחקים</b></div><div><span data-omi="cheer" data-sticker="9"></span><b>שתי ידיים למעלה<br>משחקים!</b></div></div>
     <div id="peek"></div>
     <div id="shelf"></div>
-    <div id="peek-hands"></div>
     <button id="shelf-more" class="round-btn white" aria-label="עוד משחקים" title="עוד משחקים"><i data-ic="left"></i></button>
     <button id="side-left" class="side-btn" aria-label="המשחק הבא" title="המשחק הבא"><i data-ic="left"></i></button>
     <button id="side-right" class="side-btn" aria-label="המשחק הקודם" title="המשחק הקודם"><i data-ic="right"></i></button>
