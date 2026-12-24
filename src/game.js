@@ -14,8 +14,8 @@ export const STAGE_CENTER = 0.87; // where the character stands in menus (0 = le
 const POOL = { jump: 5, duck: 3, side: 3 }; // + one wall per pose
 
 export class RunWorld {
-  constructor(canvas) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
+  constructor(canvas, { smooth = true } = {}) { // smooth: soft edges (cannot be changed later)
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: smooth, powerPreference: 'high-performance', stencil: false });
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(66, 16 / 9, 0.1, 600);
     this.camera.rotation.x = -0.06;
@@ -69,13 +69,14 @@ export class RunWorld {
   }
 
   setRenderScale(scale) { this.scale = scale; this.resize(); }
+  setEase(k) { this.ease = k; this.resize(); } // see platform/ease.js
   setView(view) { this.view = view; }
   setRunnerLook(color, who, number) { this.runner.setLook(color, who, number); }
   setStage(on) { this.stage = on; }
   get effectiveSpeed() { return this._effSpeed ?? this.speed; }
   resize() {
     // Phones have very dense screens: never draw more than ~1080p × scale, whatever the device.
-    const scale = this.scale ?? 0.75;
+    const scale = (this.scale ?? 0.75) * (this.ease ?? 1);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio * scale, (1080 * scale) / Math.max(1, window.innerHeight)));
     this.renderer.setSize(window.innerWidth, window.innerHeight, false);
     this.camera.aspect = window.innerWidth / window.innerHeight;

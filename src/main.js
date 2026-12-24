@@ -6,6 +6,7 @@ import { Motion } from './motion.js';
 import { PoseTracker } from './pose-client.js';
 import { drawSkeleton } from './skeleton-draw.js';
 import { difficulty, CAMERA, MIN_AGE, MAX_AGE, PAUSE, AUDIO, RUN_BOOST, ageLabel, ADULT_AGE, DISPLAY_LATENCY_MS, SYNC } from './config.js';
+import { Ease } from './platform/ease.js';
 import { loadPlayers, savePlayers, loadSettings, saveSettings, loadBest, recordBest, loadTotal, AVATARS, COLORS } from './storage.js';
 import { consented, saveConsent, consentHtml, deleteAll } from './platform/consent.js';
 import { sfx, say, music, setSoundEnabled, setNetVoice, hasLocalVoice, isSpeaking, voiceIsLocal, voiceDelay } from './audio.js';
@@ -81,7 +82,7 @@ const PRAISE = [tr('יופי!'), tr('מצוין!'), tr('וואו!'), tr('כל ה
 const OOPS = [tr('אופס! לא נורא'), tr('כמעט!'), tr('לא נורא, קדימה!')];
 const pick = (a) => a[(Math.random() * a.length) | 0];
 let players = loadPlayers();
-const world = new RunWorld($('game'));
+const world = new RunWorld($('game'), { smooth: settings.renderScale > 0.5 }), ease = new Ease();
 world.setRenderScale(settings.renderScale);
 world.setView(settings.view);
 // Screen delay: measured by the sync test (per connection type), else the default.
@@ -1363,6 +1364,7 @@ function oneFrame(now) {
   }
   last = now;
   frameTimes.push(now); while (frameTimes.length && now - frameTimes[0] > 1000) frameTimes.shift();
+  const smaller = ease.tick(now, frameTimes.length, document.body.classList.contains('playing')); if (smaller) world.setEase(smaller);
 
   S[state].tick(now, dt);
   // Behind a full screen the 3D world rests, so the body detection gets the whole graphics chip.

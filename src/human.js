@@ -77,7 +77,7 @@ export class Person {
     this.root.add(this.turn); this.turn.add(this.body);
     this.mat = skinMaterial();
     this.inkMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide });
-    this.numMat = new THREE.MeshLambertMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 });
+    this.numMat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 });
     this.faceMat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
     this.blink = 2; this.joy = 0;
 
@@ -121,7 +121,7 @@ export class Person {
     for (const d of ['L', 'R']) { b[`ua${d}`].add(b[`fa${d}`]); b[`fa${d}`].add(b[`ha${d}`]); b[`th${d}`].add(b[`sh${d}`]); b[`sh${d}`].add(b[`ft${d}`]); }
     const geo = buildPerson(P, color);
     this.mesh = new THREE.SkinnedMesh(geo, this.mat);
-    this.ink = new THREE.SkinnedMesh(outlineOf(geo, P.long ? 0.0052 : 0.0046), this.inkMat);
+    this.ink = new THREE.SkinnedMesh(outlineOf(geo, P.long ? 0.0078 : 0.007), this.inkMat);
     this.mesh.frustumCulled = this.ink.frustumCulled = false;
     this.mesh.add(b.pelvis);
     this.body.add(this.mesh, this.ink);

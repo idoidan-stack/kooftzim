@@ -467,6 +467,8 @@ export function outlineOf(geo, width) {
 }
 
 // Soft cartoon light: smooth shading, warm shadows underneath, and a bright rim around the body.
+// Most of it is the character's own light, the same in every world, so a face never turns grey in the
+// evening; the rest comes from the world around, and what glows (emissive) still glows in full.
 export function skinMaterial() {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = (sh) => {
@@ -476,7 +478,10 @@ export function skinMaterial() {
       .replace('#include <opaque_fragment>', `vec3 rn = normalize(vRimN);
         float rim = pow(1.0 - clamp(dot(rn, normalize(vRimV)), 0.0, 1.0), 2.6), below = clamp(0.1 - rn.y * 0.5, 0.0, 1.0);
         outgoingLight *= mix(vec3(1.0), vec3(0.86, 0.7, 0.74), below * 0.7);
-        outgoingLight += diffuseColor.rgb * rim * 0.55 + rim * 0.06;
+        float up = clamp(rn.y * 0.6 + 0.4, 0.0, 1.0);
+        vec3 own = diffuseColor.rgb * mix(vec3(0.88, 0.8, 0.82), vec3(1.16, 1.1, 1.05), up);
+        outgoingLight = mix(outgoingLight, own + totalEmissiveRadiance, 0.62);
+        outgoingLight += diffuseColor.rgb * rim * 0.5 + rim * 0.07;
         #include <opaque_fragment>`);
   };
   return m;
