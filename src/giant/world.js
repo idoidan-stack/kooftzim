@@ -156,7 +156,7 @@ export class GiantWorld extends PlayWorld {
     for (const f of this.fruits) { f.userData.taken = false; f.userData.gone = 0; f.visible = true; }
   }
   setMood(mood) { this.mood = mood; this.moodT = 0; }
-  takeFruit(i) { this.fruits[i].userData.taken = true; }
+  takeFruit(i) { this.fruits[i].userData.taken = true; for (const p of this.people) p.smile(2); }
   blow() { // the wind of the sneeze
     this.hit = 1; this.windT = 0; this.leafMesh.visible = true;
     for (const l of this.leaves) { l.p.set(rand(-1, 1), rand(2.4, 3.6), GIANT_Z + 1.8); l.v.set(rand(-3.2, 3.2), rand(-1.6, 1.4), rand(7, 15)); }

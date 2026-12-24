@@ -22,7 +22,7 @@ export function climbScreens(app) {
     else if (e.type === 'blocked') { sfx.hover(); if (G.told++ % 2 === 0) { hud.card(e.item.side > 0 ? '⬅️' : '➡️', tr('עלה בדרך! לצד השני'), now, 2600); say(tr('עלה גדול בדרך! לזוז לצד השני')); } }
     else if (e.type === 'bird') { sfx.tweet(); hud.card('🐦', tr('ציפור! להתכופף'), now, 2200); say(tr('ציפור! להתכופף')); }
     else if (e.type === 'under') { sfx.cleared(); W.crew[e.who]?.smile(); }
-    else if (e.type === 'slide') { sfx.slide(); W.sparks.burst(x, c.y + 1, 0.8, 12, 1.4, '#ffb08a', 1); if (quiet()) say(pick([tr('אופס, החלקה קטנה!'), tr('לא נורא, ממשיכים למעלה')])); }
+    else if (e.type === 'slide') { sfx.slide(); W.crew[e.who]?.gasp(); W.sparks.burst(x, c.y + 1, 0.8, 12, 1.4, '#ffb08a', 1); if (quiet()) say(pick([tr('אופס, החלקה קטנה!'), tr('לא נורא, ממשיכים למעלה')])); }
     else if (e.type === 'wait') { say(tr('תחנת מנוחה! רגע, מחכים, ומטפסים ביחד')); hud.card('☁️', tr('מחכים רגע…'), now, 2600); }
     else if (e.type === 'station') { sfx.milestone(); app.pop(e.together ? '🙌' : '🚩'); for (const p of W.crew) { p.smile(2.5); W.sparks.burst(p.root.position.x, p.root.position.y + 1.2, 0.8, 16, 2.2); } say(e.together ? tr('ביחד! כל הכבוד! ממשיכים למעלה') : pick([tr('תחנה! איזה גובה!'), tr('עוד תחנה! ממשיכים')])); }
     else if (e.type === 'done') app.go('climbEnd');

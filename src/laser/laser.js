@@ -31,12 +31,12 @@ export function laserScreens(app) {
     const W = G.world, R = G.rules, two = G.who.length > 1;
     if (e.type === 'room') { sfx.go(); app.music.setLevel(0.55); app.music.setPace(0.3 + 0.15 * e.room); hud.card('🚪', tr`חדר ${e.room + 1} מתוך ${R.rooms}`, now, 2200); if (e.room) say(pick([tr('חדר חדש! זהירות, קרניים'), tr('ממשיכים פנימה. בשקט בשקט')])); }
     else if (e.type === 'coming') { sfx.laser('hum'); if (e.teach) { const [icon, word, line] = TEACH[e.wall.kind]; hud.card(icon, word, now, 3400); say(line); } }
-    else if (e.type === 'pass') { sfx.laser('pass'); W.pass(e.wall, e.who); if (quiet() && Math.random() < 0.3) say(pick(NICE)); }
-    else if (e.type === 'touch') { sfx.laser('zap'); W.zap(e.who); hud.card('⏱️', `+${LASER.penalty}`, now, 1100); if (quiet() && now - G.saidAt > 6000) { G.saidAt = now; say(pick([tr('נגיעה קטנה. לא נורא, ממשיכים'), tr('אופס, נגיעה. הבאה תעבור')])); } }
+    else if (e.type === 'pass') { sfx.laser('pass'); W.crew[e.who]?.smile(); W.pass(e.wall, e.who); if (quiet() && Math.random() < 0.3) say(pick(NICE)); }
+    else if (e.type === 'touch') { sfx.laser('zap'); W.crew[e.who]?.gasp(); W.zap(e.who); hud.card('⏱️', `+${LASER.penalty}`, now, 1100); if (quiet() && now - G.saidAt > 6000) { G.saidAt = now; say(pick([tr('נגיעה קטנה. לא נורא, ממשיכים'), tr('אופס, נגיעה. הבאה תעבור')])); } }
     else if (e.type === 'vault') { sfx.laser('safe'); app.music.setLevel(0.3); hud.card(POSE_ICON[e.pose], tr('תנוחה סודית פותחת'), now, 4500); say(tr`כספת! הסיסמה היא תנוחה: ${POSE[e.pose]}${two ? tr(' שניכם ביחד') : ''}`); }
     else if (e.type === 'help') say(tr('כמעט! עוד קצת, כמו הדמות הזוהרת'));
     else if (e.type === 'open') { sfx.laser('safe'); sfx.cleared(); W.burst(0, 1.4, -5, '#ffe27a', 30); hud.card('🔓', tr('הכספת נפתחה!'), now, 2200); say(e.helped ? tr('הכספת נפתחה! ממשיכים') : pick([tr('הכספת נפתחה!'), tr('קליק! פתחנו!')])); }
-    else if (e.type === 'diamond') { sfx.laser('gem'); sfx.fanfare(); app.music.setLevel(0.8); hud.card('💎', tr('היהלום!'), now, 4000); say(tr('היהלום! מצאנו אותו! עכשיו הוא חוזר למקום שלו')); for (let k = 0; k < 4; k++) setTimeout(() => G && W.burst(-1.5 + Math.random(), 1.8, -2.4, ['#9ff3ff', '#ffe27a', '#ff9fd0', '#ffffff'][k], 24), k * 300); }
+    else if (e.type === 'diamond') { for (const p of W.crew) p.smile(3); sfx.laser('gem'); sfx.fanfare(); app.music.setLevel(0.8); hud.card('💎', tr('היהלום!'), now, 4000); say(tr('היהלום! מצאנו אותו! עכשיו הוא חוזר למקום שלו')); for (let k = 0; k < 4; k++) setTimeout(() => G && W.burst(-1.5 + Math.random(), 1.8, -2.4, ['#9ff3ff', '#ffe27a', '#ff9fd0', '#ffffff'][k], 24), k * 300); }
     else if (e.type === 'done') app.go('laserEnd');
   }
 

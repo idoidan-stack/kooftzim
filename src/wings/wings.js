@@ -21,9 +21,9 @@ export function wingsScreens(app) {
 
   function onEvent(e) {
     const f = G.rules.flyers;
-    if (e.type === 'ring') { sfx.ring(); G.world.burst(e.item.x, e.item.y, 16, 4); if (G.rules.hit % 5 === 0 && !app.isSpeaking()) say(pick(PRAISE), { interrupt: false }); }
+    if (e.type === 'ring') { sfx.ring(); for (const p of G.world.crew) p.smile(); G.world.burst(e.item.x, e.item.y, 16, 4); if (G.rules.hit % 5 === 0 && !app.isSpeaking()) say(pick(PRAISE), { interrupt: false }); }
     else if (e.type === 'star') { sfx.star(G.row++); G.world.burst(e.item.x, e.item.y, 4, 1.6); }
-    else if (e.type === 'bounce') { G.world.burst(f[e.who].x, f[e.who].y - 0.5, 8, 2); if (!app.isSpeaking() && G.bounces++ % 3 === 0) say(t('הענן רך! נפנוף, וחזרה למעלה')); }
+    else if (e.type === 'bounce') { G.world.crew[e.who]?.gasp(); G.world.burst(f[e.who].x, f[e.who].y - 0.5, 8, 2); if (!app.isSpeaking() && G.bounces++ % 3 === 0) say(t('הענן רך! נפנוף, וחזרה למעלה')); }
     else if (e.type === 'done') app.go('wingsEnd');
   }
 

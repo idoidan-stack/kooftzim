@@ -76,7 +76,7 @@ export function gardenScreens(app) {
   function finishPose(s) {
     s.plant.g = Math.max(s.plant.g, s.to); garden.plants.refresh(); save();
     if (s.sunrise) garden.dayTo = 1;
-    sfx.bloom(); app.pop(FRUIT[s.plant.k]);
+    sfx.bloom(); app.pop(FRUIT[s.plant.k]); for (const p of G.world.people) p.smile(2);
     speak(s.to === 1 || s.other ? pick([tr('פרח יפה'), tr('איזה יופי, זה גדל'), tr('נפלא')]) : tr('העץ גדל'));
     G.rest = 2.6; garden.setGlow(0.25);
   }

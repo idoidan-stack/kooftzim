@@ -32,7 +32,7 @@ export function rescueScreens(app) {
     else if (e.type === 'under') { sfx.cleared(); W.crew[e.who]?.smile(); }
     else if (e.type === 'through') { if (e.self) { sfx.boing(false); if (quiet()) say(tr('הענף זז בעצמו. ממשיכים')); } }
     else if (e.type === 'wobble') { sfx.hover(); hud.card('⚖️', tr('ליישר את הסל'), now, 2200); if (quiet()) say(G.who.length > 1 ? tr('אופס, מתנדנד! להחזיק באותו גובה') : tr('אופס, מתנדנד! שתי הידיים באותו גובה')); }
-    else if (e.type === 'saved') { sfx.fanfare(); app.pop('❤️'); say(SAVED[e.name]); hud.card('❤️', { tree: tr('החתלתול ניצל!'), fire: tr('הבית ניצל!'), path: tr('מצאנו אותו!'), home: tr('ביחד עם אמא!') }[e.name], now, 3400); const [a, b, c] = { tree: [1.25, 1.2, -3.1], fire: [W.pair ? 0 : -0.95, 1.2, -2.5], path: [W.pair ? 0 : 0.85, 1.3, -1.4], home: [W.pair ? 0 : 1.2, 1.5, 1] }[e.name]; G.love = [a, b, c, 1.1]; for (const p of W.crew) p.smile(4); for (const k of G.crew.keys()) W.sparks.burst(x(k), 1.3, 0.2, 10, 1.8); }
+    else if (e.type === 'saved') { for (const p of W.crew) p.smile(3); sfx.fanfare(); app.pop('❤️'); say(SAVED[e.name]); hud.card('❤️', { tree: tr('החתלתול ניצל!'), fire: tr('הבית ניצל!'), path: tr('מצאנו אותו!'), home: tr('ביחד עם אמא!') }[e.name], now, 3400); const [a, b, c] = { tree: [1.25, 1.2, -3.1], fire: [W.pair ? 0 : -0.95, 1.2, -2.5], path: [W.pair ? 0 : 0.85, 1.3, -1.4], home: [W.pair ? 0 : 1.2, 1.5, 1] }[e.name]; G.love = [a, b, c, 1.1]; for (const p of W.crew) p.smile(4); for (const k of G.crew.keys()) W.sparks.burst(x(k), 1.3, 0.2, 10, 1.8); }
     else if (e.type === 'done') app.go('rescueEnd');
   }
   function keyboard(k, dt) { // without a camera the team works by itself, until a key is pressed

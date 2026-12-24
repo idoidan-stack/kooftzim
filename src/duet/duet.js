@@ -36,7 +36,7 @@ export function duetScreens(app) {
     }
     else if (e.type === 'count') sfx.tick();
     else if (e.type === 'star') sfx.star(R.stars);
-    else if (e.type === 'sync') { sfx.duet('sync'); const p = W.crew[e.who]?.root.position; if (p) W.burst(p.x, 1.6, p.z + 0.2, '#ffe27a', 12); if (quiet() && now - G.saidAt > 5000) { G.saidAt = now; say(pick(SYNC)); } }
+    else if (e.type === 'sync') { sfx.duet('sync'); W.crew[e.who]?.smile(); const p = W.crew[e.who]?.root.position; if (p) W.burst(p.x, 1.6, p.z + 0.2, '#ffe27a', 12); if (quiet() && now - G.saidAt > 5000) { G.saidAt = now; say(pick(SYNC)); } }
     else if (e.type === 'empty') say(tr('לא ראיתי אף אחד רוקד. עוד פעם! לעמוד קצת יותר רחוק, שכל הגוף ייראה'));
     else if (e.type === 'demo') say(tr('לא נורא! אומי ירקוד הפעם במקום. ממשיכים'));
     else if (e.type === 'done') app.go('duetEnd');

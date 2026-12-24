@@ -41,7 +41,7 @@ export function kitchenScreens(app) {
     else if (e.type === 'stirred') sfx.splash();
     else if (e.type === 'shaken') sfx.rattle();
     else if (e.type === 'flip') { W.flip(e.who, true); sfx.boing(false); if (R.flips % 3 === 0) praise([tr('הופ! התהפך!'), tr('איזה פליפ!'), tr('וואו!')]); }
-    else if (e.type === 'flop') { W.flip(e.who, false); sfx.oops(); }
+    else if (e.type === 'flop') { W.crew[e.who]?.gasp(); W.flip(e.who, false); sfx.oops(); }
     else if (e.type === 'ready') { sfx.ring(); if (e.name !== 'flip') app.pop('👏'); }
     else if (e.type === 'done') { G.taste = KITCHEN.tasteSec; W.reaction = R.reaction; W.view = 'taste'; W.roles = []; hud.card('🐲', tr('הדרקון טועם…'), now, 3200); G.hint = ''; hud.hint(''); hud.time(1); say(tr('המרק מוכן! הדרקון טועם')); }
   }

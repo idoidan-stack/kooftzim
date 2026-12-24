@@ -35,7 +35,7 @@ export function snowScreens(app) {
     else if (e.type === 'plain') W.puff(e.x, 0.15, -e.z, 8, 1.2);
     else if (e.type === 'coming') { sfx.fall(e.item.dur, false); if (G.warned++ < 3 && quiet()) { hud.card('↔️', tr('כדור שלג! לזוז הצידה'), now, 1900); say(tr('כדור שלג! לזוז הצידה!')); } }
     else if (e.type === 'dodge') { sfx.cleared(); W.crew[e.who]?.smile(); W.puff(e.item.x, 0.1, 0.1, 8, 1.2); }
-    else if (e.type === 'splat') { sfx.snow(); W.puff(W.x(e.who), W.crew[e.who].height * 0.8, 0.2, 26, 2.2); if (quiet()) say(pick(OUCH)); }
+    else if (e.type === 'splat') { sfx.snow(); W.crew[e.who]?.gasp(1.2); W.puff(W.x(e.who), W.crew[e.who].height * 0.8, 0.2, 26, 2.2); if (quiet()) say(pick(OUCH)); }
     else if (e.type === 'duel') { const name = e.winner == null ? null : app.playerName(G.who[e.winner]); G.duel = name ? `🏆 ${name}` : tr('🤝 תיקו'); hud.card(name ? '🏆' : '🤝', name ?? tr('תיקו!'), now, 3000); app.pop(name ? '🏆' : '🤝'); }
     else if (e.type === 'done') app.go('snowEnd');
   }

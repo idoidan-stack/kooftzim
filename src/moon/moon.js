@@ -26,6 +26,7 @@ export function moonScreens(app) {
       const o = e.item; W.burst(o.x, o.y, o.big ? 34 : o.kind === 'bubble' ? 9 : 14, o.big ? 2.8 : 1.7); G.row++;
       if (o.kind === 'bubble') sfx.bubble(G.row); else if (o.kind === 'storm') sfx.slash(); else sfx.boing(o.big);
       if (o.big) app.pop('🌟');
+      if (o.big || G.row % 5 === 0) for (const p of W.crew) p.smile();
       if (G.row % 9 === 0 && !app.isSpeaking()) say(pick(PRAISE), { interrupt: false });
     }
     else if (e.type === 'grumpy') { W.wake(); sfx.yawn(); G.row = 0; if (!app.isSpeaking()) say(tr('ששש, הענן הזה ישן')); }

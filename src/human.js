@@ -8,7 +8,7 @@
 //
 // Cost: 5 draw calls (body, outline, face, shirt pictures, shadow).
 import * as THREE from '../vendor/three/three.module.js';
-import { PEOPLE, B, FACES, buildPerson, outlineOf, skinMaterial, faceGeometry, faceTexture, badgeGeometry, badgeTexture } from './human-look.js';
+import { PEOPLE, B, faceAt, buildPerson, outlineOf, skinMaterial, faceGeometry, faceTexture, badgeGeometry, badgeTexture } from './human-look.js';
 export { PEOPLE };
 
 const DOWN = new THREE.Vector3(0, -1, 0);
@@ -79,7 +79,9 @@ export class Person {
     this.inkMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide });
     this.numMat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 });
     this.faceMat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
-    this.blink = 2; this.joy = 0;
+    this.blink = 2; this.joy = 0; this.wow = 0; this.glow = 4; // glow: seconds until a small smile of its own
+    this.at = null; this.vy = 0; this.vx = 0;   // how it moves, for hair that swings and a soft landing
+    this.wag = [0, 0]; this.wagV = [0, 0]; this.squash = 0; this.squashV = 0;
 
     const c = document.createElement('canvas'); c.width = c.height = 64;
     const g = c.getContext('2d'), grd = g.createRadialGradient(32, 32, 4, 32, 32, 31);
@@ -143,10 +145,25 @@ export class Person {
 
   _show(mood) {
     if (this.faceIs === mood) return; this.faceIs = mood;
-    const i = FACES[mood]; this.faceMat.map.offset.set((i % 2) * 0.5, i < 2 ? 0.5 : 0);
+    this.faceMat.map.offset.set(...faceAt(mood));
   }
   // Smile for a moment (a success in the game).
   smile(sec = 1.6) { this.joy = Math.max(this.joy, sec); }
+  gasp(sec = 0.9) { this.wow = Math.max(this.wow, sec); } // "oh!" – surprised, never sad
+
+  // Hair, ribbons and pigtails lag behind the body and swing back; a landing presses the body down a little.
+  _loose(dt) {
+    const x = this.root.position.x + this.body.position.x, y = this.root.position.y + this.body.position.y + this.b.pelvis.position.y, d = Math.max(0.008, dt), old = this.at; this.at = [x, y];
+    if (!old || Math.abs(x - old[0]) > 0.6 || Math.abs(y - old[1]) > 0.6) { this.vx = this.vy = 0; return; } // put somewhere else
+    const vx = clamp((x - old[0]) / d, -4, 4), vy = clamp((y - old[1]) / d, -4, 4), ax = vx - this.vx, ay = vy - this.vy; this.vx = vx; this.vy = vy;
+    const n = Math.ceil(dt / 0.017), h = dt / n; this.wagV[0] += clamp(-ax, -2, 2) * 2.8 * this.side(); this.wagV[1] += clamp(ay, -2, 2) * 1.8; this.squashV += clamp(ay, 0, 2.5) * -0.5;
+    for (let i = 0; i < n; i++) {
+      for (const k of [0, 1]) { this.wagV[k] += (-90 * this.wag[k] - 7 * this.wagV[k]) * h; this.wag[k] = clamp(this.wag[k] + this.wagV[k] * h, -0.55, 0.55); }
+      this.squashV += (-260 * this.squash - 20 * this.squashV) * h; this.squash = clamp(this.squash + this.squashV * h, -0.07, 0.05);
+    }
+    this.body.scale.set(1 - this.squash * 0.5, 1 + this.squash, 1 - this.squash * 0.5);
+  }
+  side() { return Math.cos(this.facing) < 0 ? -1 : 1; }
 
   // Take in a new detection: smooth it (calm when still, quick when moving).
   _listen(s) {
@@ -201,11 +218,11 @@ export class Person {
       if (kb?.legs) out = kb.legs;
       D[`th${d}`] = dirOf(th, out, side); D[`sh${d}`] = dirOf(th - kn, out, side);
       // arms: swing against the legs; up in a jump
-      let aF = -amp * 1.1 * Math.sin(p) + 0.05, aO = 0.16 + idle * 0.5, eF = aF + lerp(0.25, 1.35, run), eO = aO * 0.4;
+      let aF = -amp * 1.1 * Math.sin(p) + 0.05, aO = 0.2 + idle * 0.5, eF = aF + lerp(0.38, 1.35, run), eO = aO * 0.2;
       if (s.arc > 0) { aO = lerp(aO, 2.3, s.arc); eO = lerp(eO, 2.6, s.arc); aF *= 1 - s.arc; eF *= 1 - s.arc; }
       if (mood === 'cheer') { aF = 0; aO = 2.65 + Math.sin(t * 9 + i * 2) * 0.2; eF = 0; eO = 2.95 + Math.sin(t * 9 + i * 2) * 0.35; }
       if (mood === 'mirror' && !live && i === 1) { aF = 0.1; aO = 2.1; eF = 0.1; eO = 2.8 + Math.sin(t * 7) * 0.45; } // wave hello
-      if (kb) { aF = eF = 0; aO = eO = kb.arms[i]; }
+      if (kb) { aF = eF = 0; aO = eO = kb.arms[i]; if (kb === KB.rest) { aO = 0.24 + idle * 0.6; eO = 0.02 + idle; aF = 0.04; eF = 0.42 + idle; } } // at rest: loose arms, soft elbows
       aO += s.hit * 1.1; eO += s.hit * 1.3;
       const raised = (f, o) => new THREE.Vector3(Math.sin(o) * side, -Math.cos(o) * Math.cos(f), -Math.sin(f) * Math.max(0.2, Math.abs(Math.cos(o)))).normalize();
       D[`ua${d}`] = raised(aF, aO); D[`fa${d}`] = raised(eF, eO);
@@ -224,12 +241,18 @@ export class Person {
       }
     }
 
+    // An arm that only hangs is never a stick: a little away from the body, the elbow soft.
+    if (live && !kb) for (const [d, side] of [['L', -1], ['R', 1]]) {
+      const hang = clamp((-D[`ua${d}`].y - 0.86) / 0.12, 0, 1) * clamp((-D[`fa${d}`].y - 0.8) / 0.15, 0, 1); if (!hang) continue;
+      D[`ua${d}`].x += side * 0.1 * hang; D[`ua${d}`].normalize(); D[`fa${d}`].x -= side * 0.05 * hang; D[`fa${d}`].z -= 0.32 * hang; D[`fa${d}`].normalize();
+    }
+
     // ---- torso and pelvis
     let up, chestX, hipX;
     if (live && !kb) {
       up = live.up.clone(); chestX = live.chestX; hipX = live.hipX;
     } else {
-      const lean = (kb?.bend ?? 0) + 0.4 * cr, roll = mood === 'mirror' ? Math.sin(t * 1.7) * 0.04 : Math.sin(ph) * 0.03 * run;
+      const lean = (kb?.bend ?? 0) + 0.4 * cr, roll = mood === 'mirror' ? Math.sin(t * 1.3) * 0.05 : Math.sin(ph) * 0.03 * run;
       up = new THREE.Vector3(Math.sin(roll), Math.cos(lean), -Math.sin(lean));
       const twist = Math.sin(ph) * 0.16 * run;
       chestX = new THREE.Vector3(Math.cos(twist), 0, Math.sin(twist)); hipX = new THREE.Vector3(Math.cos(twist), 0, -Math.sin(twist) * 0.6);
@@ -256,17 +279,19 @@ export class Person {
       const back = clamp(D[`sh${d}`].z, 0, 1), flat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -back * 1.1 - 0.35 * s.arc);
       set(`ft${d}`, hW.multiply(sh).invert().multiply(flat));
     }
-    const hy = live ? live.headYaw ?? 0 : mood === 'mirror' ? Math.sin(t * 0.9) * 0.15 : 0, hr = live ? live.headRoll ?? 0 : 0;
+    const hy = live ? live.headYaw ?? 0 : mood === 'mirror' ? Math.sin(t * 0.9) * 0.15 : 0, hr = live ? live.headRoll ?? 0 : mood === 'mirror' ? Math.sin(t * 0.7 + 1) * 0.07 : 0;
     const level = qChest.clone().invert().slerp(new THREE.Quaternion(), 0.45); // the head stays more upright than the torso
     set('head', level.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, hy, hr))));
+    b.chest.position.y = body.torso * 0.22 + Math.sin(t * 2.2) * 0.0035 * (1 - run); // breathing
     const wag = Math.sin(ph) * 0.28 * run + Math.sin(t * 2) * 0.03;
     const loose = { girl: 0.5, pony: 0.8 }[this.P.style] ?? 0.35; // pigtails swing around the head, long hair stays near the back
-    b.tail.rotation.set((0.35 * run + 0.5 * boost + 0.5 * s.arc) * loose, 0, wag * loose);
+    b.tail.rotation.set((0.35 * run + 0.5 * boost + 0.5 * s.arc) * loose + this.wag[1], 0, wag * loose + this.wag[0]);
 
     // ---- the face: blinks, smiles when cheering or after a success, "wow" in the air
-    this.joy = Math.max(0, this.joy - dt); this.blink -= dt; if (this.blink < -0.13) this.blink = 1.8 + Math.random() * 3.2;
-    const glad = mood === 'cheer' || this.joy > 0;
-    this._show(s.hit > 0.3 || s.arc > 0.35 || this.hop > 0.12 ? 'wow' : this.blink < 0 && !glad ? 'blink' : glad || boost > 0.4 ? 'happy' : 'calm');
+    this.joy = Math.max(0, this.joy - dt); this.wow = Math.max(0, this.wow - dt); this.blink -= dt; if (this.blink < -0.13) this.blink = 1.8 + Math.random() * 3.2;
+    this.glow -= dt; if (this.glow < -1.3) this.glow = 4 + Math.random() * 5;
+    const high = live && !kb && ['uaL', 'uaR'].every((k) => live.dirs[k]?.y > 0.5), glad = mood === 'cheer' || this.joy > 0 || high, big = this.joy > 0.9 || (mood === 'cheer' && Math.sin(t * 1.9) > 0);
+    this._show(s.hit > 0.3 ? 'oops' : big ? 'laugh' : s.arc > 0.35 || this.hop > 0.12 || this.wow > 0 ? 'wow' : this.blink < 0 && !glad ? 'blink' : glad || boost > 0.4 || this.glow < 0 ? 'happy' : 'calm');
 
     // ---- keep the lower foot on the ground
     const reach = (d) => {
@@ -290,6 +315,7 @@ export class Person {
     const cheer = mood === 'cheer' ? Math.abs(Math.sin(t * 5)) * 0.2 : 0;
     this.body.position.y = s.jumpHeight * s.arc + this.hop + cheer;
     this.root.position.x = s.lane + this.sway;
+    this._loose(dt);
     this.shadow.scale.setScalar((this.P.long ? 1.1 : 0.9) * (1 - 0.45 * Math.max(s.arc, this.hop * 1.5, cheer)));
   }
 }

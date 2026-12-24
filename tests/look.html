@@ -13,5 +13,5 @@ const people = keys.map((w, i) => { const p = new Person(); p.setLook(C[i % 4], 
 window.people = people; window.mood = q.get('mood') || 'mirror'; let last = performance.now();
 const step = (dt) => { people.forEach((p) => { p.animate({ dt, speed: window.mood === 'run' ? 4 : 0, arc: 0, jumpHeight: 0, crouch: 0, lane: p.x, world: null, lm: null, posing: false, kbPose: q.get('pose'), hit: 0, mood: window.mood, boost: 0 }); if (q.has('turn')) p.root.rotation.y = +q.get('turn'); }); r.render(s, cam); };
 for (let i = 0; i < 60; i++) step(0.03);
-window.info = r.info; (function loop(now) { requestAnimationFrame(loop); step(Math.min(0.05, ((now || last) - last) / 1000)); last = now || last; })();
+window.info = r.info; (function loop(now) { requestAnimationFrame(loop); step(Math.max(0, Math.min(0.05, ((now || last) - last) / 1000))); last = now || last; })();
 </script>
